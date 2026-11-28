@@ -14,6 +14,12 @@ hardware and per-policy results. The input is a local Q4_0 export of pinned
 576 features, GQA, 49,152 vocabulary entries and a tied readout. Assets remain
 outside Git; the committed fixtures are small original seeded models.
 
+The reference exporter's source-manifest field was corrected during the text
+workflow batch: a tensor-name loop had overwritten that metadata. The
+[correction record](evidence/gguf-provenance-correction-2026-11-28.json) confirms
+identical before/after GGUF, logits, prompt and generated-ID hashes. Acceptance
+was rerun and the report refreshed; numerical gates are unchanged.
+
 The GGUF file occupies 75,802,304 bytes. Only the 35,136 normalization elements
 are ordinary FP32 parameters; the 211 unique matrices stay in provider-owned
 quantized storage, and embedding/readout share one allocation. This does not

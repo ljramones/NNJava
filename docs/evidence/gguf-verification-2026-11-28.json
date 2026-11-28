@@ -1,6 +1,6 @@
 {
   "schema" : 1,
-  "verified_at" : "2026-11-28T17:12:26.124387Z",
+  "verified_at" : "2026-11-28T19:20:30.722714Z",
   "java" : "25.0.4",
   "device" : "METAL:metal:0:Apple M4 Max",
   "provider" : "dynamis-gpu-throughput",
@@ -8,7 +8,7 @@
   "dynamis_gpu" : "1.14.1",
   "gguf_sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
   "gguf_bytes" : 75802304,
-  "reference_sha256" : "e366c658215a932904d9917bdf304c4d90e5265a38bdff817f79ebafe392edc3",
+  "reference_sha256" : "6f8adc68f108c49fe00b8abb63063b1d63e27f18a8a58161b03c2fb1772ccea4",
   "reference_versions" : {
     "torch" : "2.13.0",
     "transformers" : "5.11.0",
@@ -16,20 +16,30 @@
     "safetensors" : "0.5.3",
     "numpy" : "2.2.2"
   },
-  "source" : "model.layers.29.mlp.down_proj.weight",
+  "source" : {
+    "model" : "HuggingFaceTB/SmolLM2-135M",
+    "revision" : "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "license" : "apache-2.0",
+    "files" : {
+      "config.json" : "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "tokenizer.json" : "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json" : "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+      "model.safetensors" : "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    }
+  },
   "fp32_gate" : {
-    "absolute" : 0.003,
-    "relative" : 3.0E-4
+    "relative" : 3.0E-4,
+    "absolute" : 0.003
   },
   "fp16_gate" : {
-    "absolute" : 0.03,
-    "relative" : 0.003
+    "relative" : 0.003,
+    "absolute" : 0.03
   },
   "artifact_sha256" : {
     "org.dynamisengine.gpu.api" : "02014694cc7debefdfc2e107279ccb25580281fd5243e187e3aa550e6042c84c",
     "org.dynamisengine.gpu.metal" : "8f13b20157f36146396e780eadeb7f2d21699278166056a5265344d1ebb0063d",
     "org.dynamisengine.gpu.primitives" : "286e27e44cc9f023e61f0a11c0be46396b51cf764f38afc2df6b55c3d161433c",
-    "org.dynamisengine.nn.backend.gpu" : "f6483acc0c205400f8bd49dd63953befc267a024d45845451ee4eb02b641e483",
+    "org.dynamisengine.nn.backend.gpu" : "592ae886c0b4392ecde7a9d08109df22cedecf61b4d22e4b55dec21873b97585",
     "org.dynamisengine.nn.core" : "4cadf1d0e64e758885d6bf2fc36ea9951cd49d957362fd696c641c44ca675ef2",
     "org.dynamisengine.nn.formats" : "53245eb988905b2252d337f36a8fa42b820c1555e465dfbe5a893ec45c216219",
     "org.dynamisengine.nn.generation" : "0038acf8bba63e786a369e28a222c3db60cf06f6a70b15aac27b90ff979a7a3d",
@@ -46,39 +56,39 @@
   "blocks" : 30,
   "fp32_parameter_elements" : 35136,
   "cases" : [ {
+    "strict_fp32_violations" : 81828,
+    "gate_violations" : 0,
     "checked_values" : 344064,
     "policy" : "full-fp32-kv",
     "activation_precision" : "FP16",
-    "maximum_absolute_error" : 0.023265838623046875,
-    "strict_fp32_violations" : 81828,
-    "gate_violations" : 0
+    "maximum_absolute_error" : 0.023265838623046875
   }, {
+    "recordings" : 0,
+    "policy" : "FP32_FIXED",
     "maximum_absolute_error" : 0.021620750427246094,
     "strict_fp32_violations" : 111868,
     "checked_values" : 294912,
     "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
     "activation_precision" : "FP16",
-    "gate_violations" : 0,
-    "recordings" : 0,
-    "policy" : "FP32_FIXED"
+    "gate_violations" : 0
   }, {
+    "recordings" : 0,
+    "policy" : "FP16_PAGED",
     "maximum_absolute_error" : 0.03043842315673828,
     "strict_fp32_violations" : 105189,
     "checked_values" : 294912,
     "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
     "activation_precision" : "FP16",
-    "gate_violations" : 0,
-    "recordings" : 0,
-    "policy" : "FP16_PAGED"
+    "gate_violations" : 0
   }, {
-    "maximum_absolute_error" : 0.03043842315673828,
-    "strict_fp32_violations" : 105189,
-    "checked_values" : 294912,
-    "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
-    "activation_precision" : "FP16",
-    "gate_violations" : 0,
     "recordings" : 1,
-    "policy" : "FP16_PAGED-recorded"
+    "policy" : "FP16_PAGED-recorded",
+    "maximum_absolute_error" : 0.03043842315673828,
+    "strict_fp32_violations" : 105189,
+    "checked_values" : 294912,
+    "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
+    "activation_precision" : "FP16",
+    "gate_violations" : 0
   } ],
   "passed" : true
 }

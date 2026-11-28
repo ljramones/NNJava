@@ -38,6 +38,7 @@ jobs:
           fi
       - name: Verify standalone consumer
         run: |
+          python3 -m unittest discover -s tools -p 'test_*.py' -v
           mvn -B -f examples/pom.xml verify
           python3 tools/verify_module_consumers.py
 

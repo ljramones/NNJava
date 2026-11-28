@@ -13,6 +13,7 @@
         <module>tokenizer-consumer</module>
         <module>formats-consumer</module>
         <module>pretrained-consumer</module>
+        <module>text-consumer</module>
     </modules>
     <profiles>
         <profile>

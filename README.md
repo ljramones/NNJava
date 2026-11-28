@@ -14,7 +14,9 @@ described below.
 
 The current completion target is [LLM inference v1](docs/inference-v1.md).
 [Q4_0 GGUF inference](docs/quantized-inference.md) now uses frozen GPU weights
-through the existing decoder and generation APIs.
+through the existing decoder and generation APIs. The optional
+[`nnjava-inference` text workflow](docs/text-inference.md) combines local loading,
+tokenizer checks, streaming, stops and cancellation.
 
 ## Build and run
 

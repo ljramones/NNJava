@@ -87,7 +87,7 @@ def gguf(path, metadata, tensors):
             output.write(bytes((-len(payload)) % 32))
 
 
-def export(model, directory, profile, versions, np, torch, tokenizer=None, source=None):
+def export(model, directory, profile, versions, np, torch, tokenizer=None, source_manifest=None):
     directory.mkdir(parents=True, exist_ok=True)
     cfg = model.config
     metadata = {'general.architecture': 'llama', 'general.name': 'NNJava verification fixture',
@@ -168,8 +168,8 @@ def export(model, directory, profile, versions, np, torch, tokenizer=None, sourc
                  'gguf_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                  'reference': 'Independent Torch fixed block sums and skinny lane tree/tiled order; FP16 inputs; decoded GGUF embeddings; FP32 norms/attention',
                  'input_ids': ids, 'logits': logits, 'prompt': prompt, 'generated_ids': generated, 'generation_logits': rows}
-    if source is not None:
-        reference['source'] = source
+    if source_manifest is not None:
+        reference['source'] = source_manifest
     (directory / 'reference.json').write_text(json.dumps(reference, indent=2 if tokenizer is None else None) + '\n')
 
 

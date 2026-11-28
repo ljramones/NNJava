@@ -45,8 +45,9 @@ low-precision storage, legacy checkpoints, and real Metal execution. DynamisGPU
 for this implementation slice.
 
 The next bounded delivery target is [LLM inference v1](inference-v1.md). Its first batch adds
-[frozen Q4_0 GGUF inference](quantized-inference.md); subsequent batches consolidate
-the application workflow, memory contract and release acceptance.
+[frozen Q4_0 GGUF inference](quantized-inference.md); the optional [text workflow](text-inference.md) now consolidates loading,
+compatibility, streaming and cancellation. The next batches complete the memory
+contract and release acceptance.
 
 ## Repository responsibilities
 

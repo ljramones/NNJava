@@ -19,6 +19,7 @@ public final class Examples {
             System.out.println("lstm               LSTM delayed recall, validation and resume");
             System.out.println("gru                GRU delayed recall, validation and resume");
             System.out.println("text-generation    Byte-level BPE, tiny decoder training, token sampling and Unicode streaming");
+            System.out.println("text-inference     Load local Llama weights and ByteLevel tokenizer; stream generated text");
             return;
         }
         switch (args[0]) {
@@ -32,6 +33,7 @@ public final class Examples {
             case "lstm" -> RecurrentTrainingExample.run(org.dynamisengine.nn.nn.RecurrentCell.Kind.LSTM);
             case "gru" -> RecurrentTrainingExample.run(org.dynamisengine.nn.nn.RecurrentCell.Kind.GRU);
             case "text-generation" -> TextGenerationExample.main(new String[0]);
+            case "text-inference" -> TextInferenceExample.main(java.util.Arrays.copyOfRange(args, 1, args.length));
             default -> throw new IllegalArgumentException("Unknown example: " + args[0] + "; use --list");
         }
     }

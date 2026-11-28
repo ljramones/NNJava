@@ -13,6 +13,7 @@
         <nn.native.args></nn.native.args>
     </properties>
     <dependencies>
+        <dependency><groupId>org.dynamisengine</groupId><artifactId>nnjava-inference</artifactId><scope>test</scope></dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
             <artifactId>nnjava-core</artifactId>

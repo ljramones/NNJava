@@ -11,6 +11,10 @@
     <dependencies>
         <dependency>
             <groupId>org.dynamisengine</groupId>
+            <artifactId>nnjava-inference</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
             <artifactId>nnjava-tokenizers</artifactId>
         </dependency>
         <dependency>

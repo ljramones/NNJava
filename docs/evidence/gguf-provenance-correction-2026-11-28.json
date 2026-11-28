@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "reason": "Source manifest argument had been overwritten by a tensor-name loop variable; provenance is corrected.",
+  "numerical_payloads_unchanged": true,
+  "before": {
+    "logits": "03691fdf073f5bd53a9ac10066d11c84ed639d489ca76b573f52b8c3306c9a38",
+    "generation_logits": "0bd056d8939e114f89281e0985bb95864b230b039c2582c9883d715988d7ea7e",
+    "generated_ids": "2c19ed0e1dbda3c6524024e74f5fad0c10d49587dd1ee5c48c7a99d0cb8f87d5",
+    "prompt": "0d33a4c174b4069531a37c993316d8315e2372536132600fcf0d59485b84b52d",
+    "gguf_sha256": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709"
+  },
+  "after": {
+    "logits": "03691fdf073f5bd53a9ac10066d11c84ed639d489ca76b573f52b8c3306c9a38",
+    "generation_logits": "0bd056d8939e114f89281e0985bb95864b230b039c2582c9883d715988d7ea7e",
+    "generated_ids": "2c19ed0e1dbda3c6524024e74f5fad0c10d49587dd1ee5c48c7a99d0cb8f87d5",
+    "prompt": "0d33a4c174b4069531a37c993316d8315e2372536132600fcf0d59485b84b52d",
+    "gguf_sha256": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709"
+  },
+  "source_manifest": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "license": "apache-2.0",
+    "files": {
+      "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+      "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    }
+  },
+  "exporter_sha256": "af2c26bcac7543aff6a130954bcc51de6dc206ba0a8d30e2d4b2cc4c0be2b292"
+}

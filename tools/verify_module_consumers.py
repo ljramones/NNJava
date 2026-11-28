@@ -16,6 +16,7 @@ parser.add_argument("--pretrained-inference", choices=("fp32", "paged-fp16", "pa
 parser.add_argument("--simd", action="store_true", help="Use installed SIMD Vectrix artifacts and enable the vector module")
 parser.add_argument("--gguf-dir", type=Path, help="Opt-in local Q4_0 model.gguf and independent reference.json")
 parser.add_argument("--gguf-report", type=Path)
+parser.add_argument("--text-report", type=Path, help="Verify full text workflow using supplied --pretrained-dir or --gguf-dir assets")
 args = parser.parse_args()
 if (args.gguf_dir or args.gguf_report) and not args.gpu_metal:
     parser.error("GGUF acceptance requires --gpu-metal")
@@ -25,6 +26,10 @@ if args.pretrained_report and args.pretrained_dir is None:
     parser.error("--pretrained-report requires --pretrained-dir")
 if args.pretrained_provider != "vectrix" and (not args.gpu_metal or args.pretrained_dir is None):
     parser.error("A GPU pretrained provider requires --gpu-metal and --pretrained-dir")
+if args.text_report and args.gguf_dir and args.pretrained_dir is None:
+    parser.error("GGUF text acceptance also requires --pretrained-dir for its matching external tokenizer.json")
+if args.text_report and not (args.pretrained_dir or args.gguf_dir):
+    parser.error("--text-report requires --pretrained-dir or --gguf-dir")
 root = Path(__file__).resolve().parents[1]
 if args.pretrained_inference != "fp32" and args.pretrained_provider != "dynamis-gpu-throughput":
     parser.error("Paged FP16 inference requires --pretrained-provider dynamis-gpu-throughput")
@@ -85,6 +90,11 @@ if args.pretrained_report:
 if args.pretrained_provider == "vectrix":
     run("example.nnjava.pretrained/example.PretrainedConsumer",
         [root / "examples/pretrained-consumer/target/classes", *pretrained, *generation, *formats, *numerics], *pretrained_arguments)
+text_modules = [root / "examples/text-consumer/target/classes", artifact("nnjava-inference", "0.1.0-SNAPSHOT"), *pretrained, *generation, *formats, *numerics]
+run("example.nnjava.text/example.TextWorkflowConsumer", list(dict.fromkeys(text_modules)), "--self-test")
+if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectrix":
+    run("example.nnjava.text/example.TextWorkflowConsumer", list(dict.fromkeys(text_modules)),
+        "safetensors", str(args.pretrained_dir), str(args.pretrained_dir / "tokenizer.json"), str(args.pretrained_dir / "reference.json"), str(args.text_report), "vectrix")
 if args.gpu_metal:
     gpu = [artifact(name, "0.1.0-SNAPSHOT") for name in ("nnjava-core", "nnjava-backend-vectrix-gpu")]
     gpu += [artifact("vectrix-gpu", "4.1.0"), *numerics]
@@ -99,6 +109,15 @@ if args.gpu_metal:
     if args.gguf_report:
         gguf_arguments.append(str(args.gguf_report.resolve()))
     run("example.nnjava.pretrained/example.GgufConsumer", paths, *gguf_arguments, native=True)
+    if args.text_report and (args.gguf_dir or args.pretrained_provider != "vectrix"):
+        if args.gguf_dir:
+            directory = args.gguf_dir
+            text_arguments = ["gguf", str(directory / "model.gguf"), str(args.pretrained_dir / "tokenizer.json"), str(directory / "reference.json"), str(args.text_report), "dynamis-gpu-throughput"]
+        else:
+            directory = args.pretrained_dir
+            text_arguments = ["safetensors", str(directory), str(directory / "tokenizer.json"), str(directory / "reference.json"), str(args.text_report), args.pretrained_provider]
+        text_paths = [root / "examples/text-consumer/target/classes", artifact("nnjava-inference", "0.1.0-SNAPSHOT"), *paths[1:]]
+        run("example.nnjava.text/example.TextWorkflowConsumer", text_paths, *text_arguments, native=True)
     if args.pretrained_provider != "vectrix":
         report = args.pretrained_report or args.pretrained_dir / f"nnjava-{args.pretrained_provider}.json"
         # Deliberately omit the CPU provider; generation borrows the selected GPU model and device caches.

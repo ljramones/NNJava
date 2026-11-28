@@ -30,6 +30,7 @@ that transitively exposes the CPU framework. GPU dependencies remain opt-in.
 | `nnjava-data` | `org.dynamisengine.nn.data` |
 | `nnjava-io` | `org.dynamisengine.nn.io` |
 | `nnjava-pretrained` | `org.dynamisengine.nn.pretrained` |
+| `nnjava-inference` | `org.dynamisengine.nn.inference` |
 | `nnjava-training` | `org.dynamisengine.nn.training` |
 | `nnjava` | `org.dynamisengine.nn.starter` |
 | `neuralnetworks` | `org.dynamisengine.nn` |
@@ -147,6 +148,12 @@ The [model-inference record](evidence/gpu-model-2026-11-27.json) adds 300 passin
 reactor tests and real SmolLM2 acceptance in both Metal modes, including independent
 reference logits, device caches and generation. These are correctness checks;
 optimized GPU serving and training remain follow-on milestones.
+
+The optional `nnjava-inference` module combines pretrained loading, tokenizer
+compatibility and text generation. It requires explicit host/provider sampling
+and does not depend on a concrete provider, training or data; see the
+[text workflow](text-inference.md). It is managed by the BOM and remains outside
+the CPU starter.
 
 ## Verification commands
 
