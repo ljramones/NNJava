@@ -1,0 +1,11 @@
+Format-only JPMS consumer passed without core, model or numerical modules
+Consumer transformer CE: 1.591084 -> 0.000009; token accuracy: 1.000
+Consumer Trainer CE: 0.857545 -> 0.002700; restored updates: 200
+Fluent NN/CNN/RNN/LM definitions, model-only/state restore and cached inference passed
+Generation-only JPMS consumer passed; token IDs: [3, 2, 2, 4]
+Tokenizer-only JPMS consumer passed without model or numerical modules
+Pretrained JPMS consumer passed without training/data modules; real assets are opt-in
+Optional text workflow JPMS consumer passed without training/data/GPU modules
+GPU module-path consumer passed: Device[backend=vectrix-gpu-exact, id=METAL:metal:0:Apple M4 Max]
+GPU module-path consumer passed: Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]
+GGUF JPMS verification passed: 1152 logit values, 4 execution paths; greedy generation and streaming match the independent reference

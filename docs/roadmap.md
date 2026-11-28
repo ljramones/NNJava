@@ -55,6 +55,8 @@ records CPU controls, a rejected kernel-selection candidate, and the pending
 acceptance-policy decision. Production GPU selection and tolerances are unchanged.
 [Candidate release tooling](release-guide.md) now prepares coordinated local
 bundles and checks fresh consumers while preserving that final-release gate.
+The local [0.1.0-rc1 candidate](release-candidate-validation-2026-11-28.md) now
+passes artifact, fresh-repository and pinned real-model qualification.
 
 ## Repository responsibilities
 
@@ -209,7 +211,7 @@ its planned builder or orchestration API already exists.
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
 | PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model benchmarks and bounded exact GPU layout packing implemented; CPU GQA allocation, direct broadcasts, last-token readout and replay profiling remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
-| REL-01 | Coordinated candidate distribution and consumer qualification | Compatibility inventory, source/Javadoc bundles, local installer and fresh-repository verification implemented; final numerical acceptance/publication remain | P0 R7 |
+| REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
 P0 identifies foundations and minimum acceptance tasks for the selected milestone;
 it does not make every P0 feature a prerequisite for the first modular release.

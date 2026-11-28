@@ -1,0 +1,2 @@
+Consumer transformer CE: 1.591084 -> 0.000009; token accuracy: 1.000
+Consumer Trainer CE: 0.857545 -> 0.002700; restored updates: 200

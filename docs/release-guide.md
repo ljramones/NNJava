@@ -86,6 +86,17 @@ It verifies all indexed payloads before installing. Source/Javadoc classifiers
 are installed with each primary artifact. Signing, tagging and remote deployment
 are separate release steps.
 
+Select candidate coordinates explicitly in consuming applications. For example,
+import `org.dynamisengine:nnjava-bom:0.1.0-rc1`, then add `nnjava-inference` and
+the chosen provider without separate NNJava versions. `nnjava` is the CPU
+convenience starter; `nnjava-examples` contains the runnable catalog. Development
+README examples using `0.1.0-SNAPSHOT` describe the working branch; use the
+candidate version when consuming this bundle.
+
+The [local qualification record](release-candidate-validation-2026-11-28.md)
+records the audited candidate, fresh-repository installation and pinned real-model
+checks. Final numerical acceptance remains open.
+
 ## CI and publication
 
 The manual `release-candidate.yml` workflow builds a portable candidate and runs

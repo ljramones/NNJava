@@ -1,0 +1,11 @@
+linear-regression  Train a dense regression model
+transformer        Train a small caller-defined decoder
+mlp-xor            Fluent MLP, training, definition and weight restore
+causal-lm          Fluent decoder, training, restore and cached inference
+autoencoder        Trainer, shuffled data, evaluation and checkpoint resume
+cnn                Convolution/pooling image classifier, validation and resume
+rnn                Vanilla recurrent short-sequence recall, validation and resume
+lstm               LSTM delayed recall, validation and resume
+gru                GRU delayed recall, validation and resume
+text-generation    Byte-level BPE, tiny decoder training, token sampling and Unicode streaming
+text-inference     Load local Llama weights and ByteLevel tokenizer; stream generated text

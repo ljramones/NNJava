@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "candidate": "0.1.0-rc1",
+  "source_commit": "0042aa443acf5af8a558845e16b11cf397228917",
+  "bundle_local_path": "target/release-rc1-verified/nnjava-0.1.0-rc1-maven.zip",
+  "bundle_sha256": "b6ff7f92a29cc9b95d1ead9b0e3e91011dd1142588cf539655cc7b2aac8e3df5",
+  "bundle_bytes": 69887954,
+  "artifacts": 18,
+  "explicit_jpms_jars": 16,
+  "installed_payloads": 66,
+  "published": false,
+  "final_release_eligible": false,
+  "tests": {
+    "tests": 372,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "portable_python": 16,
+    "pinned_reference_python": 3
+  },
+  "fresh_repository": {
+    "passed": true,
+    "artifacts_installed_and_hashed": 18,
+    "snapshot_dependencies": [],
+    "native_metal_consumers": true,
+    "source": "bundled version-staged source"
+  },
+  "real_model_cases": [
+    {
+      "case": "cpu",
+      "provider": "vectrix",
+      "simd": false,
+      "compared_logits": 737280,
+      "maximum_absolute_error": 0.00016546249389648438,
+      "text_workflow_passed": true,
+      "pretrained_reference_weights": "safetensors control",
+      "text_weight_format": "safetensors"
+    },
+    {
+      "case": "cpu-simd",
+      "provider": "vectrix",
+      "simd": true,
+      "compared_logits": 737280,
+      "maximum_absolute_error": 0.00016546249389648438,
+      "text_workflow_passed": true,
+      "pretrained_reference_weights": "safetensors control",
+      "text_weight_format": "safetensors"
+    },
+    {
+      "case": "exact",
+      "provider": "vectrix-gpu-exact",
+      "simd": false,
+      "compared_logits": 737280,
+      "maximum_absolute_error": 0.00016546249389648438,
+      "text_workflow_passed": true,
+      "pretrained_reference_weights": "safetensors control",
+      "text_weight_format": "safetensors"
+    },
+    {
+      "case": "throughput",
+      "provider": "dynamis-gpu-throughput",
+      "simd": false,
+      "compared_logits": 737280,
+      "maximum_absolute_error": 0.012817740440368652,
+      "text_workflow_passed": true,
+      "pretrained_reference_weights": "safetensors control",
+      "text_weight_format": "safetensors"
+    },
+    {
+      "case": "gguf",
+      "provider": "dynamis-gpu-throughput",
+      "simd": false,
+      "compared_logits": 737280,
+      "maximum_absolute_error": 0.0002460479736328125,
+      "text_workflow_passed": true,
+      "pretrained_reference_weights": "safetensors control",
+      "text_weight_format": "gguf"
+    }
+  ],
+  "gguf_model_acceptance": {
+    "passed": true,
+    "paths": 4,
+    "compared_logits": 1228800
+  },
+  "long_q4_fixed": {
+    "passed": true,
+    "prompt_tokens": 512,
+    "generated_tokens": 40,
+    "reference_logits_per_worker": 1966080,
+    "scope": "single-fork acceptance smoke, not a new performance baseline"
+  },
+  "long_q4_paged": {
+    "accepted": false,
+    "expected_rejection_reconfirmed": true,
+    "first_failure": {
+      "step": 9,
+      "logit": 44812
+    },
+    "accepted_summary_emitted": false,
+    "tolerance_changed": false
+  },
+  "installer_regression": "Python bytecode disabled before helper import; documented direct installer invocation passes without changing bundle contents",
+  "ci": "Manual candidate workflow added; hosted workflow execution not claimed"
+}

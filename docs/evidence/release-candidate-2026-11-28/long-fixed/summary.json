@@ -1,0 +1,1069 @@
+{
+  "schema": 1,
+  "source_commit": "0042aa443acf5af8a558845e16b11cf397228917",
+  "working_tree_dirty": false,
+  "worker_timeout_seconds": 900,
+  "benchmark_jar_sha256": "ca17cc1fd449d6648f9c14731595ab529a69646eb1cde852b4219910fc215a57",
+  "classpath_sha256": {
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.jar": "fc726db05e913611c82da34ad87ec09e7ab6c28d2548445734b04fbe09620701",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.jar": "185f50ec432e2d6b7b4fe67c1b7ce872b2b4de39d04a7d83a9d5c5b099e40737",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.jar": "8e22c8cc4d933d3ac2669555131e25ed2a3aec9267465805e7c8cd00d5d1a10d",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar": "a8a6f539102fbdf876f8720dada1d03d4ffa30a25dd3cb15668aff56fa34d489",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.jar": "32fe84e306f44e8d57dfa69af8fdbb1ed9a5b7941b27afba01459f8408c7c011",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar": "8f13b20157f36146396e780eadeb7f2d21699278166056a5265344d1ebb0063d",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar": "02014694cc7debefdfc2e107279ccb25580281fd5243e187e3aa550e6042c84c",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1.jar": "c3af1797eaf099ad9c0a1dc4635d5636f011a13843b2bd4044ce2a3202e63d16",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar": "4ab9d9332dc1db052aeb8b9dc5e9c996e7f6dbeb6ab385afbd1c50bcbd79fcdb",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.jar": "5c5a783fb627e1fc52d59745cc5dcfd87bb0a8e412060e0442a2e70e546524ae",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar": "755ce7fe06e54a8d61ce52f91d39324da17a854ff8debbb0c553912a8c304a00",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-rc1.jar": "ca17cc1fd449d6648f9c14731595ab529a69646eb1cde852b4219910fc215a57",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar": "286e27e44cc9f023e61f0a11c0be46396b51cf764f38afc2df6b55c3d161433c",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.jar": "f6f7446cd644c12e5431a2e275ae72fccba50cec18f8a2c82d16b57d24723637",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar": "e051e7ad84457bf1500e5a13b00b9401c2f3e912235a21484a85917e708d573a"
+  },
+  "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "reference_sha256": "cc4e0044edd7b49e114f751df6b8c97310200b71c849e01cc1b822abda4ed0f2",
+  "variant_reference_sha256": {
+    "metal-q4": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621"
+  },
+  "variant_weight_sha256": {
+    "metal-q4": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709"
+  },
+  "sampling": "Greedy; identical prompts and token budgets. Floating and Q4_0 use separate pinned weights and independent expected trajectories; token IDs may differ across weight formats.",
+  "statistics_policy": "Raw repeated samples retained; ordinary median, nearest-rank p95, sample standard deviation; no confidence interval or cross-machine claim",
+  "diagnostics_policy": "Separate fresh-JVM diagnostic workers; owner-thread observed memory high-water marks, not driver-wide peak guarantees; transfers exclude mapped metadata writes and implicit staging/parameter traffic",
+  "execution_order": [
+    {
+      "variant": "metal-q4",
+      "phase": "timing",
+      "fork": 0,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-q4-benchmark-decode40-reference-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-fixed/metal-q4-timing-0.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "fp32",
+        "--phase",
+        "timing",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3",
+        "--gguf",
+        "/private/tmp/nnjava-q4-benchmark-decode40-reference-2026-11-28/model.gguf"
+      ],
+      "host_load_before": [
+        2.9140625,
+        3.72802734375,
+        3.88427734375
+      ],
+      "host_load_after": [
+        3.1416015625,
+        3.75244140625,
+        3.89111328125
+      ]
+    },
+    {
+      "variant": "metal-q4",
+      "phase": "diagnostics",
+      "fork": 0,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-q4-benchmark-decode40-reference-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-fixed/metal-q4-diagnostics-0.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "fp32",
+        "--phase",
+        "diagnostics",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3",
+        "--gguf",
+        "/private/tmp/nnjava-q4-benchmark-decode40-reference-2026-11-28/model.gguf"
+      ],
+      "host_load_before": [
+        3.1416015625,
+        3.75244140625,
+        3.89111328125
+      ],
+      "host_load_after": [
+        3.2900390625,
+        3.77294921875,
+        3.8974609375
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "variant": "metal-q4",
+      "provider": "dynamis-gpu-throughput",
+      "policy": "fp32",
+      "prompt_tokens": 512,
+      "weight_format": "gguf-q4_0",
+      "weight_sha256": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+      "weight_storage_bytes": 75785472,
+      "reference_sha256": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+      "forks": 1,
+      "samples": 3,
+      "maximum_absolute_reference_error": 0.033493995666503906,
+      "prefill_tokens_per_second": {
+        "n": 3,
+        "minimum": 4189.7012952461555,
+        "median": 4343.407731835835,
+        "mean": 4343.271111217371,
+        "p95": 4496.704306570124,
+        "maximum": 4496.704306570124,
+        "sample_stddev": 153.5015512605367
+      },
+      "decode_tokens_per_second": {
+        "n": 3,
+        "minimum": 32.23984905474619,
+        "median": 33.44081316437362,
+        "mean": 33.08617761754149,
+        "p95": 33.577870633504645,
+        "maximum": 33.577870633504645,
+        "sample_stddev": 0.736138719680955
+      },
+      "first_token_ms": {
+        "n": 3,
+        "minimum": 115.657167,
+        "median": 120.224584,
+        "mean": 119.96747266666667,
+        "p95": 124.020667,
+        "maximum": 124.020667,
+        "sample_stddev": 4.187673905737688
+      },
+      "request_ms": {
+        "n": 3,
+        "minimum": 1277.154709,
+        "median": 1290.278542,
+        "mean": 1299.1208893333333,
+        "p95": 1329.929417,
+        "maximum": 1329.929417,
+        "sample_stddev": 27.47604012396619
+      },
+      "inter_token_ms": {
+        "n": 117,
+        "minimum": 28.270292,
+        "median": 29.895958,
+        "mean": 30.23420441025641,
+        "p95": 34.568125,
+        "maximum": 36.42225,
+        "sample_stddev": 1.5164296383358051
+      },
+      "decode_by_cache_length": [
+        {
+          "cache_tokens": 513,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.869625,
+            "median": 30.198833,
+            "mean": 30.104874666666667,
+            "p95": 30.246166,
+            "maximum": 30.246166,
+            "sample_stddev": 0.20510218787797801
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.526125,
+            "median": 29.846375,
+            "mean": 29.743638999999998,
+            "p95": 29.858417,
+            "maximum": 29.858417,
+            "sample_stddev": 0.18846885044484052
+          }
+        },
+        {
+          "cache_tokens": 514,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.48225,
+            "median": 29.533708,
+            "mean": 29.711166666666667,
+            "p95": 30.117542,
+            "maximum": 30.117542,
+            "sample_stddev": 0.35287060673472537
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.155792,
+            "median": 29.218708,
+            "mean": 29.400375,
+            "p95": 29.826625,
+            "maximum": 29.826625,
+            "sample_stddev": 0.3704813121319342
+          }
+        },
+        {
+          "cache_tokens": 515,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.3945,
+            "median": 29.242875,
+            "mean": 29.035291666666666,
+            "p95": 29.4685,
+            "maximum": 29.4685,
+            "sample_stddev": 0.5662924423019723
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.070417,
+            "median": 28.918209,
+            "mean": 28.715319666666666,
+            "p95": 29.157333,
+            "maximum": 29.157333,
+            "sample_stddev": 0.5711564224880384
+          }
+        },
+        {
+          "cache_tokens": 516,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.621417,
+            "median": 30.034916,
+            "mean": 30.531791666666667,
+            "p95": 31.939042,
+            "maximum": 31.939042,
+            "sample_stddev": 1.2361272107879244
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.298875,
+            "median": 29.699625,
+            "mean": 30.205569666666666,
+            "p95": 31.618209,
+            "maximum": 31.618209,
+            "sample_stddev": 1.2396824412668488
+          }
+        },
+        {
+          "cache_tokens": 517,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.650208,
+            "median": 29.704917,
+            "mean": 29.417944666666667,
+            "p95": 29.898709,
+            "maximum": 29.898709,
+            "sample_stddev": 0.6719029147312382
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.33875,
+            "median": 29.36775,
+            "mean": 29.085875,
+            "p95": 29.551125,
+            "maximum": 29.551125,
+            "sample_stddev": 0.6534932454700653
+          }
+        },
+        {
+          "cache_tokens": 518,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.062417,
+            "median": 29.132958,
+            "mean": 29.201041666666665,
+            "p95": 29.40775,
+            "maximum": 29.40775,
+            "sample_stddev": 0.18245618507557768
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.744375,
+            "median": 28.829667,
+            "mean": 28.884125,
+            "p95": 29.078333,
+            "maximum": 29.078333,
+            "sample_stddev": 0.17351150326131082
+          }
+        },
+        {
+          "cache_tokens": 519,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.21525,
+            "median": 29.912083,
+            "mean": 29.863083333333332,
+            "p95": 30.461917,
+            "maximum": 30.461917,
+            "sample_stddev": 0.6247762621309587
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.881125,
+            "median": 29.597333,
+            "mean": 29.532347,
+            "p95": 30.118583,
+            "maximum": 30.118583,
+            "sample_stddev": 0.6212833174872797
+          }
+        },
+        {
+          "cache_tokens": 520,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.9345,
+            "median": 30.177208,
+            "mean": 30.387249666666666,
+            "p95": 31.050041,
+            "maximum": 31.050041,
+            "sample_stddev": 0.5866822453188212
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.633125,
+            "median": 29.805291,
+            "mean": 30.051680333333334,
+            "p95": 30.716625,
+            "maximum": 30.716625,
+            "sample_stddev": 0.5822575376801349
+          }
+        },
+        {
+          "cache_tokens": 521,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.459,
+            "median": 29.540417,
+            "mean": 29.758805666666667,
+            "p95": 30.277,
+            "maximum": 30.277,
+            "sample_stddev": 0.45061203634205516
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.147917,
+            "median": 29.214292,
+            "mean": 29.433805666666668,
+            "p95": 29.939208,
+            "maximum": 29.939208,
+            "sample_stddev": 0.43894766095781135
+          }
+        },
+        {
+          "cache_tokens": 522,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.693417,
+            "median": 29.83825,
+            "mean": 29.803416666666667,
+            "p95": 29.878583,
+            "maximum": 29.878583,
+            "sample_stddev": 0.09737367571542727
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.345792,
+            "median": 29.5425,
+            "mean": 29.481944666666667,
+            "p95": 29.557542,
+            "maximum": 29.557542,
+            "sample_stddev": 0.11815128827623317
+          }
+        },
+        {
+          "cache_tokens": 523,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.224667,
+            "median": 29.77,
+            "mean": 29.759833333333333,
+            "p95": 30.284833,
+            "maximum": 30.284833,
+            "sample_stddev": 0.5301561163679362
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.92025,
+            "median": 29.440916,
+            "mean": 29.427041666666668,
+            "p95": 29.919959,
+            "maximum": 29.919959,
+            "sample_stddev": 0.4999988940131098
+          }
+        },
+        {
+          "cache_tokens": 524,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.996292,
+            "median": 29.304709,
+            "mean": 29.213694666666665,
+            "p95": 29.340083,
+            "maximum": 29.340083,
+            "sample_stddev": 0.18910518124666267
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.692709,
+            "median": 28.870292,
+            "mean": 28.867292,
+            "p95": 29.038875,
+            "maximum": 29.038875,
+            "sample_stddev": 0.1731024982170969
+          }
+        },
+        {
+          "cache_tokens": 525,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.118292,
+            "median": 29.414875,
+            "mean": 30.011416666666666,
+            "p95": 31.501083,
+            "maximum": 31.501083,
+            "sample_stddev": 1.298583731406002
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.784625,
+            "median": 29.10625,
+            "mean": 29.689611,
+            "p95": 31.177958,
+            "maximum": 31.177958,
+            "sample_stddev": 1.298939280514298
+          }
+        },
+        {
+          "cache_tokens": 526,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.746291,
+            "median": 28.805875,
+            "mean": 29.219555333333332,
+            "p95": 30.1065,
+            "maximum": 30.1065,
+            "sample_stddev": 0.7686941489047083
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.432042,
+            "median": 28.498542,
+            "mean": 28.904180666666665,
+            "p95": 29.781958,
+            "maximum": 29.781958,
+            "sample_stddev": 0.7609042960092505
+          }
+        },
+        {
+          "cache_tokens": 527,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.270292,
+            "median": 29.498625,
+            "mean": 29.158472333333332,
+            "p95": 29.7065,
+            "maximum": 29.7065,
+            "sample_stddev": 0.7761773201378223
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 27.923042,
+            "median": 29.188167,
+            "mean": 28.840944666666665,
+            "p95": 29.411625,
+            "maximum": 29.411625,
+            "sample_stddev": 0.8027405237972821
+          }
+        },
+        {
+          "cache_tokens": 528,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.9165,
+            "median": 29.655125,
+            "mean": 29.490333333333332,
+            "p95": 29.899375,
+            "maximum": 29.899375,
+            "sample_stddev": 0.5117402040668035
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.602583,
+            "median": 29.335458,
+            "mean": 29.175930333333334,
+            "p95": 29.58975,
+            "maximum": 29.58975,
+            "sample_stddev": 0.5125538789203854
+          }
+        },
+        {
+          "cache_tokens": 529,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.750625,
+            "median": 30.158875,
+            "mean": 30.619069333333332,
+            "p95": 31.947708,
+            "maximum": 31.947708,
+            "sample_stddev": 1.1686006783954614
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.368417,
+            "median": 29.729542,
+            "mean": 30.237486333333333,
+            "p95": 31.6145,
+            "maximum": 31.6145,
+            "sample_stddev": 1.2061209703202795
+          }
+        },
+        {
+          "cache_tokens": 530,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.750667,
+            "median": 30.116625,
+            "mean": 30.042333333333332,
+            "p95": 30.259708,
+            "maximum": 30.259708,
+            "sample_stddev": 0.26252642480773863
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.425833,
+            "median": 29.801208,
+            "mean": 29.729347,
+            "p95": 29.961,
+            "maximum": 29.961,
+            "sample_stddev": 0.2747251935352842
+          }
+        },
+        {
+          "cache_tokens": 531,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.704334,
+            "median": 29.973375,
+            "mean": 30.073542,
+            "p95": 30.542917,
+            "maximum": 30.542917,
+            "sample_stddev": 0.4281710322861646
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.378916,
+            "median": 29.677542,
+            "mean": 29.756,
+            "p95": 30.211542,
+            "maximum": 30.211542,
+            "sample_stddev": 0.4218213570837786
+          }
+        },
+        {
+          "cache_tokens": 532,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.71175,
+            "median": 29.223375,
+            "mean": 29.352805666666665,
+            "p95": 30.123292,
+            "maximum": 30.123292,
+            "sample_stddev": 0.7146166297717494
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.391458,
+            "median": 28.932833,
+            "mean": 29.043152666666668,
+            "p95": 29.805167,
+            "maximum": 29.805167,
+            "sample_stddev": 0.7132819258962995
+          }
+        },
+        {
+          "cache_tokens": 533,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.894416,
+            "median": 29.9155,
+            "mean": 29.773555333333334,
+            "p95": 30.51075,
+            "maximum": 30.51075,
+            "sample_stddev": 0.8174626084325417
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.586083,
+            "median": 29.61625,
+            "mean": 29.465625,
+            "p95": 30.194542,
+            "maximum": 30.194542,
+            "sample_stddev": 0.8147398398501207
+          }
+        },
+        {
+          "cache_tokens": 534,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.317666,
+            "median": 29.72075,
+            "mean": 29.874347,
+            "p95": 30.584625,
+            "maximum": 30.584625,
+            "sample_stddev": 0.647294605050127
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.00175,
+            "median": 29.415625,
+            "mean": 29.558444333333334,
+            "p95": 30.257958,
+            "maximum": 30.257958,
+            "sample_stddev": 0.6401661161732413
+          }
+        },
+        {
+          "cache_tokens": 535,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.850375,
+            "median": 29.449167,
+            "mean": 29.618694333333334,
+            "p95": 30.556541,
+            "maximum": 30.556541,
+            "sample_stddev": 0.8656241923891297
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.549416,
+            "median": 29.12975,
+            "mean": 29.306583333333332,
+            "p95": 30.240584,
+            "maximum": 30.240584,
+            "sample_stddev": 0.8593397592857734
+          }
+        },
+        {
+          "cache_tokens": 536,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.450917,
+            "median": 29.612583,
+            "mean": 29.321875000000002,
+            "p95": 29.902125,
+            "maximum": 29.902125,
+            "sample_stddev": 0.7680394005283848
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.147584,
+            "median": 29.299958,
+            "mean": 28.990708666666666,
+            "p95": 29.524584,
+            "maximum": 29.524584,
+            "sample_stddev": 0.7387547716430231
+          }
+        },
+        {
+          "cache_tokens": 537,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.724709,
+            "median": 30.2895,
+            "mean": 30.328278,
+            "p95": 30.970625,
+            "maximum": 30.970625,
+            "sample_stddev": 0.6238625407307273
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.407167,
+            "median": 29.977084,
+            "mean": 30.020111333333332,
+            "p95": 30.676083,
+            "maximum": 30.676083,
+            "sample_stddev": 0.635551309749521
+          }
+        },
+        {
+          "cache_tokens": 538,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.303958,
+            "median": 29.893583,
+            "mean": 29.955472,
+            "p95": 30.668875,
+            "maximum": 30.668875,
+            "sample_stddev": 0.6845599246691256
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.986625,
+            "median": 29.586375,
+            "mean": 29.647653000000002,
+            "p95": 30.369959,
+            "maximum": 30.369959,
+            "sample_stddev": 0.6936998514141408
+          }
+        },
+        {
+          "cache_tokens": 539,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.343,
+            "median": 30.4285,
+            "mean": 30.228736333333334,
+            "p95": 30.914709,
+            "maximum": 30.914709,
+            "sample_stddev": 0.8046716330655208
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.013666,
+            "median": 30.123125,
+            "mean": 29.889888666666668,
+            "p95": 30.532875,
+            "maximum": 30.532875,
+            "sample_stddev": 0.7860015183257177
+          }
+        },
+        {
+          "cache_tokens": 540,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.928,
+            "median": 30.18275,
+            "mean": 30.314333333333334,
+            "p95": 30.83225,
+            "maximum": 30.83225,
+            "sample_stddev": 0.4662645663497628
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.623333,
+            "median": 29.880667,
+            "mean": 29.994694666666668,
+            "p95": 30.480084,
+            "maximum": 30.480084,
+            "sample_stddev": 0.43961039634468907
+          }
+        },
+        {
+          "cache_tokens": 541,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 28.412209,
+            "median": 29.51075,
+            "mean": 29.682847333333335,
+            "p95": 31.125583,
+            "maximum": 31.125583,
+            "sample_stddev": 1.3648489788523603
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.120917,
+            "median": 29.198417,
+            "mean": 29.367013999999998,
+            "p95": 30.781708,
+            "maximum": 30.781708,
+            "sample_stddev": 1.3383836885314313
+          }
+        },
+        {
+          "cache_tokens": 542,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.138458,
+            "median": 31.227,
+            "mean": 30.544180333333333,
+            "p95": 31.267083,
+            "maximum": 31.267083,
+            "sample_stddev": 1.217556208372465
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.804459,
+            "median": 30.913083,
+            "mean": 30.227833333333333,
+            "p95": 30.965958,
+            "maximum": 30.965958,
+            "sample_stddev": 1.2329618043558088
+          }
+        },
+        {
+          "cache_tokens": 543,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.837583,
+            "median": 29.844584,
+            "mean": 30.800028,
+            "p95": 32.717917,
+            "maximum": 32.717917,
+            "sample_stddev": 1.6609442843578468
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.527042,
+            "median": 29.535208,
+            "mean": 30.479652666666667,
+            "p95": 32.376708,
+            "maximum": 32.376708,
+            "sample_stddev": 1.6429031846658928
+          }
+        },
+        {
+          "cache_tokens": 544,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.829417,
+            "median": 30.111625,
+            "mean": 31.508764,
+            "p95": 34.58525,
+            "maximum": 34.58525,
+            "sample_stddev": 2.668048897595958
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.494667,
+            "median": 29.795959,
+            "mean": 31.170195,
+            "p95": 34.219959,
+            "maximum": 34.219959,
+            "sample_stddev": 2.645465849163056
+          }
+        },
+        {
+          "cache_tokens": 545,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.348041,
+            "median": 30.534667,
+            "mean": 31.483083,
+            "p95": 34.566541,
+            "maximum": 34.566541,
+            "sample_stddev": 2.735471667609081
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.04025,
+            "median": 30.017084,
+            "mean": 31.08718066666667,
+            "p95": 34.204208,
+            "maximum": 34.204208,
+            "sample_stddev": 2.7432545841480582
+          }
+        },
+        {
+          "cache_tokens": 546,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 30.132667,
+            "median": 30.7395,
+            "mean": 32.43147233333333,
+            "p95": 36.42225,
+            "maximum": 36.42225,
+            "sample_stddev": 3.469407926584351
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.828292,
+            "median": 30.434125,
+            "mean": 32.12504166666667,
+            "p95": 36.112708,
+            "maximum": 36.112708,
+            "sample_stddev": 3.466680039385279
+          }
+        },
+        {
+          "cache_tokens": 547,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.882208,
+            "median": 30.039875,
+            "mean": 31.546930666666665,
+            "p95": 34.718709,
+            "maximum": 34.718709,
+            "sample_stddev": 2.747971627869241
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.565833,
+            "median": 29.712958,
+            "mean": 31.218305333333333,
+            "p95": 34.376125,
+            "maximum": 34.376125,
+            "sample_stddev": 2.735741257282263
+          }
+        },
+        {
+          "cache_tokens": 548,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.6195,
+            "median": 29.932667,
+            "mean": 31.444125,
+            "p95": 34.780208,
+            "maximum": 34.780208,
+            "sample_stddev": 2.8933727256679203
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.320875,
+            "median": 29.61025,
+            "mean": 31.118736333333334,
+            "p95": 34.425084,
+            "maximum": 34.425084,
+            "sample_stddev": 2.8670342938845925
+          }
+        },
+        {
+          "cache_tokens": 549,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.895958,
+            "median": 30.502583,
+            "mean": 32.21665266666667,
+            "p95": 36.251417,
+            "maximum": 36.251417,
+            "sample_stddev": 3.5073481281176404
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.554208,
+            "median": 30.173917,
+            "mean": 31.872764,
+            "p95": 35.890167,
+            "maximum": 35.890167,
+            "sample_stddev": 3.4929435952326795
+          }
+        },
+        {
+          "cache_tokens": 550,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 30.110375,
+            "median": 31.60175,
+            "mean": 32.09341666666667,
+            "p95": 34.568125,
+            "maximum": 34.568125,
+            "sample_stddev": 2.2691817575853936
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 29.7845,
+            "median": 31.19825,
+            "mean": 31.727583333333335,
+            "p95": 34.2,
+            "maximum": 34.2,
+            "sample_stddev": 2.2548404368897894
+          }
+        },
+        {
+          "cache_tokens": 551,
+          "inter_token_ms": {
+            "n": 3,
+            "minimum": 29.308792,
+            "median": 29.983375,
+            "mean": 31.211458333333333,
+            "p95": 34.342208,
+            "maximum": 34.342208,
+            "sample_stddev": 2.7322080196193577
+          },
+          "decode_call_ms": {
+            "n": 3,
+            "minimum": 28.967833,
+            "median": 29.653875,
+            "mean": 30.873402666666667,
+            "p95": 33.9985,
+            "maximum": 33.9985,
+            "sample_stddev": 2.7280649577211933
+          }
+        }
+      ],
+      "diagnostics": {
+        "logical": {
+          "logical_allocated_bytes": 5128398024,
+          "logical_allocation_requests": 31451,
+          "logical_download_bytes_INT32": 160,
+          "logical_upload_bytes_BOOL": 8486760,
+          "logical_upload_bytes_INT32": 88448,
+          "operation_ADD": 2400,
+          "operation_COPY": 2430,
+          "operation_FILL": 1260,
+          "operation_GATHER": 2400,
+          "operation_MATMUL": 2400,
+          "operation_MULTIPLY": 1200,
+          "operation_RMS_NORM": 2440,
+          "operation_ROPE": 2400,
+          "operation_SAMPLE": 40,
+          "operation_SCALE": 1200,
+          "operation_SILU": 1200,
+          "operation_SOFTMAX": 1200,
+          "operation_WHERE": 1200
+        },
+        "baseline_logical_live_bytes": 140544,
+        "observed_peak_logical_live_bytes": 149395712,
+        "observed_peak_heap_used_bytes": 450354312,
+        "native": {
+          "executed": {
+            "buffer_allocation_bytes": 10417295836,
+            "buffer_allocation_requests": 115715,
+            "device_copy_bytes": 2251778368,
+            "device_copy_requests": 104771,
+            "dispatches": 72470,
+            "download_bytes": 160,
+            "download_requests": 40,
+            "error_readback_bytes": 39680,
+            "error_readback_requests": 2480,
+            "fill_requests": 8540,
+            "submissions": 33891,
+            "upload_bytes": 36236768,
+            "upload_requests": 8401
+          },
+          "start_memory": {
+            "allocations": 284,
+            "blockAllocations": 11,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 269172736,
+            "reservedBytes": 268435456,
+            "usedBytes": 75788544
+          },
+          "observed_high_water": {
+            "allocations": 435,
+            "blockAllocations": 13,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 369836032,
+            "reservedBytes": 369098752,
+            "usedBytes": 228975872
+          },
+          "final_memory": {
+            "allocations": 287,
+            "blockAllocations": 13,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 269172736,
+            "reservedBytes": 268435456,
+            "usedBytes": 75789312
+          }
+        },
+        "measurement_policy": "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+      }
+    }
+  ]
+}

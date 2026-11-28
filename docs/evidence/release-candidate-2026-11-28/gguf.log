@@ -1,0 +1,18 @@
+Format-only JPMS consumer passed without core, model or numerical modules
+Consumer transformer CE: 1.591084 -> 0.000009; token accuracy: 1.000
+Consumer Trainer CE: 0.857545 -> 0.002700; restored updates: 200
+Fluent NN/CNN/RNN/LM definitions, model-only/state restore and cached inference passed
+Generation-only JPMS consumer passed; token IDs: [3, 2, 2, 4]
+Tokenizer-only JPMS consumer passed without model or numerical modules
+Optional text workflow JPMS consumer passed without training/data/GPU modules
+GPU module-path consumer passed: Device[backend=vectrix-gpu-exact, id=METAL:metal:0:Apple M4 Max]
+GPU module-path consumer passed: Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]
+GGUF JPMS verification passed: 1228800 logit values, 4 execution paths; greedy generation and streaming match the independent reference
+Text workflow JPMS consumer passed: gguf, dynamis-gpu-throughput, 3 policies
+Verified: The capital of France is ->  the capital of the
+Device sampling verified without logit readback: The capital of France is
+Verified: Once upon a time -> , there was a
+Device sampling verified without logit readback: Once upon a time
+Verified: Java is a ->  programming language that is
+Device sampling verified without logit readback: Java is a
+Validated 737,280 logits; max absolute error 0.00024604797; report: /Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-pretrained.json

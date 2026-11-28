@@ -1,0 +1,296 @@
+{
+  "schema": 1,
+  "version": "0.1.0-rc1",
+  "source_commit": "0042aa443acf5af8a558845e16b11cf397228917",
+  "source_development_version": "0.1.0-SNAPSHOT",
+  "staged_poms": [
+    "examples/consumer/pom.xml",
+    "examples/formats-consumer/pom.xml",
+    "examples/generation-consumer/pom.xml",
+    "examples/gpu-consumer/pom.xml",
+    "examples/inference-consumer/pom.xml",
+    "examples/pretrained-consumer/pom.xml",
+    "examples/text-consumer/pom.xml",
+    "examples/tokenizer-consumer/pom.xml",
+    "neuralnetworks/pom.xml",
+    "nnjava/pom.xml",
+    "nnjava-backend-vectrix/pom.xml",
+    "nnjava-backend-vectrix-gpu/pom.xml",
+    "nnjava-benchmarks/pom.xml",
+    "nnjava-bom/pom.xml",
+    "nnjava-core/pom.xml",
+    "nnjava-data/pom.xml",
+    "nnjava-examples/pom.xml",
+    "nnjava-formats/pom.xml",
+    "nnjava-generation/pom.xml",
+    "nnjava-inference/pom.xml",
+    "nnjava-integration-tests/pom.xml",
+    "nnjava-io/pom.xml",
+    "nnjava-nn/pom.xml",
+    "nnjava-pretrained/pom.xml",
+    "nnjava-tokenizers/pom.xml",
+    "nnjava-training/pom.xml",
+    "nnjava-transformer/pom.xml",
+    "pom.xml"
+  ],
+  "dependencies": {
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1",
+    "jackson": "2.21.9",
+    "parent": "1.0.1"
+  },
+  "artifacts": [
+    {
+      "artifact": "nnjava-parent",
+      "directory": ".",
+      "packaging": "pom",
+      "jpms": null,
+      "files": [
+        "maven/org/dynamisengine/nnjava-parent/0.1.0-rc1/nnjava-parent-0.1.0-rc1.pom"
+      ]
+    },
+    {
+      "artifact": "nnjava-core",
+      "directory": "nnjava-core",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.core",
+      "files": [
+        "maven/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-backend-vectrix",
+      "directory": "nnjava-backend-vectrix",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.backend.vectrix",
+      "files": [
+        "maven/org/dynamisengine/nnjava-backend-vectrix/0.1.0-rc1/nnjava-backend-vectrix-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-backend-vectrix/0.1.0-rc1/nnjava-backend-vectrix-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-backend-vectrix/0.1.0-rc1/nnjava-backend-vectrix-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-backend-vectrix/0.1.0-rc1/nnjava-backend-vectrix-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-nn",
+      "directory": "nnjava-nn",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.layers",
+      "files": [
+        "maven/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-transformer",
+      "directory": "nnjava-transformer",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.transformer",
+      "files": [
+        "maven/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-generation",
+      "directory": "nnjava-generation",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.generation",
+      "files": [
+        "maven/org/dynamisengine/nnjava-generation/0.1.0-rc1/nnjava-generation-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-generation/0.1.0-rc1/nnjava-generation-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-generation/0.1.0-rc1/nnjava-generation-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-generation/0.1.0-rc1/nnjava-generation-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-formats",
+      "directory": "nnjava-formats",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.formats",
+      "files": [
+        "maven/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-tokenizers",
+      "directory": "nnjava-tokenizers",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.tokenizers",
+      "files": [
+        "maven/org/dynamisengine/nnjava-tokenizers/0.1.0-rc1/nnjava-tokenizers-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-tokenizers/0.1.0-rc1/nnjava-tokenizers-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-tokenizers/0.1.0-rc1/nnjava-tokenizers-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-tokenizers/0.1.0-rc1/nnjava-tokenizers-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-data",
+      "directory": "nnjava-data",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.data",
+      "files": [
+        "maven/org/dynamisengine/nnjava-data/0.1.0-rc1/nnjava-data-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-data/0.1.0-rc1/nnjava-data-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-data/0.1.0-rc1/nnjava-data-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-data/0.1.0-rc1/nnjava-data-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-io",
+      "directory": "nnjava-io",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.io",
+      "files": [
+        "maven/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-pretrained",
+      "directory": "nnjava-pretrained",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.pretrained",
+      "files": [
+        "maven/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-inference",
+      "directory": "nnjava-inference",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.inference",
+      "files": [
+        "maven/org/dynamisengine/nnjava-inference/0.1.0-rc1/nnjava-inference-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-inference/0.1.0-rc1/nnjava-inference-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-inference/0.1.0-rc1/nnjava-inference-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-inference/0.1.0-rc1/nnjava-inference-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-training",
+      "directory": "nnjava-training",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.training",
+      "files": [
+        "maven/org/dynamisengine/nnjava-training/0.1.0-rc1/nnjava-training-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-training/0.1.0-rc1/nnjava-training-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-training/0.1.0-rc1/nnjava-training-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-training/0.1.0-rc1/nnjava-training-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava",
+      "directory": "nnjava",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.starter",
+      "files": [
+        "maven/org/dynamisengine/nnjava/0.1.0-rc1/nnjava-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava/0.1.0-rc1/nnjava-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava/0.1.0-rc1/nnjava-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava/0.1.0-rc1/nnjava-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "neuralnetworks",
+      "directory": "neuralnetworks",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn",
+      "files": [
+        "maven/org/dynamisengine/neuralnetworks/0.1.0-rc1/neuralnetworks-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/neuralnetworks/0.1.0-rc1/neuralnetworks-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/neuralnetworks/0.1.0-rc1/neuralnetworks-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/neuralnetworks/0.1.0-rc1/neuralnetworks-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-examples",
+      "directory": "nnjava-examples",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.examples",
+      "files": [
+        "maven/org/dynamisengine/nnjava-examples/0.1.0-rc1/nnjava-examples-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-examples/0.1.0-rc1/nnjava-examples-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-examples/0.1.0-rc1/nnjava-examples-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-examples/0.1.0-rc1/nnjava-examples-0.1.0-rc1-javadoc.jar"
+      ]
+    },
+    {
+      "artifact": "nnjava-bom",
+      "directory": "nnjava-bom",
+      "packaging": "pom",
+      "jpms": null,
+      "files": [
+        "maven/org/dynamisengine/nnjava-bom/0.1.0-rc1/nnjava-bom-0.1.0-rc1.pom"
+      ]
+    },
+    {
+      "artifact": "nnjava-backend-vectrix-gpu",
+      "directory": "nnjava-backend-vectrix-gpu",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.backend.gpu",
+      "files": [
+        "maven/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1.pom",
+        "maven/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1.jar",
+        "maven/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1-sources.jar",
+        "maven/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-rc1/nnjava-backend-vectrix-gpu-0.1.0-rc1-javadoc.jar"
+      ]
+    }
+  ],
+  "python_command": [
+    "/opt/homebrew/opt/python@3.15/bin/python3.15",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tools",
+    "-p",
+    "test_*.py",
+    "-v"
+  ],
+  "build_command": [
+    "mvn",
+    "-B",
+    "-q",
+    "-Prelease-bundle,gpu,benchmarks,metal",
+    "-Dproject.build.outputTimestamp=2026-11-28T16:20:07-05:00",
+    "-o",
+    "clean",
+    "install"
+  ],
+  "initial_consumer_command": [
+    "mvn",
+    "-B",
+    "-q",
+    "-f",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/examples/pom.xml",
+    "-Pgpu",
+    "-o",
+    "clean",
+    "verify"
+  ],
+  "test_results": {
+    "tests": 372,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_metal_tests": true,
+  "final_release_eligible": false,
+  "published": false,
+  "qualification": "Local build and bundle audit; fresh-repository consumer verification is a separate required step"
+}

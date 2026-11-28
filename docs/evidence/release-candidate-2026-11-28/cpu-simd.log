@@ -1,0 +1,20 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Format-only JPMS consumer passed without core, model or numerical modules
+WARNING: Using incubator modules: jdk.incubator.vector
+Consumer transformer CE: 1.591084 -> 0.000009; token accuracy: 1.000
+Consumer Trainer CE: 0.857545 -> 0.002700; restored updates: 200
+WARNING: Using incubator modules: jdk.incubator.vector
+Fluent NN/CNN/RNN/LM definitions, model-only/state restore and cached inference passed
+WARNING: Using incubator modules: jdk.incubator.vector
+Generation-only JPMS consumer passed; token IDs: [3, 2, 2, 4]
+WARNING: Using incubator modules: jdk.incubator.vector
+Tokenizer-only JPMS consumer passed without model or numerical modules
+WARNING: Using incubator modules: jdk.incubator.vector
+Verified: The capital of France is ->  the capital of the
+Verified: Once upon a time -> , there was a
+Verified: Java is a ->  programming language that is
+Validated 737,280 logits; max absolute error 0.00016546249; report: /Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-simd-pretrained.json
+WARNING: Using incubator modules: jdk.incubator.vector
+Optional text workflow JPMS consumer passed without training/data/GPU modules
+WARNING: Using incubator modules: jdk.incubator.vector
+Text workflow JPMS consumer passed: safetensors, vectrix, 1 policies
