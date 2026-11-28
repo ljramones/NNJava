@@ -25,6 +25,13 @@ public final class VectrixBackend implements Backend {
     private float[] packedLeft = new float[0];
     private float[] packedRight = new float[0];
     private boolean closed;
+    private long tensorLimit = Long.MAX_VALUE;
+    @Override public long maxTensorAllocationBytes() { return tensorLimit; }
+    @Override public void configureTensorAllocationLimit(org.dynamisengine.nn.runtime.TensorAllocationLimit limit) {
+        ensureOpen();
+        if (!allocations.isEmpty()) { throw new IllegalStateException("Configure tensor allocation limits before first allocation"); }
+        tensorLimit = java.util.Objects.requireNonNull(limit).maxBytes();
+    }
 
     private static float[] capacity(float[] current, int required) {
         return current.length >= required ? current : new float[required];
@@ -63,6 +70,7 @@ public final class VectrixBackend implements Backend {
         if (elements < 0 || elements > Integer.MAX_VALUE - 8L) {
             throw new IllegalArgumentException("CPU array element limit exceeded: " + elements);
         }
+        org.dynamisengine.nn.runtime.MemoryLimitException.requireWithin("CPU tensor allocation " + dtype, tensorAllocationBytes(dtype, elements), tensorLimit);
         CpuBuffer buffer = new CpuBuffer(dtype, (int) elements);
         allocations.add(buffer);
         return buffer;

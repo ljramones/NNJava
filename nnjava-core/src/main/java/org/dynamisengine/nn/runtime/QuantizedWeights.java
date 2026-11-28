@@ -7,6 +7,7 @@ import org.dynamisengine.nn.tensor.*;
 
 /** Owned immutable inference weights. Retained handles share one provider allocation. */
 public final class QuantizedWeights implements AutoCloseable {
+    private static final java.util.concurrent.atomic.AtomicLong IDS = new java.util.concurrent.atomic.AtomicLong();
     private final Shared shared;
     private boolean closed;
 
@@ -19,6 +20,8 @@ public final class QuantizedWeights implements AutoCloseable {
     public QuantizedWeightState.Spec specification() { ensureOpen(); return shared.spec; }
     public ExecutionContext executionContext() { ensureOpen(); return shared.context; }
     public long residentBytes() { ensureOpen(); return shared.state.residentBytes(); }
+    /** Opaque identity shared by retained handles, for deduplicating tied storage. */
+    public long storageId() { ensureOpen(); return shared.id; }
 
     /** Projects the last axis; activations and outputs stay in the selected provider. No gradient tape. */
     public Tensor project(Tensor input) {
@@ -64,6 +67,7 @@ public final class QuantizedWeights implements AutoCloseable {
         if (!closed) { closed = true; if (--shared.references == 0) { shared.close(); } }
     }
     private static final class Shared implements AutoCloseable {
+        final long id = IDS.incrementAndGet();
         final ExecutionContext context;
         final QuantizedWeightState.Spec spec;
         final QuantizedWeightState state;

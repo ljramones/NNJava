@@ -1,9 +1,5 @@
 package org.dynamisengine.nn.pretrained;
 
-import java.io.IOException;
-import java.lang.foreign.MemorySegment;
-import java.util.*;
-import java.nio.file.Path;
 import org.dynamisengine.nn.backend.QuantizedWeightState;
 import org.dynamisengine.nn.formats.*;
 import org.dynamisengine.nn.io.WeightLoader;
@@ -12,72 +8,33 @@ import org.dynamisengine.nn.runtime.QuantizedWeights;
 import org.dynamisengine.nn.tensor.Shape;
 import org.dynamisengine.nn.transformer.CausalLanguageModel;
 
-/** Local standard Llama GGUF v3. Q4_0 matrices stay quantized; F32/F16 matrices and norms expand to FP32. */
+import java.io.IOException;
+import java.lang.foreign.MemorySegment;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Local standard Llama GGUF v3. Q4_0 matrices stay quantized; F32/F16 matrices and norms expand to FP32.
+ */
 public final class GgufLlamaCheckpoint {
-    private static final long MAX_TENSOR_BYTES = 256L * 1024 * 1024;
     private final Path path;
     private final LlamaConfig configuration;
 
-    private GgufLlamaCheckpoint(Path path, LlamaConfig configuration) { this.path = path; this.configuration = configuration; }
+    private GgufLlamaCheckpoint(Path path, LlamaConfig configuration) {
+        this.path = path;
+        this.configuration = configuration;
+    }
+
     public static GgufLlamaCheckpoint open(Path path) throws IOException {
         try (var file = Gguf.open(path)) {
-            var config = configuration(file); plan(file, config);
+            var config = configuration(file);
+            plan(file, config);
             return new GgufLlamaCheckpoint(path.toAbsolutePath().normalize(), config);
-        } catch (IllegalArgumentException | ArithmeticException failure) { throw new IOException("Invalid Llama GGUF: " + path, failure); }
-    }
-    public Path path() { return path; }
-    public LlamaConfig configuration() { return configuration; }
-
-    /** Owns returned model and its retained weights; source mapping closes before return. No tokenizer inference. */
-    public CausalLanguageModel load(ExecutionContext context, int capacity) throws IOException {
-        var definition = configuration.definition(capacity);
-        try (var file = Gguf.open(path)) {
-            if (!configuration.equals(configuration(file))) { throw new IOException("GGUF configuration changed after open"); }
-            var mappings = plan(file, configuration);
-            // Complete structural, source-size, and provider capability validation precedes device allocation.
-            definition.validate(context, org.dynamisengine.nn.nn.ParameterInitialization.ZEROS);
-            for (var entry : mappings.entrySet()) {
-                var tensor = file.tensors().get(entry.getKey());
-                if (tensor.type() == TensorType.Q4_0 && !context.supportsQuantizedWeights(spec(tensor))) {
-                    throw new UnsupportedOperationException("Provider cannot execute GGUF Q4_0 weight: " + tensor.name());
-                }
-            }
-            try (var imported = new ImportedWeights(new LinkedHashMap<>())) {
-                var weights = imported.values;
-                var loader = WeightLoader.builder().expandFloatingPointToFp32(true).maxTensorBytes(MAX_TENSOR_BYTES);
-                for (var entry : mappings.entrySet()) {
-                    var tensor = file.tensors().get(entry.getKey());
-                    if (tensor.type() == TensorType.Q4_0) {
-                        weights.put(entry.getValue(), context.quantizedWeights(spec(tensor), ordered(file, tensor)));
-                        loader.ignoreSource(tensor.name());
-                    } else { loader.map(tensor.name(), entry.getValue()); }
-                }
-                var model = definition.buildInference(context, weights);
-                try {
-                    loader.build().load(new TensorFile() {
-                        public Map<String, Object> metadata() { return file.metadata(); }
-                        public Map<String, TensorDescriptor> tensors() { return file.tensors(); }
-                        public MemorySegment data(String name) { return ordered(file, file.tensors().get(name)); }
-                        public void close() { } // borrowed mapping
-                    }, model);
-                    return model;
-                } catch (RuntimeException | Error failure) {
-                    try { model.close(); } catch (RuntimeException | Error cleanup) { if (failure != cleanup) { failure.addSuppressed(cleanup); } }
-                    throw failure;
-                }
-            }
-        }
-    }
-
-    private record ImportedWeights(Map<String, QuantizedWeights> values) implements AutoCloseable {
-        @Override public void close() {
-            RuntimeException failure = null;
-            for (var weight : values.values()) {
-                try { weight.close(); } catch (RuntimeException error) {
-                    if (failure == null) { failure = error; } else if (failure != error) { failure.addSuppressed(error); }
-                }
-            }
-            if (failure != null) { throw failure; }
+        } catch (IllegalArgumentException | ArithmeticException failure) {
+            throw new IOException("Invalid Llama GGUF: " + path, failure);
         }
     }
 
@@ -86,11 +43,197 @@ public final class GgufLlamaCheckpoint {
                 Math.toIntExact(tensor.shape().getFirst()), Math.toIntExact(tensor.shape().getLast()));
     }
 
-    /** GGUF Llama Q/K rows are interleaved; NNJava/HF split the two rotary halves. Copy complete rows, never requantize. */
+    private static Map<String, String> plan(TensorFile file, LlamaConfig config) throws IOException {
+        long count = 9L * config.blockCount() + (config.tiedEmbeddings() ? 2 : 3);
+        if (file.tensors().size() != count) { throw new IOException("Llama GGUF tensor count differs from configuration"); }
+        var mappings = new LinkedHashMap<String, String>();
+        mappings.put("token_embd.weight", "embedding.weight");
+        mappings.put("output_norm.weight", "finalNorm.weight");
+        if (!config.tiedEmbeddings()) {
+            mappings.put("output.weight", "output.weight");
+        }
+        for (int i = 0; i < config.blockCount(); i++) {
+            String source = "blk." + i + ".", target = "block" + i + ".";
+            mappings.put(source + "attn_norm.weight", target + "attentionNorm.weight");
+            mappings.put(source + "ffn_norm.weight", target + "feedForwardNorm.weight");
+            for (String[] pair : new String[][]{{"q", "query"}, {"k", "key"}, {"v", "value"}, {"output", "output"}}) {
+                mappings.put(source + "attn_" + pair[0] + ".weight", target + "attention." + pair[1] + ".weight");
+            }
+            for (String name : List.of("gate", "up", "down")) {
+                mappings.put(source + "ffn_" + name + ".weight", target + "feedForward." + name + ".weight");
+            }
+        }
+        if (!mappings.keySet().equals(file.tensors().keySet())) {
+            throw new IOException("Missing or unexpected Llama GGUF tensors; expected " + mappings.keySet());
+        }
+        var matrices = config.definition().matrixShapes();
+        for (var entry : mappings.entrySet()) {
+            var tensor = file.tensors().get(entry.getKey());
+            Shape matrix = matrices.get(entry.getValue());
+            Shape expected = matrix == null ? Shape.of(config.modelWidth()) : matrix;
+            if (!expected.equals(Shape.of(tensor.dimensions())) || tensor.elements() > Integer.MAX_VALUE) {
+                throw new IOException("Llama GGUF shape or per-tensor budget mismatch: " + tensor.name());
+            }
+            if (tensor.type() != TensorType.F32 && tensor.type() != TensorType.F16 && !(matrix != null && tensor.type() == TensorType.Q4_0)) {
+                throw new IOException("Unsupported Llama GGUF type " + tensor.type() + " for " + tensor.name() + "; supported: Q4_0 matrices, F32/F16 matrices and norms");
+            }
+        }
+        return mappings;
+    }
+
+    private static LlamaConfig configuration(TensorFile file) throws IOException {
+        var m = file.metadata();
+        if (!"llama".equals(m.get("general.architecture"))) {
+            throw new IOException("Expected GGUF general.architecture=llama");
+        }
+        int width = integer(m, "llama.embedding_length"), heads = integer(m, "llama.attention.head_count");
+        if (heads <= 0 || width % heads != 0) {
+            throw new IOException("Invalid Llama GGUF head dimensions");
+        }
+        int dim = width / heads;
+        for (String key : List.of("llama.rope.dimension_count", "llama.attention.key_length", "llama.attention.value_length")) {
+            if (integer(m, key, dim) != dim) {
+                throw new IOException("Unsupported Llama GGUF dimension: " + key);
+            }
+        }
+        if (!"none".equals(m.getOrDefault("llama.rope.scaling.type", "none"))
+                || number(m, "llama.rope.scaling.factor", 1) != 1
+                || integer(m, "llama.attention.sliding_window", 0) != 0
+                || !Boolean.TRUE.equals(m.getOrDefault("llama.attention.causal", true))) {
+            throw new IOException("Unsupported GGUF rotary scaling, sliding window or noncausal attention");
+        }
+        var embedding = file.tensors().get("token_embd.weight");
+        if (embedding == null || embedding.shape().size() != 2) {
+            throw new IOException("Missing Llama embedding matrix");
+        }
+        int vocabulary = Math.toIntExact(embedding.shape().getFirst());
+        if (integer(m, "llama.vocab_size", vocabulary) != vocabulary
+                || m.get("tokenizer.ggml.tokens") instanceof List<?> tokens && tokens.size() != vocabulary) {
+            throw new IOException("GGUF vocabulary metadata differs from embedding rows");
+        }
+        Integer bos = m.containsKey("tokenizer.ggml.bos_token_id") ? integer(m, "tokenizer.ggml.bos_token_id") : null;
+        var eos = m.containsKey("tokenizer.ggml.eos_token_id") ? List.of(integer(m, "tokenizer.ggml.eos_token_id")) : List.<Integer>of();
+        try {
+            return new LlamaConfig(vocabulary, width, integer(m, "llama.block_count"), integer(m, "llama.context_length"),
+                    heads, integer(m, "llama.attention.head_count_kv", heads), integer(m, "llama.feed_forward_length"),
+                    (float) number(m, "llama.attention.layer_norm_rms_epsilon", 1e-5), number(m, "llama.rope.freq_base", 10_000),
+                    !file.tensors().containsKey("output.weight"), bos, eos);
+        } catch (IllegalArgumentException | ArithmeticException failure) {
+            throw new IOException("Invalid Llama GGUF configuration", failure);
+        }
+    }
+
+    private static int integer(Map<String, Object> metadata, String key) throws IOException {
+        return Math.toIntExact(JsonDocuments.integer(metadata.get(key), key));
+    }
+
+    private static int integer(Map<String, Object> metadata, String key, int fallback) throws IOException {
+        return metadata.containsKey(key) ? integer(metadata, key) : fallback;
+    }
+
+    private static double number(Map<String, Object> metadata, String key, double fallback) throws IOException {
+        if (!metadata.containsKey(key)) {
+            return fallback;
+        }
+        if (!(metadata.get(key) instanceof Number value) || !Double.isFinite(value.doubleValue())) {
+            throw new IOException("Expected finite GGUF number: " + key);
+        }
+        return value.doubleValue();
+    }
+
+    public Path path() {
+        return path;
+    }
+
+    public LlamaConfig configuration() {
+        return configuration;
+    }
+
+    /**
+     * Owns returned model and its retained weights; source mapping closes before return. No tokenizer inference.
+     */
+    public CausalLanguageModel load(ExecutionContext context, int capacity) throws IOException {
+        return load(context, capacity, WeightLoadLimits.defaults());
+    }
+
+    public WeightStoragePlan storagePlan() throws IOException {
+        try (var file = Gguf.open(path)) {
+            if (!configuration.equals(configuration(file))) {
+                throw new IOException("GGUF configuration changed after open");
+            }
+            return storagePlan(file, plan(file, configuration));
+        }
+    }
+
+    private WeightStoragePlan storagePlan(TensorFile file, Map<String, String> mappings) {
+        var definition = configuration.definition();
+        return WeightStoragePlan.create(file, mappings, definition.parameterShapes(), Set.of(), definition.matrixShapes().keySet());
+    }
+
+    public CausalLanguageModel load(ExecutionContext context, int capacity, WeightLoadLimits limits) throws IOException {
+        var definition = configuration.definition(capacity);
+        try (var file = Gguf.open(path)) {
+            if (!configuration.equals(configuration(file))) {
+                throw new IOException("GGUF configuration changed after open");
+            }
+            var mappings = plan(file, configuration);
+            // Complete structural, source-size, and provider capability validation precedes device allocation.
+            definition.validate(context, org.dynamisengine.nn.nn.ParameterInitialization.ZEROS);
+            storagePlan(file, mappings).validate(context, limits);
+            try (var imported = new ImportedWeights(new LinkedHashMap<>())) {
+                var weights = imported.values;
+                var loader = WeightLoader.builder().expandFloatingPointToFp32(true).maxTensorBytes(Math.max(1, limits.maxTensorBytes()));
+                for (var entry : mappings.entrySet()) {
+                    var tensor = file.tensors().get(entry.getKey());
+                    if (tensor.type() == TensorType.Q4_0) {
+                        weights.put(entry.getValue(), context.quantizedWeights(spec(tensor), ordered(file, tensor)));
+                        loader.ignoreSource(tensor.name());
+                    } else {
+                        loader.map(tensor.name(), entry.getValue());
+                    }
+                }
+                var model = definition.buildInference(context, weights);
+                try {
+                    loader.build().load(new TensorFile() {
+                        public Map<String, Object> metadata() {
+                            return file.metadata();
+                        }
+
+                        public Map<String, TensorDescriptor> tensors() {
+                            return file.tensors();
+                        }
+
+                        public MemorySegment data(String name) {
+                            return ordered(file, file.tensors().get(name));
+                        }
+
+                        public void close() {
+                        } // borrowed mapping
+                    }, model);
+                    return model;
+                } catch (RuntimeException | Error failure) {
+                    try {
+                        model.close();
+                    } catch (RuntimeException | Error cleanup) {
+                        if (failure != cleanup) {
+                            failure.addSuppressed(cleanup);
+                        }
+                    }
+                    throw failure;
+                }
+            }
+        }
+    }
+
+    /**
+     * GGUF Llama Q/K rows are interleaved; NNJava/HF split the two rotary halves. Copy complete rows, never requantize.
+     */
     private MemorySegment ordered(TensorFile file, TensorDescriptor tensor) {
         var bytes = file.data(tensor.name());
         boolean query = tensor.name().endsWith(".attn_q.weight"), key = tensor.name().endsWith(".attn_k.weight");
-        if (!query && !key) { return bytes; }
+        if (!query && !key) {
+            return bytes;
+        }
         int heads = query ? configuration.queryHeads() : configuration.keyValueHeads();
         int headDim = configuration.modelWidth() / configuration.queryHeads(), half = headDim / 2;
         long rowBytes = tensor.byteSize() / tensor.shape().getFirst();
@@ -107,72 +250,24 @@ public final class GgufLlamaCheckpoint {
         return output;
     }
 
-    private static Map<String, String> plan(TensorFile file, LlamaConfig config) throws IOException {
-        var mappings = new LinkedHashMap<String, String>();
-        mappings.put("token_embd.weight", "embedding.weight"); mappings.put("output_norm.weight", "finalNorm.weight");
-        if (!config.tiedEmbeddings()) { mappings.put("output.weight", "output.weight"); }
-        for (int i = 0; i < config.blockCount(); i++) {
-            String source = "blk." + i + ".", target = "block" + i + ".";
-            mappings.put(source + "attn_norm.weight", target + "attentionNorm.weight");
-            mappings.put(source + "ffn_norm.weight", target + "feedForwardNorm.weight");
-            for (String[] pair : new String[][]{{"q", "query"}, {"k", "key"}, {"v", "value"}, {"output", "output"}}) {
-                mappings.put(source + "attn_" + pair[0] + ".weight", target + "attention." + pair[1] + ".weight");
+    private record ImportedWeights(Map<String, QuantizedWeights> values) implements AutoCloseable {
+        @Override
+        public void close() {
+            RuntimeException failure = null;
+            for (var weight : values.values()) {
+                try {
+                    weight.close();
+                } catch (RuntimeException error) {
+                    if (failure == null) {
+                        failure = error;
+                    } else if (failure != error) {
+                        failure.addSuppressed(error);
+                    }
+                }
             }
-            for (String name : List.of("gate", "up", "down")) { mappings.put(source + "ffn_" + name + ".weight", target + "feedForward." + name + ".weight"); }
-        }
-        if (!mappings.keySet().equals(file.tensors().keySet())) { throw new IOException("Missing or unexpected Llama GGUF tensors; expected " + mappings.keySet()); }
-        var matrices = config.definition().matrixShapes();
-        for (var entry : mappings.entrySet()) {
-            var tensor = file.tensors().get(entry.getKey());
-            Shape matrix = matrices.get(entry.getValue());
-            Shape expected = matrix == null ? Shape.of(config.modelWidth()) : matrix;
-            if (!expected.equals(Shape.of(tensor.dimensions())) || tensor.byteSize() > MAX_TENSOR_BYTES
-                    || tensor.elements() > Integer.MAX_VALUE || (!tensor.type().quantized() && tensor.elements() * 4 > MAX_TENSOR_BYTES)) {
-                throw new IOException("Llama GGUF shape or per-tensor budget mismatch: " + tensor.name());
-            }
-            if (tensor.type() != TensorType.F32 && tensor.type() != TensorType.F16 && !(matrix != null && tensor.type() == TensorType.Q4_0)) {
-                throw new IOException("Unsupported Llama GGUF type " + tensor.type() + " for " + tensor.name() + "; supported: Q4_0 matrices, F32/F16 matrices and norms");
+            if (failure != null) {
+                throw failure;
             }
         }
-        return mappings;
-    }
-
-    private static LlamaConfig configuration(TensorFile file) throws IOException {
-        var m = file.metadata();
-        if (!"llama".equals(m.get("general.architecture"))) { throw new IOException("Expected GGUF general.architecture=llama"); }
-        int width = integer(m, "llama.embedding_length"), heads = integer(m, "llama.attention.head_count");
-        if (heads <= 0 || width % heads != 0) { throw new IOException("Invalid Llama GGUF head dimensions"); }
-        int dim = width / heads;
-        for (String key : List.of("llama.rope.dimension_count", "llama.attention.key_length", "llama.attention.value_length")) {
-            if (integer(m, key, dim) != dim) { throw new IOException("Unsupported Llama GGUF dimension: " + key); }
-        }
-        if (!"none".equals(m.getOrDefault("llama.rope.scaling.type", "none"))
-                || number(m, "llama.rope.scaling.factor", 1) != 1
-                || integer(m, "llama.attention.sliding_window", 0) != 0
-                || !Boolean.TRUE.equals(m.getOrDefault("llama.attention.causal", true))) {
-            throw new IOException("Unsupported GGUF rotary scaling, sliding window or noncausal attention");
-        }
-        var embedding = file.tensors().get("token_embd.weight");
-        if (embedding == null || embedding.shape().size() != 2) { throw new IOException("Missing Llama embedding matrix"); }
-        int vocabulary = Math.toIntExact(embedding.shape().getFirst());
-        if (integer(m, "llama.vocab_size", vocabulary) != vocabulary
-                || m.get("tokenizer.ggml.tokens") instanceof List<?> tokens && tokens.size() != vocabulary) {
-            throw new IOException("GGUF vocabulary metadata differs from embedding rows");
-        }
-        Integer bos = m.containsKey("tokenizer.ggml.bos_token_id") ? integer(m, "tokenizer.ggml.bos_token_id") : null;
-        var eos = m.containsKey("tokenizer.ggml.eos_token_id") ? List.of(integer(m, "tokenizer.ggml.eos_token_id")) : List.<Integer>of();
-        try {
-            return new LlamaConfig(vocabulary, width, integer(m, "llama.block_count"), integer(m, "llama.context_length"),
-                    heads, integer(m, "llama.attention.head_count_kv", heads), integer(m, "llama.feed_forward_length"),
-                    (float) number(m, "llama.attention.layer_norm_rms_epsilon", 1e-5), number(m, "llama.rope.freq_base", 10_000),
-                    !file.tensors().containsKey("output.weight"), bos, eos);
-        } catch (IllegalArgumentException | ArithmeticException failure) { throw new IOException("Invalid Llama GGUF configuration", failure); }
-    }
-    private static int integer(Map<String, Object> metadata, String key) throws IOException { return Math.toIntExact(JsonDocuments.integer(metadata.get(key), key)); }
-    private static int integer(Map<String, Object> metadata, String key, int fallback) throws IOException { return metadata.containsKey(key) ? integer(metadata, key) : fallback; }
-    private static double number(Map<String, Object> metadata, String key, double fallback) throws IOException {
-        if (!metadata.containsKey(key)) { return fallback; }
-        if (!(metadata.get(key) instanceof Number value) || !Double.isFinite(value.doubleValue())) { throw new IOException("Expected finite GGUF number: " + key); }
-        return value.doubleValue();
     }
 }

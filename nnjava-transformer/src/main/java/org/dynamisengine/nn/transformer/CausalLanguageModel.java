@@ -21,6 +21,7 @@ import org.dynamisengine.nn.tensor.Tensor;
 public final class CausalLanguageModel extends AbstractModule implements UnaryModule {
     private final Definition definition;
     private final boolean inferenceOnly;
+    private final long frozenWeightBytes;
     private final Embedding embedding;
     private final Dropout embeddingDropout;
     private final List<TransformerBlock> blocks = new ArrayList<>();
@@ -33,7 +34,7 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
 
     private CausalLanguageModel(ExecutionContext context, Definition definition, ParameterInitialization initialization, InferenceWeights weights, boolean inferenceOnly) {
         super(context);
-        this.definition = definition; this.inferenceOnly = inferenceOnly;
+        this.definition = definition; this.inferenceOnly = inferenceOnly; frozenWeightBytes = weights.residentBytes();
         try {
             embedding = register("embedding", weights.embedding(context, "embedding", definition.vocabularySize, definition.modelWidth,
                     ModelBuild.seed(definition.seed, "embedding"), initialization));
@@ -62,6 +63,16 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
 
     public static Builder builder() { return new Builder(); }
     public Definition definition() { ensureOpen(); return definition; }
+    /** Unique persistent weight payload. Excludes caches, gradients, object headers and provider workspace. */
+    public long weightStorageBytes() {
+        ensureOpen(); var seen = new java.util.HashSet<Long>(); long bytes = frozenWeightBytes;
+        for (var parameter : namedParameters().values()) {
+            try (var value = parameter.value()) {
+                if (seen.add(value.id())) { bytes = Math.addExact(bytes, context.tensorAllocationBytes(value.dtype(), value.shape().elements())); }
+            }
+        }
+        return bytes;
+    }
     /** Borrowed execution context, for adapters using this model's public inference API. */
     public ExecutionContext executionContext() { ensureOpen(); return context; }
     @Override public Tensor forward(Tensor tokens) { return forward(tokens, null); }
@@ -166,6 +177,28 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
                 shapes.put(prefix + "feedForward.up.weight", Shape.of(block.hiddenWidth(), modelWidth));
                 shapes.put(prefix + "feedForward.down.weight", Shape.of(modelWidth, block.hiddenWidth()));
                 if (block.feedForward() == FeedForwardKind.SWIGLU) { shapes.put(prefix + "feedForward.gate.weight", Shape.of(block.hiddenWidth(), modelWidth)); }
+            }
+            return java.util.Collections.unmodifiableMap(shapes);
+        }
+        /** Canonical FP32 parameter geometry; tied readout is represented only by embedding.weight. */
+        public Map<String, Shape> parameterShapes() {
+            var shapes = new java.util.LinkedHashMap<>(matrixShapes());
+            int kv = block.attention().kvHeads() * (modelWidth / block.attention().heads());
+            for (int i = 0; i < blockCount; i++) {
+                String prefix = "block" + i + ".";
+                for (String norm : List.of("attentionNorm", "feedForwardNorm")) {
+                    shapes.put(prefix + norm + ".weight", Shape.of(modelWidth));
+                    if (block.normalization() == NormalizationKind.LAYER) { shapes.put(prefix + norm + ".bias", Shape.of(modelWidth)); }
+                }
+                if (block.attention().bias()) {
+                    for (String projection : List.of("query", "key", "value", "output")) {
+                        shapes.put(prefix + "attention." + projection + ".bias", Shape.of(projection.equals("key") || projection.equals("value") ? kv : modelWidth));
+                    }
+                }
+            }
+            if (finalNormalization) {
+                shapes.put("finalNorm.weight", Shape.of(modelWidth));
+                if (block.normalization() == NormalizationKind.LAYER) { shapes.put("finalNorm.bias", Shape.of(modelWidth)); }
             }
             return java.util.Collections.unmodifiableMap(shapes);
         }

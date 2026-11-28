@@ -12,6 +12,11 @@ public final class InferenceWeights {
     private InferenceWeights(Map<String, QuantizedWeights> matrices, String prefix) { this.matrices = matrices; this.prefix = prefix; }
     public static InferenceWeights of(Map<String, QuantizedWeights> matrices) { return new InferenceWeights(Map.copyOf(matrices), ""); }
     public static InferenceWeights none() { return of(Map.of()); }
+    public long residentBytes() {
+        var seen = new java.util.HashSet<Long>(); long bytes = 0;
+        for (var weight : matrices.values()) { if (seen.add(weight.storageId())) { bytes = Math.addExact(bytes, weight.residentBytes()); } }
+        return bytes;
+    }
     public InferenceWeights scope(String name) { ModelBuild.name(name); return new InferenceWeights(matrices, prefix + name + "."); }
 
     /** Validate every supplied binding before allocating any model parameters. Missing bindings use FP32 storage. */

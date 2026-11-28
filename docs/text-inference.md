@@ -35,6 +35,8 @@ For a supplied GPU context, select `.providerSampling()` and optionally
 Provider sampling preserves device logits and token feedback. It fails when the
 requested sampling policy is unsupported; it never switches to host sampling.
 `.hostSampling()` intentionally reads logits and uses Vectrix host sampling.
+Exact GPU mode supports greedy device selection (`temperature(0)`); stochastic
+device sampling requires throughput mode.
 Every session requires this choice explicitly, including CPU sessions.
 
 `TextModel.builder().model(existingModel).tokenizer(existingTokenizer).build()`
@@ -115,3 +117,6 @@ unchanged; this facade delegates numerical work to the established APIs.
 
 [Verification results](text-workflow-validation-2026-11-28.md) record the pinned
 real-model CPU/Metal workflow checks and the resolved artifact hashes.
+
+[Context and storage limits](inference-memory.md) add preflight plans, weight/cache/
+logit budgets, token caps and explicit per-tensor allocation policies.

@@ -17,6 +17,8 @@ The current completion target is [LLM inference v1](docs/inference-v1.md).
 through the existing decoder and generation APIs. The optional
 [`nnjava-inference` text workflow](docs/text-inference.md) combines local loading,
 tokenizer checks, streaming, stops and cancellation.
+[Memory plans and limits](docs/inference-memory.md) add explicit weight/cache/logit
+budgets and per-tensor allocation guards.
 
 ## Build and run
 

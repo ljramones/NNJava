@@ -46,8 +46,9 @@ for this implementation slice.
 
 The next bounded delivery target is [LLM inference v1](inference-v1.md). Its first batch adds
 [frozen Q4_0 GGUF inference](quantized-inference.md); the optional [text workflow](text-inference.md) now consolidates loading,
-compatibility, streaming and cancellation. The next batches complete the memory
-contract and release acceptance.
+compatibility, streaming and cancellation. The [memory contract](inference-memory.md) now defines and enforces scoped
+payload budgets. Next extend controlled benchmarks to quantized inference, then
+complete release acceptance.
 
 ## Repository responsibilities
 

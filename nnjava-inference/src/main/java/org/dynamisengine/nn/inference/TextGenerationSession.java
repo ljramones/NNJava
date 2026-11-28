@@ -18,6 +18,10 @@ public final class TextGenerationSession implements AutoCloseable {
     private final EncodeOptions encode;
     private final DecodeOptions decode;
     private final GenerationConfig configuration;
+    private final InferenceLimits limits;
+    private final CausalLanguageModel causal;
+    private final InferenceOptions inference;
+    private final int capacity;
     private final Supplier<Runner> runners;
     private final Object cancellation = new Object();
     private final Runnable ownerGuard;
@@ -25,12 +29,14 @@ public final class TextGenerationSession implements AutoCloseable {
     private Runner active;
     private boolean cancelled;
     private boolean closed, running;
-    private TextGenerationSession(Builder builder, GenerationConfig configuration, Supplier<Runner> runners) {
+
+    private TextGenerationSession(Builder builder, GenerationConfig configuration, Supplier<Runner> runners, InferenceLimits limits, int capacity) {
         tokenizer = builder.tokenizer;
         encode = builder.encode;
         decode = builder.decode;
         this.configuration = configuration;
         this.runners = runners;
+        this.limits = limits; this.capacity = capacity; causal = builder.causal; inference = builder.inference;
         ownerGuard = builder.ownerGuard;
         release = builder.release;
     }
@@ -42,6 +48,22 @@ public final class TextGenerationSession implements AutoCloseable {
     public GenerationConfig configuration() {
         ensureOpen();
         return configuration;
+    }
+    public InferenceLimits limits() { ensureOpen(); return limits; }
+    /** Tokenizes and checks the request without opening a cursor or allocating tensors. */
+    public InferenceMemoryPlan memoryPlan(String prompt) {
+        ensureOpen();
+        if (causal == null) { throw new UnsupportedOperationException("Storage planning requires a CausalLanguageModel"); }
+        int[] ids = tokenizer.encode(Objects.requireNonNull(prompt), encode);
+        validateRequest(ids);
+        return InferenceMemoryPlan.forModel(causal, inference, ids.length, configuration.maxNewTokens());
+    }
+    private void validateRequest(int[] ids) {
+        if (ids.length == 0 || (long) ids.length + configuration.maxNewTokens() > capacity) {
+            throw new IllegalArgumentException("Nonempty prompt plus generation budget must fit context capacity=" + capacity);
+        }
+        InferenceLimits.checkTokens("prompt", ids.length, limits.maxPromptTokens());
+        if (causal != null) { limits.validate(InferenceMemoryPlan.forModel(causal, inference, ids.length, configuration.maxNewTokens())); }
     }
 
     /**
@@ -71,6 +93,7 @@ public final class TextGenerationSession implements AutoCloseable {
         long started = System.nanoTime();
         try {
             int[] ids = tokenizer.encode(prompt, encode);
+            validateRequest(ids);
             var text = new StringBuilder();
             try (var runner = runners.get(); var decoder = tokenizer.newDecoder(decode)) {
                 synchronized (cancellation) {
@@ -188,6 +211,8 @@ public final class TextGenerationSession implements AutoCloseable {
         }, release = session -> {
         };
         private List<Integer> checkpointEos = List.of();
+        private InferenceLimits requestedLimits = InferenceLimits.defaults(), ownerLimits = InferenceLimits.defaults();
+        public Builder limits(InferenceLimits value) { requestedLimits = Objects.requireNonNull(value); return this; }
 
         private Builder() {
         }
@@ -281,11 +306,12 @@ public final class TextGenerationSession implements AutoCloseable {
             return this;
         }
 
-        Builder owner(Runnable guard, Consumer<TextGenerationSession> register, Consumer<TextGenerationSession> release, List<Integer> eos) {
+        Builder owner(Runnable guard, Consumer<TextGenerationSession> register, Consumer<TextGenerationSession> release, List<Integer> eos, InferenceLimits limits) {
             ownerGuard = guard;
             this.register = register;
             this.release = release;
             checkpointEos = List.copyOf(eos);
+            ownerLimits = limits;
             return this;
         }
 
@@ -369,7 +395,16 @@ public final class TextGenerationSession implements AutoCloseable {
                 };
             }
             try (var preflight = runners.get()) { /* Validate sampling without opening an inference cursor. */ }
-            var session = new TextGenerationSession(this, config, runners);
+            var limits = ownerLimits.intersect(requestedLimits);
+            int capacity = causal != null ? causal.definition().contextLength() : hostModel != null ? hostModel.contextLength() : tensorModel.contextLength();
+            InferenceLimits.checkTokens("context", capacity, limits.maxContextTokens());
+            InferenceLimits.checkTokens("generation", config.maxNewTokens(), limits.maxNewTokens());
+            if (config.maxNewTokens() > capacity) { throw new IllegalArgumentException("Generation budget exceeds context capacity=" + capacity); }
+            if (causal != null) { limits.validate(InferenceMemoryPlan.forModel(causal, inference, 0, config.maxNewTokens())); }
+            else if (limits.maxWeightBytes() != Long.MAX_VALUE || limits.maxKvCacheBytes() != Long.MAX_VALUE || limits.maxLogitsBytes() != Long.MAX_VALUE) {
+                throw new UnsupportedOperationException("Storage budgets require a CausalLanguageModel; a generic adapter exposes no weight/cache allocation contract");
+            }
+            var session = new TextGenerationSession(this, config, runners, limits, capacity);
             try {
                 register.accept(session);
                 return session;

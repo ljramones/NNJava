@@ -32,6 +32,32 @@ public final class ExecutionContext implements AutoCloseable {
         return open("vectrix", "cpu");
     }
 
+    public static ExecutionContext cpu(TensorAllocationLimit limit) {
+        return open("vectrix", "cpu", limit);
+    }
+
+    public static ExecutionContext open(String providerId, String deviceId, TensorAllocationLimit limit) {
+        return create(BackendProviders.open(providerId, deviceId), limit);
+    }
+
+    public static ExecutionContext create(Backend backend, TensorAllocationLimit limit) {
+        Objects.requireNonNull(backend);
+        Objects.requireNonNull(limit);
+        try {
+            backend.configureTensorAllocationLimit(limit);
+            return new ExecutionContext(backend);
+        } catch (RuntimeException | Error failure) {
+            try {
+                backend.close();
+            } catch (RuntimeException | Error cleanup) {
+                if (cleanup != failure) {
+                    failure.addSuppressed(cleanup);
+                }
+            }
+            throw failure;
+        }
+    }
+
     /**
      * Select a provider explicitly; only that provider opens a numerical backend.
      */
@@ -49,6 +75,24 @@ public final class ExecutionContext implements AutoCloseable {
         }
     }
 
+    public long tensorAllocationBytes(DType dtype, long elements) {
+        ensureOpen();
+        return backend.tensorAllocationBytes(Objects.requireNonNull(dtype), elements);
+    }
+
+    public long maxTensorAllocationBytes() {
+        ensureOpen();
+        return backend.maxTensorAllocationBytes();
+    }
+
+    public long quantizedWeightBytes(QuantizedWeightState.Spec spec) {
+        ensureOpen();
+        if (!supportsQuantizedWeights(spec)) {
+            throw new UnsupportedOperationException("Provider cannot import " + spec);
+        }
+        return backend.quantizedWeightBytes(spec);
+    }
+
     public Device device() {
         ensureOpen();
         return backend.device();
@@ -59,52 +103,104 @@ public final class ExecutionContext implements AutoCloseable {
         return backend.supports(operation, dtype);
     }
 
-    public boolean supportsNormalInitialization() { ensureOpen(); return backend.supportsNormalInitialization(); }
-    public boolean supportsSampling(org.dynamisengine.nn.ops.SamplingOptions options, long rows, long vocabulary) {
-        ensureOpen(); return backend.supportsSampling(Objects.requireNonNull(options), rows, vocabulary);
+    public boolean supportsNormalInitialization() {
+        ensureOpen();
+        return backend.supportsNormalInitialization();
     }
-    public long maxElements(DType dtype) { ensureOpen(); return backend.maxElements(dtype); }
+
+    public boolean supportsSampling(org.dynamisengine.nn.ops.SamplingOptions options, long rows, long vocabulary) {
+        ensureOpen();
+        return backend.supportsSampling(Objects.requireNonNull(options), rows, vocabulary);
+    }
+
+    public long maxElements(DType dtype) {
+        ensureOpen();
+        return backend.maxElements(dtype);
+    }
 
     public boolean supportsPagedAttention(PagedAttentionState.Config config) {
-        ensureOpen(); return backend.supportsPagedAttention(Objects.requireNonNull(config));
+        ensureOpen();
+        return backend.supportsPagedAttention(Objects.requireNonNull(config));
     }
-    public boolean supportsCommandRecording() { ensureOpen(); return backend.supportsCommandRecording(); }
+
+    public boolean supportsCommandRecording() {
+        ensureOpen();
+        return backend.supportsCommandRecording();
+    }
+
     public boolean supportsQuantizedWeights(QuantizedWeightState.Spec spec) {
-        ensureOpen(); return backend.supportsQuantizedWeights(Objects.requireNonNull(spec));
+        ensureOpen();
+        return backend.supportsQuantizedWeights(Objects.requireNonNull(spec));
     }
-    /** Imports frozen GGML matrix bytes without creating a trainable FP32 parameter. */
+
+    /**
+     * Imports frozen GGML matrix bytes without creating a trainable FP32 parameter.
+     */
     public QuantizedWeights quantizedWeights(QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source) {
-        ensureOpen(); Objects.requireNonNull(spec); Objects.requireNonNull(source);
-        if (activeTape != null) { throw new IllegalStateException("Import weights outside gradient recording"); }
-        if (source.byteSize() != spec.sourceBytes()) { throw new IllegalArgumentException("Quantized source byte count mismatch"); }
-        if (!supportsQuantizedWeights(spec)) { throw new UnsupportedOperationException("Provider cannot import " + spec); }
+        ensureOpen();
+        Objects.requireNonNull(spec);
+        Objects.requireNonNull(source);
+        if (activeTape != null) {
+            throw new IllegalStateException("Import weights outside gradient recording");
+        }
+        if (source.byteSize() != spec.sourceBytes()) {
+            throw new IllegalArgumentException("Quantized source byte count mismatch");
+        }
+        if (!supportsQuantizedWeights(spec)) {
+            throw new UnsupportedOperationException("Provider cannot import " + spec);
+        }
         var result = new QuantizedWeights(this, spec, backend.importQuantizedWeights(spec, source));
-        resources.add(result.resource()); return result;
+        resources.add(result.resource());
+        return result;
     }
+
     public PagedAttentionCache pagedAttention(PagedAttentionState.Config config) {
         ensureOpen();
-        if (activeTape != null) { throw new IllegalStateException("Paged attention is inference-only"); }
-        if (!supportsPagedAttention(config)) { throw new UnsupportedOperationException("Provider cannot execute this paged FP16 attention policy"); }
+        if (activeTape != null) {
+            throw new IllegalStateException("Paged attention is inference-only");
+        }
+        if (!supportsPagedAttention(config)) {
+            throw new UnsupportedOperationException("Provider cannot execute this paged FP16 attention policy");
+        }
         var result = new PagedAttentionCache(this, config, backend.createPagedAttention(config));
-        resources.add(result); return result;
+        resources.add(result);
+        return result;
     }
-    /** Capture fixed-shape inference, taking ownership of the supplier's output. No readbacks or weight mutation. */
+
+    /**
+     * Capture fixed-shape inference, taking ownership of the supplier's output. No readbacks or weight mutation.
+     */
     public RecordedExecution record(Supplier<Tensor> compute) {
-        ensureOpen(); Objects.requireNonNull(compute);
-        if (activeTape != null) { throw new IllegalStateException("Recorded execution is inference-only"); }
-        if (!supportsCommandRecording()) { throw new UnsupportedOperationException("Provider cannot record commands"); }
+        ensureOpen();
+        Objects.requireNonNull(compute);
+        if (activeTape != null) {
+            throw new IllegalStateException("Recorded execution is inference-only");
+        }
+        if (!supportsCommandRecording()) {
+            throw new UnsupportedOperationException("Provider cannot record commands");
+        }
         synchronize();
         try (var capture = backend.beginCommandCapture()) {
             Tensor output = Objects.requireNonNull(compute.get());
             try {
                 requireContext(output);
                 var result = new RecordedExecution(this, capture.finish(), output);
-                resources.add(result); return result;
-            } catch (RuntimeException | Error error) { output.close(); throw error; }
+                resources.add(result);
+                return result;
+            } catch (RuntimeException | Error error) {
+                output.close();
+                throw error;
+            }
         }
     }
-    void releaseResource(AutoCloseable resource) { resources.remove(resource); }
-    void enqueueExternal(Supplier<Completion> operation, List<Tensor> values) { enqueue(operation, values); }
+
+    void releaseResource(AutoCloseable resource) {
+        resources.remove(resource);
+    }
+
+    void enqueueExternal(Supplier<Completion> operation, List<Tensor> values) {
+        enqueue(operation, values);
+    }
 
     public void checkThread() {
         if (Thread.currentThread() != owner) {
@@ -200,7 +296,9 @@ public final class ExecutionContext implements AutoCloseable {
         return full(shape, value, false);
     }
 
-    /** Constant FP32 storage, optionally a trainable leaf, initialized by the selected backend. */
+    /**
+     * Constant FP32 storage, optionally a trainable leaf, initialized by the selected backend.
+     */
     public Tensor full(Shape shape, float value, boolean requiresGrad) {
         Tensor result = allocate(DType.FP32, shape, requiresGrad);
         try {
@@ -474,9 +572,14 @@ public final class ExecutionContext implements AutoCloseable {
         } finally {
             RuntimeException closeFailure = null;
             for (AutoCloseable resource : List.copyOf(resources).reversed()) {
-                try { resource.close(); } catch (Exception error) {
-                    if (closeFailure == null) { closeFailure = new IllegalStateException("Inference resource close failed", error); }
-                    else { closeFailure.addSuppressed(error); }
+                try {
+                    resource.close();
+                } catch (Exception error) {
+                    if (closeFailure == null) {
+                        closeFailure = new IllegalStateException("Inference resource close failed", error);
+                    } else {
+                        closeFailure.addSuppressed(error);
+                    }
                 }
             }
             for (Buffer buffer : Set.copyOf(buffers)) {
@@ -485,7 +588,9 @@ public final class ExecutionContext implements AutoCloseable {
             buffers.clear();
             closed = true;
             backend.close();
-            if (closeFailure != null) { throw closeFailure; }
+            if (closeFailure != null) {
+                throw closeFailure;
+            }
         }
     }
 

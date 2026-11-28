@@ -20,16 +20,18 @@ public final class TextModel implements AutoCloseable {
     private final Tokenizer tokenizer;
     private final boolean ownsModel, ownsTokenizer;
     private final List<Integer> eos;
+    private final InferenceLimits limits;
     private final Set<TextGenerationSession> sessions = new LinkedHashSet<>();
     private boolean closed;
 
-    private TextModel(CausalLanguageModel model, Tokenizer tokenizer, boolean ownsModel, boolean ownsTokenizer, List<Integer> eos) {
+    private TextModel(CausalLanguageModel model, Tokenizer tokenizer, boolean ownsModel, boolean ownsTokenizer, List<Integer> eos, InferenceLimits limits) {
         this.model = model;
         context = model.executionContext();
         this.tokenizer = tokenizer;
         this.ownsModel = ownsModel;
         this.ownsTokenizer = ownsTokenizer;
         this.eos = List.copyOf(eos);
+        this.limits = limits;
     }
 
     public static Builder builder() {
@@ -55,8 +57,9 @@ public final class TextModel implements AutoCloseable {
                 .owner(this::ensureOpen, session -> {
                     ensureOpen();
                     sessions.add(session);
-                }, sessions::remove, eos);
+                }, sessions::remove, eos, limits);
     }
+    public InferenceLimits limits() { ensureOpen(); return limits; }
 
     private void ensureOpen() {
         context.ensureOpen();
@@ -106,6 +109,8 @@ public final class TextModel implements AutoCloseable {
         private TokenizerAssets.Options tokenizerOptions;
         private String tokenizerHash;
         private int capacity;
+        private InferenceLimits limits = InferenceLimits.defaults();
+        public Builder limits(InferenceLimits value) { limits = Objects.requireNonNull(value); return this; }
 
         private Builder() {
         }
@@ -198,6 +203,7 @@ public final class TextModel implements AutoCloseable {
             GgufLlamaCheckpoint quantized = gguf == null ? null : GgufLlamaCheckpoint.open(gguf);
             LlamaConfig config = hf != null ? hf.configuration() : quantized != null ? quantized.configuration() : null;
             int limit = capacity == 0 ? (config == null ? model.definition().contextLength() : config.contextLength()) : capacity;
+            InferenceLimits.checkTokens("context", limit, limits.maxContextTokens());
             if (config != null) {
                 config.definition(limit);
             } // capacity preflight before opening tokenizer or weights
@@ -212,13 +218,19 @@ public final class TextModel implements AutoCloseable {
                 } else {
                     TokenizerCompatibility.validate(model.definition().vocabularySize(), selected);
                 }
-                loaded = model != null ? model : hf != null ? hf.load(context, limit) : quantized.load(context, limit);
+                if (model == null) {
+                    var plan = hf != null ? hf.storagePlan() : quantized.storagePlan();
+                    plan.validate(context, limits.weightLoadLimits());
+                } else {
+                    org.dynamisengine.nn.runtime.MemoryLimitException.requireWithin("unique weight payload", model.weightStorageBytes(), limits.maxWeightBytes());
+                }
+                loaded = model != null ? model : hf != null ? hf.load(context, limit, limits.weightLoadLimits()) : quantized.load(context, limit, limits.weightLoadLimits());
                 if (model == null) {
                     loaded.training(false);
                 }
                 var stops = config == null || config.eosTokenIds().isEmpty()
                         ? selected.vocabulary().eosTokenId().stream().boxed().toList() : config.eosTokenIds();
-                return new TextModel(loaded, selected, model == null, tokenizer == null, stops);
+                return new TextModel(loaded, selected, model == null, tokenizer == null, stops, limits);
             } catch (RuntimeException | Error | IOException failure) {
                 if (model == null && loaded != null) {
                     try {

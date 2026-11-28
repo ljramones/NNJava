@@ -7,7 +7,9 @@ import java.util.concurrent.Executors;
 import org.dynamisengine.nn.backend.BackendProvider;
 import org.dynamisengine.nn.formats.JsonDocuments;
 import org.dynamisengine.nn.generation.GenerationSession;
-import org.dynamisengine.nn.inference.TextModel;
+import org.dynamisengine.nn.inference.*;
+import org.dynamisengine.nn.pretrained.*;
+import org.dynamisengine.nn.runtime.*;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tokenizers.*;
 import org.dynamisengine.nn.transformer.*;
@@ -22,6 +24,7 @@ public final class TextWorkflowConsumer {
         if (args.length == 1 && args[0].equals("--self-test")) { selfTest(); return; }
         if (args.length != 6) { throw new IllegalArgumentException("Usage: TextWorkflowConsumer safetensors|gguf CHECKPOINT TOKENIZER.json REFERENCE.json REPORT.json PROVIDER"); }
         String format = args[0], provider = args[5];
+        boolean deviceSampling = !provider.equals("vectrix");
         if (!provider.equals("vectrix") && ModuleLayer.boot().findModule("org.dynamisengine.nn.backend.vectrix").isPresent()) {
             throw new AssertionError("GPU text acceptance must omit the CPU provider");
         }
@@ -53,14 +56,36 @@ public final class TextWorkflowConsumer {
         var policies = provider.equals("dynamis-gpu-throughput") ? List.of(InferenceOptions.defaults(), InferenceOptions.pagedFp16(), InferenceOptions.pagedFp16().withRecordedDecode())
                 : List.of(InferenceOptions.defaults());
         var results = new ArrayList<String>();
-        try (var context = ExecutionContext.open(provider, device)) {
+        var memory = new ArrayList<InferenceMemoryPlan>();
+        try (var context = ExecutionContext.open(provider, device, new TensorAllocationLimit(128L * 1024 * 1024))) {
+            var storage = format.equals("gguf") ? GgufLlamaCheckpoint.open(checkpoint).storagePlan() : LlamaCheckpoint.open(checkpoint).storagePlan();
+            var definition = format.equals("gguf") ? GgufLlamaCheckpoint.open(checkpoint).configuration().definition(promptIds.length + expectedIds.length)
+                    : LlamaCheckpoint.open(checkpoint).configuration().definition(promptIds.length + expectedIds.length);
+            var summary = storage.summarize(context);
+            try { builder.limits(InferenceLimits.builder().maxWeightBytes(summary.weightBytes() - 1).build()).build(context); throw new AssertionError("Under-budget model load succeeded"); }
+            catch (MemoryLimitException expectedFailure) { if (context.liveAllocations() != 0) { throw new AssertionError("Preflight load allocated tensors"); } }
+            long cacheBudget = 0, logitsBudget = 0;
+            for (var policy : policies) {
+                var plan = InferenceMemoryPlan.forDefinition(definition, summary.weightBytes(), context, policy, promptIds.length, expectedIds.length);
+                cacheBudget = Math.max(cacheBudget, plan.kvCacheBytes()); logitsBudget = Math.max(logitsBudget, Math.max(plan.prefillLogitsBytes(), plan.decodeLogitsBytes()));
+            }
+            builder.limits(InferenceLimits.builder().maxWeightBytes(summary.weightBytes()).maxKvCacheBytes(cacheBudget).maxLogitsBytes(logitsBudget)
+                    .maxImportTensorBytes(summary.largestImportedTensorBytes()).maxContextTokens(definition.contextLength())
+                    .maxPromptTokens(promptIds.length).maxNewTokens(expectedIds.length).build());
             try (var model = builder.build(context)) {
+                if (model.model().weightStorageBytes() != summary.weightBytes()) { throw new AssertionError("Planned and actual weight payload differ"); }
+                var rejected = model.generation().maxNewTokens(1).sampling(s -> s.temperature(0)).limits(InferenceLimits.builder().maxKvCacheBytes(0).build());
+                if (deviceSampling) { rejected.providerSampling(); } else { rejected.hostSampling(); }
+                try { rejected.build(); throw new AssertionError("Under-budget cache succeeded"); } catch (MemoryLimitException expectedFailure) { }
+
                 equal(promptIds, model.tokenizer().encode(text));
                 int baseline = context.liveAllocations();
                 for (var policy : policies) {
                     var generation = model.generation().inferenceOptions(policy).maxNewTokens(expectedIds.length).sampling(s -> s.temperature(0));
-                    if (provider.equals("vectrix")) { generation.hostSampling(); } else { generation.providerSampling(); }
+                    if (deviceSampling) { generation.providerSampling(); } else { generation.hostSampling(); }
                     try (var session = generation.build(); var executor = Executors.newSingleThreadExecutor()) {
+                        var plan = session.memoryPlan(text); memory.add(plan);
+                        if (context.liveAllocations() != baseline) { throw new AssertionError("Memory planning allocated tensors"); }
                         var streamed = new StringBuilder();
                         var output = session.generate(text, chunk -> { streamed.append(chunk.text()); return GenerationSession.Decision.CONTINUE; });
                         equal(expectedIds, output.tokenIds());
@@ -77,7 +102,7 @@ public final class TextWorkflowConsumer {
                         equal(expectedIds, session.generate(text).tokenIds());
                     }
                     var stop = model.generation().inferenceOptions(policy).maxNewTokens(expectedIds.length).sampling(s -> s.temperature(0)).stopTokenIds(expectedIds[0]);
-                    if (provider.equals("vectrix")) { stop.hostSampling(); } else { stop.providerSampling(); }
+                    if (deviceSampling) { stop.providerSampling(); } else { stop.hostSampling(); }
                     try (var session = stop.build()) {
                         var output = session.generate(text);
                         if (output.tokens().size() != 1 || output.reason() != GenerationSession.StopReason.STOP_TOKEN) { throw new AssertionError("Stop token failed"); }
@@ -90,11 +115,22 @@ public final class TextWorkflowConsumer {
         }
         try (var json = new com.fasterxml.jackson.core.JsonFactory().createGenerator(Files.newOutputStream(reportPath)).useDefaultPrettyPrinter()) {
             json.writeStartObject(); json.writeBooleanField("passed", true); json.writeStringField("provider", provider); json.writeStringField("device", device);
+            json.writeStringField("sampling", deviceSampling ? "provider" : "host");
             json.writeStringField("verified_at", java.time.Instant.now().toString()); json.writeStringField("java", System.getProperty("java.version"));
             json.writeStringField("format", format); json.writeStringField("tokenizer_sha256", sha256(tokenizerPath)); json.writeStringField("reference_sha256", sha256(referencePath));
             json.writeStringField("weights_sha256", sha256(format.equals("gguf") ? checkpoint : checkpoint.resolve("model.safetensors")));
             json.writeFieldName("expected_ids"); json.writeArray(expectedIds, 0, expectedIds.length);
             json.writeArrayFieldStart("policies"); for (String policy : results) { json.writeString(policy); } json.writeEndArray();
+            json.writeBooleanField("preflight_weight_rejection", true); json.writeBooleanField("preflight_cache_rejection", true);
+            json.writeNumberField("tensor_allocation_limit_bytes", 128L * 1024 * 1024);
+            json.writeArrayFieldStart("memory_plans");
+            for (var plan : memory) {
+                json.writeStartObject(); json.writeNumberField("weight_bytes", plan.weightBytes()); json.writeNumberField("kv_cache_bytes", plan.kvCacheBytes());
+                json.writeNumberField("prefill_logits_bytes", plan.prefillLogitsBytes()); json.writeNumberField("decode_logits_bytes", plan.decodeLogitsBytes());
+                json.writeNumberField("context_tokens", plan.contextTokens()); json.writeNumberField("allocated_cache_tokens", plan.allocatedCacheTokens());
+                json.writeNumberField("known_payload_bytes", plan.knownPayloadBytes()); json.writeEndObject();
+            }
+            json.writeEndArray();
             json.writeBooleanField("stream_matches_result", true); json.writeBooleanField("callback_stop", true); json.writeBooleanField("stop_token", true);
             json.writeBooleanField("cross_thread_cancel", true); json.writeBooleanField("reuse_after_cancel", true); json.writeBooleanField("allocation_cleanup", true);
             json.writeObjectFieldStart("artifact_sha256");

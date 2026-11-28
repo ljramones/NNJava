@@ -20,8 +20,9 @@ The loader validates names, shapes, types, configuration, context capacity and
 provider support before allocating weights. It reverses GGUF's interleaved Q/K
 row order into NNJava's split-half order by copying complete encoded rows.
 `GgufBlocks.fromGgml` losslessly repacks codes/scales; no weight requantization or
-full FP32 copy occurs. F32/F16 imports stage one tensor at a time. Each source
-tensor, and each expanded floating payload, is limited to 256 MiB in this adapter.
+full FP32 copy occurs. F32/F16 imports stage one tensor at a time. The default per-tensor import-payload limit is 256 MiB; `WeightLoadLimits`
+can change it explicitly. Packed provider bytes and expanded floating bytes are
+checked before loading. See the [memory contract](inference-memory.md).
 
 Q4_K/Q5_K/Q6_K, rotary scaling, partial RoPE, sliding-window attention, biases,
 extra tensors and unsupported architectures fail explicitly. This profile does

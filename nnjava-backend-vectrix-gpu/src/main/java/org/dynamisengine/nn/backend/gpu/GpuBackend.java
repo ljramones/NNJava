@@ -48,8 +48,6 @@ import org.dynamisengine.vectrix.compute.GpuPointwise;
 public final class GpuBackend implements Backend {
     private static final long QUANTIZED_SHARED_BYTES = org.dynamisengine.gpu.api.compute.KernelLibrary
             .load(GemmF16.class, "kernels", "kernels.properties", "dynamisgpu.primitives.").groupSharedBytes("gemm_q_tiled");
-    @Override public long maxElements(DType dtype) { return Integer.MAX_VALUE; }
-    @Override public boolean supportsNormalInitialization() { return false; }
     private final GpuDevice gpu;
     private final GpuMode mode;
     private final Device device;
@@ -58,10 +56,10 @@ public final class GpuBackend implements Backend {
     private final Map<Operation, String> tiers = new LinkedHashMap<>();
     private final Map<Operation, AccuracyContract> contracts = new LinkedHashMap<>();
     private final Set<AutoCloseable> inferenceResources = new java.util.LinkedHashSet<>();
-    private GpuDecodeCapture capture;
     private final GpuNeuralKernels neural;
     private final GpuTensorKernels tensors;
     private final GpuSamplingKernels sampling;
+    private GpuDecodeCapture capture;
     private GpuPointwise pointwise;
     private GpuBlasf blas;
     private GpuGemmf exactGemm;
@@ -70,7 +68,7 @@ public final class GpuBackend implements Backend {
     private Cast layoutCopies;
     private GpuQuantizedKernels quantized;
     private boolean closed;
-
+    private long tensorLimit = Long.MAX_VALUE;
     public GpuBackend(GpuDevice gpu, GpuMode mode) {
         this.gpu = Objects.requireNonNull(gpu, "gpu");
         this.mode = Objects.requireNonNull(mode, "mode");
@@ -101,6 +99,48 @@ public final class GpuBackend implements Backend {
     }
 
     @Override
+    public long maxElements(DType dtype) {
+        return Integer.MAX_VALUE;
+    }
+
+    @Override
+    public boolean supportsNormalInitialization() {
+        return false;
+    }
+
+    @Override
+    public long maxTensorAllocationBytes() {
+        return tensorLimit;
+    }
+
+    @Override
+    public void configureTensorAllocationLimit(org.dynamisengine.nn.runtime.TensorAllocationLimit limit) {
+        ensureOpen();
+        if (!allocations.isEmpty() || !inferenceResources.isEmpty()) {
+            throw new IllegalStateException("Configure tensor allocation limits before first allocation");
+        }
+        tensorLimit = Objects.requireNonNull(limit).maxBytes();
+    }
+
+    @Override
+    public long tensorAllocationBytes(DType dtype, long elements) {
+        if (elements < 0) {
+            throw new IllegalArgumentException("Nonnegative element count required");
+        }
+        return Math.max(4, Math.addExact(Math.multiplyExact(elements, width(dtype)), 3) & ~3L);
+    }
+
+    @Override
+    public long quantizedWeightBytes(org.dynamisengine.nn.backend.QuantizedWeightState.Spec spec) {
+        ensureOpen();
+        if (!supportsQuantizedWeights(spec)) {
+            throw new UnsupportedOperationException("Provider cannot import " + spec);
+        }
+        return new org.dynamisengine.gpu.primitives.QuantizedMatrix(org.dynamisengine.gpu.primitives.QuantizedMatrix.Format.Q4,
+                32, spec.rows(), spec.columns()).bytes();
+    }
+
+    @Override
     public Device device() {
         return device;
     }
@@ -109,22 +149,36 @@ public final class GpuBackend implements Backend {
         return mode;
     }
 
-    @Override public boolean supportsQuantizedWeights(org.dynamisengine.nn.backend.QuantizedWeightState.Spec spec) {
+    @Override
+    public boolean supportsQuantizedWeights(org.dynamisengine.nn.backend.QuantizedWeightState.Spec spec) {
         return mode == GpuMode.THROUGHPUT && spec.sourceBytes() <= Integer.MAX_VALUE
                 && gpu.capabilities().dataTypes().contains(GpuCapabilities.FP16)
                 && gpu.capabilities().maxGroupThreads() >= 256
                 && gpu.capabilities().maxGroupSharedBytes() >= QUANTIZED_SHARED_BYTES;
     }
-    @Override public org.dynamisengine.nn.backend.QuantizedWeightState importQuantizedWeights(
+
+    @Override
+    public org.dynamisengine.nn.backend.QuantizedWeightState importQuantizedWeights(
             org.dynamisengine.nn.backend.QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source) {
         ensureOpen();
-        if (!supportsQuantizedWeights(spec)) { throw new UnsupportedOperationException("Quantized weights require throughput mode and FP16 support"); }
-        if (source.byteSize() != spec.sourceBytes()) { throw new IllegalArgumentException("Quantized source byte count mismatch"); }
-        if (capture != null) { throw new IllegalStateException("Import weights outside command capture"); }
-        if (quantized == null) { quantized = new GpuQuantizedKernels(this, gpu); }
+        if (!supportsQuantizedWeights(spec)) {
+            throw new UnsupportedOperationException("Quantized weights require throughput mode and FP16 support");
+        }
+        if (source.byteSize() != spec.sourceBytes()) {
+            throw new IllegalArgumentException("Quantized source byte count mismatch");
+        }
+        if (capture != null) {
+            throw new IllegalStateException("Import weights outside command capture");
+        }
+        if (quantized == null) {
+            quantized = new GpuQuantizedKernels(this, gpu);
+        }
         return quantized.load(spec, source);
     }
-    /** Upstream quantized contracts; projection additionally rounds FP32 activations to FP16. */
+
+    /**
+     * Upstream quantized contracts; projection additionally rounds FP32 activations to FP16.
+     */
     public Map<String, AccuracyContract> quantizedAccuracyContracts() {
         return quantized == null ? Map.of() : quantized.contracts();
     }
@@ -136,40 +190,97 @@ public final class GpuBackend implements Backend {
         return Map.copyOf(tiers);
     }
 
-    /** Numerical contracts for the last selected kernels, including exact-tier compositions. */
-    public Map<Operation, AccuracyContract> accuracyContracts() { return Map.copyOf(contracts); }
+    /**
+     * Numerical contracts for the last selected kernels, including exact-tier compositions.
+     */
+    public Map<Operation, AccuracyContract> accuracyContracts() {
+        return Map.copyOf(contracts);
+    }
 
     void selected(Operation operation, String tier, AccuracyContract contract) {
-        tiers.put(operation, tier); contracts.put(operation, contract);
+        tiers.put(operation, tier);
+        contracts.put(operation, contract);
     }
-    GpuBuffer storage(KernelTensor tensor) { return own(tensor.buffer()).buffer; }
-    int liveBufferHandles() { return allocations.size(); }
-    int liveInferenceResources() { return inferenceResources.size(); }
 
-    void ownInferenceResource(AutoCloseable resource) { inferenceResources.add(resource); }
-    void releaseInferenceResource(AutoCloseable resource) { inferenceResources.remove(resource); }
-    @Override public boolean supportsPagedAttention(PagedAttentionState.Config config) {
+    GpuBuffer storage(KernelTensor tensor) {
+        return own(tensor.buffer()).buffer;
+    }
+
+    int liveBufferHandles() {
+        return allocations.size();
+    }
+
+    int liveInferenceResources() {
+        return inferenceResources.size();
+    }
+
+    void ownInferenceResource(AutoCloseable resource) {
+        inferenceResources.add(resource);
+    }
+
+    void releaseInferenceResource(AutoCloseable resource) {
+        inferenceResources.remove(resource);
+    }
+
+    @Override
+    public boolean supportsPagedAttention(PagedAttentionState.Config config) {
         return mode == GpuMode.THROUGHPUT && config.headDim() <= 256
                 && gpu.capabilities().dataTypes().contains(GpuCapabilities.FP16)
                 && gpu.capabilities().maxGroupThreads() >= 256;
     }
-    @Override public PagedAttentionState createPagedAttention(PagedAttentionState.Config config) {
+
+    @Override
+    public PagedAttentionState createPagedAttention(PagedAttentionState.Config config) {
         ensureOpen();
-        if (!supportsPagedAttention(config)) { throw new UnsupportedOperationException("Paged FP16 attention requires throughput mode and a supported device"); }
-        var state = new GpuPagedAttention(this, gpu, config); ownInferenceResource(state); return state;
+        if (!supportsPagedAttention(config)) {
+            throw new UnsupportedOperationException("Paged FP16 attention requires throughput mode and a supported device");
+        }
+        var state = new GpuPagedAttention(this, gpu, config);
+        ownInferenceResource(state);
+        return state;
     }
-    @Override public boolean supportsCommandRecording() { return mode == GpuMode.THROUGHPUT; }
-    @Override public CommandCapture beginCommandCapture() {
+
+    @Override
+    public boolean supportsCommandRecording() {
+        return mode == GpuMode.THROUGHPUT;
+    }
+
+    @Override
+    public CommandCapture beginCommandCapture() {
         ensureOpen();
-        if (!supportsCommandRecording()) { throw new UnsupportedOperationException("Recording requires throughput mode"); }
-        if (capture != null) { throw new IllegalStateException("Nested GPU captures are not supported"); }
-        capture = new GpuDecodeCapture(this, gpu); return capture;
+        if (!supportsCommandRecording()) {
+            throw new UnsupportedOperationException("Recording requires throughput mode");
+        }
+        if (capture != null) {
+            throw new IllegalStateException("Nested GPU captures are not supported");
+        }
+        capture = new GpuDecodeCapture(this, gpu);
+        return capture;
     }
-    void endCapture(GpuDecodeCapture value) { if (capture == value) { capture = null; } }
-    Completion submitCommands(Consumer<GpuCommandEncoder> encode) { return submit(encode, () -> { }); }
-    void recordingPositionLimit(int limit) { if (capture != null) { capture.limitPosition(limit); } }
+
+    void endCapture(GpuDecodeCapture value) {
+        if (capture == value) {
+            capture = null;
+        }
+    }
+
+    Completion submitCommands(Consumer<GpuCommandEncoder> encode) {
+        return submit(encode, () -> {
+        });
+    }
+
+    void recordingPositionLimit(int limit) {
+        if (capture != null) {
+            capture.limitPosition(limit);
+        }
+    }
+
     void rotaryPositions(GpuCommandEncoder encoder, GpuBuffer target, byte[] bytes, int rows) {
-        if (capture != null) { capture.positions(target, rows); } else { encoder.upload(target, bytes); }
+        if (capture != null) {
+            capture.positions(target, rows);
+        } else {
+            encoder.upload(target, bytes);
+        }
     }
 
     /**
@@ -181,7 +292,9 @@ public final class GpuBackend implements Backend {
 
     @Override
     public boolean supports(Operation operation, DType dtype) {
-        if (operation == Operation.SAMPLE) { return dtype == DType.INT32; }
+        if (operation == Operation.SAMPLE) {
+            return dtype == DType.INT32;
+        }
         if (operation == Operation.COPY) {
             return true;
         }
@@ -223,8 +336,12 @@ public final class GpuBackend implements Backend {
             }
             return whole(source) && whole(call.output());
         }
-        if (GpuNeuralKernels.handles(call.operation())) { return GpuNeuralKernels.supports(call); }
-        if (GpuTensorKernels.handles(call.operation())) { return GpuTensorKernels.supports(call); }
+        if (GpuNeuralKernels.handles(call.operation())) {
+            return GpuNeuralKernels.supports(call);
+        }
+        if (GpuTensorKernels.handles(call.operation())) {
+            return GpuTensorKernels.supports(call);
+        }
         if (call.inputs().stream().anyMatch(t -> t.buffer().dtype() != DType.FP32)
                 || !call.output().layout().isContiguous()) {
             return false;
@@ -244,7 +361,8 @@ public final class GpuBackend implements Backend {
         if (elements < 0 || elements > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("GPU element count out of range");
         }
-        long bytes = Math.max(4, Math.addExact(Math.multiplyExact(elements, width(dtype)), 3) & ~3L);
+        long bytes = tensorAllocationBytes(dtype, elements);
+        org.dynamisengine.nn.runtime.MemoryLimitException.requireWithin("GPU tensor allocation " + dtype, bytes, tensorLimit);
         var buffer = gpu.allocate(new BufferDescriptor(bytes,
                 Set.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_SOURCE, BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE, "nnjava"));
         var allocation = new Allocation(buffer, dtype, elements);
@@ -271,9 +389,18 @@ public final class GpuBackend implements Backend {
     private void encode(GpuCommandEncoder encoder, KernelCall call) {
         Operation op = call.operation();
         KernelTensor out = call.output();
-        if (op == Operation.SAMPLE) { sampling.encode(encoder, call); return; }
-        if (GpuNeuralKernels.handles(op)) { neural.encode(encoder, call); return; }
-        if (GpuTensorKernels.handles(op)) { tensors.encode(encoder, call); return; }
+        if (op == Operation.SAMPLE) {
+            sampling.encode(encoder, call);
+            return;
+        }
+        if (GpuNeuralKernels.handles(op)) {
+            neural.encode(encoder, call);
+            return;
+        }
+        if (GpuTensorKernels.handles(op)) {
+            tensors.encode(encoder, call);
+            return;
+        }
         if (op == Operation.COPY) {
             copy(encoder, call.inputs().getFirst(), out);
             tiers.put(op, "DynamisGPU storage");
@@ -338,7 +465,9 @@ public final class GpuBackend implements Backend {
                 pointwise = new GpuPointwise(gpu);
             }
             try (var scratch = new GpuScratch(this)) {
-                a = scratch.broadcast(encoder, a, out.layout().shape()); av = storage(a); ao = a.layout().offset();
+                a = scratch.broadcast(encoder, a, out.layout().shape());
+                av = storage(a);
+                ao = a.layout().offset();
                 if (call.inputs().size() == 2) {
                     KernelTensor b = scratch.broadcast(encoder, call.inputs().get(1), out.layout().shape());
                     GpuBuffer bv = storage(b);
@@ -364,8 +493,12 @@ public final class GpuBackend implements Backend {
     }
 
     private void matrixProduct(GpuCommandEncoder encoder, KernelCall call) {
-        Shape shape = call.output().layout().shape(); int rank = shape.rank();
-        if (rank == 2) { matrix(encoder, call); return; }
+        Shape shape = call.output().layout().shape();
+        int rank = shape.rank();
+        if (rank == 2) {
+            matrix(encoder, call);
+            return;
+        }
         long m = shape.dimension(rank - 2), n = shape.dimension(rank - 1);
         var batch = shape.prefix(rank - 2);
         long k = call.inputs().getFirst().layout().shape().dimension(call.inputs().getFirst().layout().shape().rank() - 1);
@@ -374,8 +507,10 @@ public final class GpuBackend implements Backend {
         for (long index = 0; index < batch.elements(); index++) {
             long cursor = index, ao = left.offset(), bo = right.offset();
             for (int axis = batch.rank() - 1; axis >= 0; axis--) {
-                long coordinate = cursor % batch.dimension(axis); cursor /= batch.dimension(axis);
-                ao += coordinate * left.stride(axis); bo += coordinate * right.stride(axis);
+                long coordinate = cursor % batch.dimension(axis);
+                cursor /= batch.dimension(axis);
+                ao += coordinate * left.stride(axis);
+                bo += coordinate * right.stride(axis);
             }
             var a = new KernelTensor(call.inputs().getFirst().buffer(), new TensorLayout(Shape.of(m, k), new long[]{left.stride(rank - 2), left.stride(rank - 1)}, ao));
             var b = new KernelTensor(call.inputs().get(1).buffer(), new TensorLayout(Shape.of(k, n), new long[]{right.stride(rank - 2), right.stride(rank - 1)}, bo));
@@ -386,9 +521,14 @@ public final class GpuBackend implements Backend {
 
     private void matrix(GpuCommandEncoder encoder, KernelCall call) {
         try (var scratch = new GpuScratch(this)) {
-            var a = call.inputs().getFirst(); var b = call.inputs().get(1);
-            if (!matrixLayout(a.layout())) { a = GpuScratch.flat(scratch.packed(encoder, a, false), a.layout().shape()); }
-            if (!matrixLayout(b.layout())) { b = GpuScratch.flat(scratch.packed(encoder, b, false), b.layout().shape()); }
+            var a = call.inputs().getFirst();
+            var b = call.inputs().get(1);
+            if (!matrixLayout(a.layout())) {
+                a = GpuScratch.flat(scratch.packed(encoder, a, false), a.layout().shape());
+            }
+            if (!matrixLayout(b.layout())) {
+                b = GpuScratch.flat(scratch.packed(encoder, b, false), b.layout().shape());
+            }
             matrixProduct2D(encoder, new KernelCall(Operation.MATMUL, List.of(a, b), call.output(), 0));
         }
     }
@@ -472,11 +612,17 @@ public final class GpuBackend implements Backend {
     }
 
     void fillWord(GpuCommandEncoder encoder, KernelTensor target, int word) {
-        if (target.layout().shape().elements() != 0) { try (var slice = range(target)) { encoder.fill(slice, word); } }
+        if (target.layout().shape().elements() != 0) {
+            try (var slice = range(target)) {
+                encoder.fill(slice, word);
+            }
+        }
     }
 
     void copy(GpuCommandEncoder encoder, KernelTensor source, KernelTensor target) {
-        if (target.layout().shape().elements() == 0) { return; }
+        if (target.layout().shape().elements() == 0) {
+            return;
+        }
         if (source.buffer() == target.buffer() && source.layout().equals(target.layout())) {
             return;
         }
@@ -494,14 +640,18 @@ public final class GpuBackend implements Backend {
                 && target.layout().shape().rank() <= StridedView.MAX_RANK) {
             // Reindex 32-bit storage as integer words. This preserves FP32 payloads and BOOL words exactly,
             // and turns a scalar broadcast into one dispatch instead of one tiny blit per element.
-            if (layoutCopies == null) { layoutCopies = Cast.create(gpu); }
+            if (layoutCopies == null) {
+                layoutCopies = Cast.create(gpu);
+            }
             layoutCopies.cast(encoder, Cast.Type.INT32, Cast.Type.INT32, a.buffer, view(source.layout()), b.buffer, view(target.layout()));
         } else {
             int bytes = width(a.dtype);
             long count = target.layout().shape().elements();
-            for (long i = 0; i < count;) {
+            for (long i = 0; i < count; ) {
                 long ai = source.layout().index(i), bi = target.layout().index(i), run = 1;
-                while (i + run < count && source.layout().index(i + run) == ai + run && target.layout().index(i + run) == bi + run) { run++; }
+                while (i + run < count && source.layout().index(i + run) == ai + run && target.layout().index(i + run) == bi + run) {
+                    run++;
+                }
                 try (var av = a.buffer.slice(ai * bytes, run * bytes);
                      var bv = b.buffer.slice(bi * bytes, run * bytes)) {
                     encoder.copy(av, bv);
@@ -579,7 +729,9 @@ public final class GpuBackend implements Backend {
     }
 
     private Completion download(KernelTensor source, Object target, DType dtype, int count) {
-        if (capture != null) { throw new UnsupportedOperationException("Host readbacks cannot run during command capture"); }
+        if (capture != null) {
+            throw new UnsupportedOperationException("Host readbacks cannot run during command capture");
+        }
         Allocation allocation = own(source.buffer());
         if (allocation.dtype != dtype || source.layout().shape().elements() != count) {
             throw new IllegalArgumentException("Download type/count mismatch");
@@ -609,14 +761,18 @@ public final class GpuBackend implements Backend {
         throw new UnsupportedOperationException("GPU normal initialization is not implemented yet; upload explicit weights");
     }
 
-    @Override public boolean supportsSampling(org.dynamisengine.nn.ops.SamplingOptions options, long rows, long vocabulary) {
+    @Override
+    public boolean supportsSampling(org.dynamisengine.nn.ops.SamplingOptions options, long rows, long vocabulary) {
         return (mode == GpuMode.THROUGHPUT || options.greedySelection())
                 && GpuSamplingKernels.supports(gpu.capabilities(), options, rows, vocabulary);
     }
 
     private Completion submit(Consumer<GpuCommandEncoder> encode, Runnable publish) {
         ensureOpen();
-        if (capture != null) { encode.accept(capture); return Completion.completed(); }
+        if (capture != null) {
+            encode.accept(capture);
+            return Completion.completed();
+        }
         try (var encoder = gpu.encoder()) {
             encode.accept(encoder);
             return submitted(encoder, publish);
@@ -668,11 +824,18 @@ public final class GpuBackend implements Backend {
             }
         }
         pending.clear();
-        if (capture != null) { capture.close(); }
+        if (capture != null) {
+            capture.close();
+        }
         for (var resource : List.copyOf(inferenceResources).reversed()) {
-            try { resource.close(); } catch (Exception error) {
-                if (failure == null) { failure = new IllegalStateException("GPU inference close failed", error); }
-                else { failure.addSuppressed(error); }
+            try {
+                resource.close();
+            } catch (Exception error) {
+                if (failure == null) {
+                    failure = new IllegalStateException("GPU inference close failed", error);
+                } else {
+                    failure.addSuppressed(error);
+                }
             }
         }
         for (var allocation : Set.copyOf(allocations)) {
