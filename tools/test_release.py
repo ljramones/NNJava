@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
+import subprocess
+import sys
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
@@ -133,6 +135,19 @@ class ReleaseContractTest(unittest.TestCase):
             self.assertIn('-Dmaven.repo.local=' + str((root / 'repository with spaces').resolve()), commands[0])
             self.assertTrue(any(value.startswith('-Dfile=') and 'nnjava release ' in value for value in commands[0]))
             self.assertNotIn('deploy', ' '.join(commands[0]))
+
+    def test_documented_installer_does_not_mutate_its_own_checksummed_bundle(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); self.bundle(root)
+            shutil.copyfile(ROOT / 'tools/release_install.py', root / 'install.py')
+            shutil.copyfile(ROOT / 'tools/release_support.py', root / 'release_support.py')
+            write_checksums(root)
+            result = subprocess.run([sys.executable, str(root / 'install.py'), '--dry-run'], cwd=root,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(len(json.loads(result.stdout)), 1)
+            self.assertFalse((root / '__pycache__').exists())
+            verify_bundle(root)
 
 
 if __name__ == '__main__': unittest.main()
