@@ -15,6 +15,9 @@ public final class FineTuningExample {
     private FineTuningExample() { }
     public static void main(String[] args) throws Exception { run(args.length>0 && args[0].equals("lora")); }
     public static void run(boolean adapters) throws Exception {
+        run(adapters,false);
+    }
+    public static void run(boolean adapters,boolean checkpointed) throws Exception {
         var definition=CausalLanguageModel.builder().name("fine-tuning-example").vocabularySize(10).modelWidth(8).blockCount(2).contextLength(8)
                 .attention(a -> a.queryHeads(2).keyValueHeads(1).rotaryPositions()).feedForward(f -> f.hiddenWidth(12).swiGlu())
                 .tieInputOutputEmbeddings(false).seed(42).define();
@@ -35,6 +38,10 @@ public final class FineTuningExample {
                     plan=Lora.builder(model).targetSuffixes("attention.query","attention.value").targets("output").rank(2).alpha(4).dropout(.1f).seed(123).apply();
                     plan.definition().applyTo(copy);
                 } else { Parameters.trainOnly(model,"output.weight"); Parameters.trainOnly(copy,"output.weight"); }
+                if (checkpointed) {
+                    model.activationCheckpointing(org.dynamisengine.nn.transformer.ActivationCheckpointing.everyBlock());
+                    copy.activationCheckpointing(org.dynamisengine.nn.transformer.ActivationCheckpointing.everyBlock());
+                }
                 try (var trainer=trainer(model); var restored=trainer(copy)) {
                     var before=trainer.evaluate(training); trainer.fit(training,null,30,2); trainer.save(partial,training);
                     trainer.fit(training,30); trainer.save(finalA,training); restored.restore(partial,resumed); restored.fit(resumed,30); restored.save(finalB,resumed);
@@ -59,7 +66,7 @@ public final class FineTuningExample {
                     }
                     long trainable=model.trainableParameters().values().stream().mapToLong(parameter -> { try (var value=parameter.value()) { return value.shape().elements(); } }).sum();
                     System.out.printf("%s response-only perplexity: %.3f -> %.3f; trainable values: %d; frozen base unchanged; exact resume%s%n",
-                            adapters?"LoRA":"SFT",before.perplexity(),after.perplexity(),trainable,adapters?"; adapter reload/merge/unmerge verified":"");
+                            (checkpointed?"Checkpointed ":"")+(adapters?"LoRA":"SFT"),before.perplexity(),after.perplexity(),trainable,adapters?"; adapter reload/merge/unmerge verified":"");
                 }
             }
         } finally {

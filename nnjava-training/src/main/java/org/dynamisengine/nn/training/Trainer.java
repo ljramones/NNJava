@@ -26,6 +26,8 @@ public final class Trainer implements AutoCloseable {
     private final String forwardId;
     private final int accumulationSteps;
     private final String trainability;
+    private final Map<String,String> execution;
+    private final String executionSignature;
     private final String inputField, targetField;
     private final double clipNorm, minimumDelta;
     private final int patience;
@@ -83,6 +85,8 @@ public final class Trainer implements AutoCloseable {
             throw new IllegalArgumentException("Trainer needs trainable parameters");
         }
         trainability = Parameters.trainabilitySignature(model);
+        execution = Map.copyOf(model.trainingConfiguration());
+        executionSignature = executionSignature(execution);
         optimizer = Objects.requireNonNull(Objects.requireNonNull(builder.optimizer, "optimizer").build(parameters));
         try {
             if (optimizer.steps() != 0) {
@@ -458,6 +462,10 @@ public final class Trainer implements AutoCloseable {
             metadata.put("trainer.version", "3");
             metadata.putIfAbsent("trainer.trainability", trainability);
         }
+        if ("3".equals(metadata.get("trainer.version"))) {
+            if (!execution.isEmpty()) { throw new IllegalArgumentException("Legacy Trainer checkpoint requires default training execution settings"); }
+            metadata.put("trainer.version","4"); metadata.putIfAbsent("trainer.execution",executionSignature);
+        }
         configuration().forEach((key, value) -> {
             if (!value.equals(metadata.get(key))) {
                 throw new IllegalArgumentException("Trainer configuration mismatch: " + key);
@@ -497,9 +505,23 @@ public final class Trainer implements AutoCloseable {
     }
 
     private Map<String, String> configuration() {
-        return Map.of("trainer.version", "3", "trainer.objective", objective.id(), "trainer.input", inputField, "trainer.target", targetField,
+        var values = new LinkedHashMap<>(Map.of("trainer.version", "4", "trainer.objective", objective.id(), "trainer.input", inputField, "trainer.target", targetField,
                 "trainer.clipNorm", Double.toHexString(clipNorm), "trainer.patience", Integer.toString(patience), "trainer.minimumDelta", Double.toHexString(minimumDelta),
-                "trainer.forward", forwardId, "trainer.accumulationSteps", Integer.toString(accumulationSteps), "trainer.trainability", trainability);
+                "trainer.forward", forwardId, "trainer.accumulationSteps", Integer.toString(accumulationSteps), "trainer.trainability", trainability));
+        values.put("trainer.execution",executionSignature); return Map.copyOf(values);
+    }
+
+    private static String executionSignature(Map<String,String> configuration) {
+        try {
+            var digest=java.security.MessageDigest.getInstance("SHA-256");
+            new java.util.TreeMap<>(configuration).forEach((key,value) -> {
+                for (String item:List.of(key,value)) {
+                    byte[] bytes=item.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array()); digest.update(bytes);
+                }
+            });
+            return java.util.HexFormat.of().formatHex(digest.digest());
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
 
     private void checkLoader(DataLoader loader) {
@@ -522,6 +544,7 @@ public final class Trainer implements AutoCloseable {
         if (!trainability.equals(Parameters.trainabilitySignature(model))) {
             throw new IllegalStateException("Model/trainability changed; rebuild Trainer");
         }
+        if (!execution.equals(model.trainingConfiguration())) { throw new IllegalStateException("Training execution settings changed; rebuild Trainer"); }
     }
 
     private void ensureIdle() {

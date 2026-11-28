@@ -68,15 +68,18 @@ def main():
     parser.add_argument("--warmups", type=int, default=3)
     parser.add_argument("--iterations", type=int, default=5)
     parser.add_argument("--worker-timeout-seconds", type=int, default=900)
+    parser.add_argument("--checkpoint-blocks", type=int, default=0, help="Adjacent decoder blocks per recomputed segment; zero disables")
     for name, default in [("width", 32), ("vocabulary", 64), ("sequence", 16), ("batch", 2), ("accumulation", 2), ("blocks", 2)]:
         parser.add_argument("--" + name, type=int, default=default)
     args = parser.parse_args()
     variants = args.variants.split(",")
     config = {name: getattr(args, name) for name in ("width", "vocabulary", "sequence", "batch", "accumulation", "blocks")}
+    if args.checkpoint_blocks > 0:
+        config["checkpoint_blocks"] = args.checkpoint_blocks
     if (not variants or len(variants) != len(set(variants)) or any(v not in VARIANTS for v in variants)
             or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.worker_timeout_seconds < 1
             or min(config.values()) < 1 or args.width < 8 or args.width % 8 or args.vocabulary < 8 or args.sequence < 4
-            or args.batch * args.accumulation * args.sequence > 1_048_576):
+            or args.checkpoint_blocks < 0 or args.batch * args.accumulation * args.sequence > 1_048_576):
         parser.error("Choose bounded dimensions, unique known variants, positive forks/warmups and at least three samples")
     paths = {}
     for variant in variants:
@@ -109,7 +112,7 @@ def main():
         command += ["-cp", os.pathsep.join(str(p.resolve()) for p in paths[variant]), "org.dynamisengine.nn.bench.TrainingBenchmark",
                     "--provider", provider, "--phase", phase, "--output", str(output), "--warmups", str(args.warmups), "--iterations", str(args.iterations)]
         for name, value in config.items():
-            command += ["--" + name, str(value)]
+            command += ["--" + name.replace("_", "-"), str(value)]
         entry = {"variant": variant, "phase": phase, "fork": fork, "command": command, "load_before": os.getloadavg()}
         metadata["order"].append(entry)
         (args.output / "commands.json").write_text(json.dumps(metadata, indent=2) + "\n")

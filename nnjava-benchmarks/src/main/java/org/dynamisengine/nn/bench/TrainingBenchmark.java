@@ -22,13 +22,18 @@ public final class TrainingBenchmark {
     private static final int REFERENCE_STEPS = 3;
     private TrainingBenchmark() { }
 
-    record Config(int width, int vocabulary, int sequence, int batch, int accumulation, int blocks) {
+    record Config(int width, int vocabulary, int sequence, int batch, int accumulation, int blocks,int checkpointBlocks) {
+        Config(int width,int vocabulary,int sequence,int batch,int accumulation,int blocks) { this(width,vocabulary,sequence,batch,accumulation,blocks,0); }
         Config {
             if (width < 8 || width % 8 != 0 || vocabulary < 8 || sequence < 4 || batch < 1 || accumulation < 1 || blocks < 1
-                    || (long) batch * accumulation * sequence > 1_048_576) { throw new IllegalArgumentException("Invalid/beyond-fixture training dimensions"); }
+                    || checkpointBlocks<0 || (long) batch * accumulation * sequence > 1_048_576) { throw new IllegalArgumentException("Invalid/beyond-fixture training dimensions"); }
             Math.multiplyExact(width,2);
         }
-        Map<String,Object> report() { return BenchmarkReports.map("width",width,"vocabulary",vocabulary,"sequence",sequence,"batch",batch,"accumulation",accumulation,"blocks",blocks); }
+        Map<String,Object> report() {
+            var values=BenchmarkReports.map("width",width,"vocabulary",vocabulary,"sequence",sequence,"batch",batch,"accumulation",accumulation,"blocks",blocks);
+            if (checkpointBlocks>0) { values.put("checkpoint_blocks",checkpointBlocks); } return values;
+        }
+        Config ordinary() { return new Config(width,vocabulary,sequence,batch,accumulation,blocks); }
         CausalLanguageModel.Definition definition() {
             return CausalLanguageModel.builder().name("measured-training").vocabularySize(vocabulary).modelWidth(width).blockCount(blocks).contextLength(sequence)
                     .attention(a -> a.queryHeads(4).keyValueHeads(2).rotaryPositions()).feedForward(f -> f.hiddenWidth(width*2).swiGlu())
@@ -62,6 +67,7 @@ public final class TrainingBenchmark {
             DataLoader builtLoader=null; Trainer builtTrainer=null;
             try {
                 model.training(false); if (initial!=null) { initial.applyTo(model); }
+                model.activationCheckpointing(new org.dynamisengine.nn.transformer.ActivationCheckpointing(config.checkpointBlocks));
                 builtLoader=DataLoader.builder(context,data).batchSize(config.batch).shuffle(true).seed(123).build();
                 var bound=new AtomicReference<org.dynamisengine.nn.training.Optimizer>();
                 var definition=Optimizers.adamW().learningRate(.001f).epsilon(1e-4f).weightDecay(.01f)
@@ -126,7 +132,7 @@ public final class TrainingBenchmark {
     private static Reference reference(Config config,Dataset data,int steps) throws Exception {
         try (var context=ExecutionContext.cpu()) {
             Reference result;
-            try (var run=new Run(context,config,data,null)) {
+            try (var run=new Run(context,config.ordinary(),data,null)) {
                 var initial=StateDict.capture(run.model); var losses=new ArrayList<Double>(); Snapshot first=null,last=null;
                 for (int i=0;i<steps;i++) {
                     losses.add(run.step().training().loss());
@@ -190,7 +196,7 @@ public final class TrainingBenchmark {
                             "optimizer_state_bytes",reference.last.optimizer.tensors().values().stream().mapToLong(t -> t.shape().elements()*4).sum(),
                             "optimizer","AdamW lr=.001, beta=.9/.999, eps=1e-4, decay=.01; warmup/cosine(2,100,.1); clip=1",
                             "precision","FP32 forward/backward/parameters/optimizer state; no quantization, FP16/BF16 training or inference caches",
-                            "reference_steps",REFERENCE_STEPS,"warmups",warmups,"iterations",iterations,"correctness",errors.report(),"samples",samples,"diagnostics",observed,
+                            "reference_steps",REFERENCE_STEPS,"reference_execution","ordinary CPU without activation checkpointing","warmups",warmups,"iterations",iterations,"correctness",errors.report(),"samples",samples,"diagnostics",observed,
                             "context_open_ns",openNanos,"first_step_ns",cold,"vectrix","4.1.0","dynamisgpu",provider.equals("vectrix")?null:"1.14.1",
                             "java",System.getProperty("java.runtime.version"),"jvm_arguments",ManagementFactory.getRuntimeMXBean().getInputArguments(),
                             "os",System.getProperty("os.name"),"arch",System.getProperty("os.arch"),"processors",Runtime.getRuntime().availableProcessors(),
@@ -205,13 +211,13 @@ public final class TrainingBenchmark {
     public static void main(String[] arguments) throws Exception {
         if (arguments.length%2!=0) { throw new IllegalArgumentException("Expected --name value pairs"); }
         var args=new HashMap<String,String>();
-        var names=Set.of("--width","--vocabulary","--sequence","--batch","--accumulation","--blocks","--provider","--phase","--output","--warmups","--iterations");
+        var names=Set.of("--width","--vocabulary","--sequence","--batch","--accumulation","--blocks","--checkpoint-blocks","--provider","--phase","--output","--warmups","--iterations");
         for (int i=0;i<arguments.length;i+=2) {
             if (!names.contains(arguments[i]) || args.put(arguments[i],arguments[i+1])!=null) { throw new IllegalArgumentException("Unknown or duplicate argument"); }
         }
         var config=new Config(Integer.parseInt(args.getOrDefault("--width","32")),Integer.parseInt(args.getOrDefault("--vocabulary","64")),
                 Integer.parseInt(args.getOrDefault("--sequence","16")),Integer.parseInt(args.getOrDefault("--batch","2")),
-                Integer.parseInt(args.getOrDefault("--accumulation","2")),Integer.parseInt(args.getOrDefault("--blocks","2")));
+                Integer.parseInt(args.getOrDefault("--accumulation","2")),Integer.parseInt(args.getOrDefault("--blocks","2")),Integer.parseInt(args.getOrDefault("--checkpoint-blocks","0")));
         var report=execute(config,Objects.requireNonNull(args.get("--provider")),Objects.requireNonNull(args.get("--phase")),
                 Integer.parseInt(args.getOrDefault("--warmups","2")),Integer.parseInt(args.getOrDefault("--iterations","5")));
         BenchmarkReports.write(Path.of(Objects.requireNonNull(args.get("--output"))),report);

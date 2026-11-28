@@ -59,6 +59,13 @@ public final class TensorAccess {
         return tensor.state.tapeId;
     }
 
+    /** Independent leaf identity for a checkpoint boundary, retaining its original storage/layout. */
+    public static Tensor recomputationLeaf(Tensor tensor) {
+        tensor.checkOpen();
+        return new Tensor(new Tensor.State(tensor.state.context, tensor.state.storage, tensor.state.layout,
+                tensor.state.requiresGrad, tensor.state.readOnly));
+    }
+
     public static void validateParameter(Tensor tensor) {
         tensor.checkOpen();
         if (tensor.dtype() != DType.FP32 || tensor.state.tapeId != 0 || tensor.state.readOnly

@@ -42,3 +42,12 @@ class TrainingReportTest(unittest.TestCase):
         result = summarize({"cpu-scalar": [first]})[0]
         self.assertEqual(result["samples"], 3)
         self.assertEqual(result["step_ms"]["median"], .001001)
+
+    def test_execution_policy_cannot_be_ignored_or_mixed_between_forks(self):
+        ordinary, checkpointed = self.report(), self.report()
+        checkpointed["configuration"]["checkpoint_blocks"] = 2
+        validate_report(checkpointed, "vectrix", "timing", False, checkpointed["configuration"], 1, 3)
+        with self.assertRaises(ValueError):
+            validate_report(checkpointed, "vectrix", "timing", False, ordinary["configuration"], 1, 3)
+        with self.assertRaises(ValueError):
+            summarize({"cpu-scalar": [ordinary, checkpointed]})

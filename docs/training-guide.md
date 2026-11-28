@@ -13,8 +13,10 @@ token-normalized accumulation, see [LM pretraining](lm-training.md).
 [Fine-tuning and LoRA](fine-tuning.md) add response masks, alias-aware freezing,
 adapter builders/persistence and merge/unmerge. Set trainability or attach adapters
 before constructing a Trainer; rebuild it after changing the parameter selection.
-Trainer v3 checkpoints validate that selection; ordinary model state does not set
-trainability flags. Legacy v1/v2 Trainer metadata migrates for all-trainable models.
+Trainer v4 checkpoints validate that selection and training execution configuration; ordinary model state does not set
+trainability flags. Legacy v1/v2 Trainer metadata migrates for all-trainable models. v1/v2/v3 metadata migrates only to default training execution
+settings. [Activation checkpointing](activation-checkpointing.md) adds explicit
+model policies and state-safe module regions; configure them before binding a Trainer.
 
 ## Configure a run
 

@@ -92,6 +92,8 @@ public final class GpuTrainingConsumer {
                 } } }
                 plan.definition().applyTo(copy,ParameterInitialization.ZEROS);
             } else { Parameters.trainOnly(model,"output.weight"); Parameters.trainOnly(copy,"output.weight"); }
+            model.activationCheckpointing(org.dynamisengine.nn.transformer.ActivationCheckpointing.everyBlock());
+            copy.activationCheckpointing(org.dynamisengine.nn.transformer.ActivationCheckpointing.everyBlock());
             try (var trainer=trainer(model); var restored=trainer(copy)) {
                 var before=trainer.evaluate(training); trainer.fit(training,null,12,2); trainer.save(partial,training);
                 trainer.fit(training,12); trainer.save(a,training); restored.restore(partial,resumed); restored.fit(resumed,12); restored.save(b,resumed);
@@ -113,7 +115,7 @@ public final class GpuTrainingConsumer {
                         }
                     }
                 }
-                System.out.printf("GPU %s JPMS: response-only perplexity %.3f -> %.3f; frozen base unchanged; exact resume%s; CPU backend absent%n",
+                System.out.printf("GPU checkpointed %s JPMS: response-only perplexity %.3f -> %.3f; frozen base unchanged; exact resume%s; CPU backend absent%n",
                         adapters?"LoRA":"SFT",before.perplexity(),after.perplexity(),adapters?"; adapter reload/merge/unmerge verified":"");
             }
         } finally { for (var file:List.of(partial,a,b,artifact)) { Files.deleteIfExists(file); } Files.deleteIfExists(directory); }

@@ -13,7 +13,8 @@ pretraining now includes packed documents, token-normalized accumulation, held-o
 perplexity and exact resume. FP32 packed-transformer training now also runs on
 native Metal in both GPU modes. Response-masked SFT, alias-aware freezing and FP32
 LoRA with adapter persistence/merge and exact training resume are implemented on
-CPU and Metal. Mixed precision and optimized serving remain on the roadmap. A separate experimental GGUF/Metal path is described below.
+CPU and Metal. FP32 activation checkpointing adds recomputed decoder segments and
+state-safe module regions. Mixed precision and optimized serving remain on the roadmap. A separate experimental GGUF/Metal path is described below.
 
 The current completion target is [LLM inference v1](docs/inference-v1.md).
 [Q4_0 GGUF inference](docs/quantized-inference.md) now uses frozen GPU weights
@@ -41,6 +42,7 @@ mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=causal-lm
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lm-pretraining
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=sft
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lora
+mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=activation-checkpointing
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=autoencoder
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=cnn
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=rnn
@@ -99,6 +101,8 @@ training loops remain supported. The [LM pretraining guide](docs/lm-training.md)
 covers file-backed corpora, document masks/positions and optimizer-window resume.
 The [fine-tuning guide](docs/fine-tuning.md) covers selected-parameter SFT, LoRA
 builders, adapter-only files, full resume and merge/session rules.
+[Activation checkpointing](docs/activation-checkpointing.md) adds explicit decoder
+segment policies, reusable module regions and dropout-safe backward recomputation.
 The [CNN guide](docs/cnn-guide.md) covers convolution/pooling geometry, gradients,
 fluent builders, and the runnable image-classification example.
 The [recurrent guide](docs/recurrent-guide.md) covers RNN/LSTM/GRU construction,

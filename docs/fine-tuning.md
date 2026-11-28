@@ -102,7 +102,9 @@ both factors without invoking a random initializer or CPU numerical fallback.
 
 LoRA currently requires FP32 base parameters. Quantized frozen inference weights
 cannot be adapted: QLoRA needs separately verified quantized input gradients and
-precision policies.
+precision policies. [FP32 activation checkpointing](activation-checkpointing.md)
+can already reduce LoRA training activations, including when the frozen embedding
+output does not require gradients.
 
 ## Adapter portability and full training resume
 
@@ -124,9 +126,9 @@ Use **Trainer checkpoints** for exact training resume. Rebuild the base model,
 apply the same LoRA definition or freezing selection, then construct the Trainer
 and restore. Checkpoints validate the trainable names/shapes/alias selection and
 restore weights, optimizer slots, dropout counters, loader state and metrics.
-Model-only state does not set trainability flags. Trainer metadata version 3
-records that selection; legacy v1/v2 Trainer metadata migrates only for an
-all-trainable model. A base architecture definition file does not implicitly
+Model-only state does not set trainability flags. Trainer metadata version 4
+records the selection and training execution configuration. Legacy v1/v2 metadata
+migrates only for an all-trainable model; v1/v2/v3 requires default execution settings. A base architecture definition file does not implicitly
 recreate attached adapters; retain `Lora.Definition` separately.
 
 ## Merge and inference sessions

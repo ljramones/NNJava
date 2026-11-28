@@ -3,7 +3,7 @@
 `nnjava-examples` is a first-class Maven module with regression and small
 transformer training examples, fluent MLP and causal-decoder workflows, and a
 Trainer-based autoencoder, CNN, and RNN/LSTM/GRU classifiers with checkpoint resume,
-plus response-masked SFT and LoRA workflows.
+plus response-masked SFT, LoRA and activation-checkpointed LoRA workflows.
 The broader architecture catalog below remains planned where its layers are absent. It serves as a learning
 catalog, an API usability check, and end-to-end validation of the library.
 
@@ -13,7 +13,7 @@ Production modules must not depend on examples.
 
 Current runner entries include `linear-regression`, `transformer` (direct component
 composition), `mlp-xor`, `causal-lm`, `autoencoder`, `cnn`, `rnn`, `lstm`, `gru`,
-`lm-pretraining`, `sft`, `lora`, and `text-generation`. All have CPU smoke
+`lm-pretraining`, `sft`, `lora`, `activation-checkpointing`, and `text-generation`. All have CPU smoke
 tests. Fluent models cover definition/state restore; the decoder checks caching,
 and autoencoder/CNN examples compare resumed and uninterrupted training. See the
 [builder API guide](model-builders.md) and [CNN guide](cnn-guide.md).
@@ -26,6 +26,8 @@ verifies byte-identical training resume. The [fine-tuning fixtures](fine-tuning.
 train only selected parameters or low-rank factors, verify unchanged frozen weights
 and exact resume, and reload adapters with merge/unmerge logit checks. The GPU-only
 external training consumer also exercises both fine-tuning variants on Metal.
+The [activation-checkpointing example](activation-checkpointing.md) adds recomputed
+LoRA blocks while retaining frozen-base, adapter portability and exact-resume checks.
 
 ## Architecture catalog and order
 

@@ -7,10 +7,20 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TrainingBenchmarkTest {
+    @Test void checkpointedTrainingUsesTheOrdinaryCpuOracleAndReducesObservedLiveTensorMemory() throws Exception {
+        var plain=TrainingBenchmark.execute(new TrainingBenchmark.Config(8,16,4,1,2,6),"vectrix","diagnostics",1,3);
+        var checkpointed=TrainingBenchmark.execute(new TrainingBenchmark.Config(8,16,4,1,2,6,2),"vectrix","diagnostics",1,3);
+        assertEquals(plain.get("initial_parameters_sha256"),checkpointed.get("initial_parameters_sha256"));
+        assertEquals("ordinary CPU without activation checkpointing",checkpointed.get("reference_execution"));
+        var a=(Map<?,?>)plain.get("diagnostics"); var b=(Map<?,?>)checkpointed.get("diagnostics");
+        assertTrue((long)b.get("observed_peak_logical_live_bytes")<(long)a.get("observed_peak_logical_live_bytes"));
+        assertTrue((long)((Map<?,?>)b.get("logical")).get("operation_MATMUL")>(long)((Map<?,?>)a.get("logical")).get("operation_MATMUL"));
+    }
     private static TrainingBenchmark.Config config() { return new TrainingBenchmark.Config(8,16,4,1,2,1); }
     @Test void invalidDimensionsAndUnknownVariantsRejectBeforeModelAllocation() {
         assertThrows(IllegalArgumentException.class, () -> new TrainingBenchmark.Config(12,16,4,1,2,1));
         assertThrows(IllegalArgumentException.class, () -> new TrainingBenchmark.Config(8,16,2,1,2,1));
+        assertThrows(IllegalArgumentException.class, () -> new TrainingBenchmark.Config(8,16,4,1,2,1,-1));
         assertThrows(IllegalArgumentException.class, () -> TrainingBenchmark.execute(config(),"unknown","timing",1,3));
     }
     @Test void cpuTimingChecksLossWeightsGradientsMomentsAndCountsCompleteOptimizerSteps() throws Exception {

@@ -524,7 +524,8 @@ public final class ExecutionContext implements AutoCloseable {
     }
 
     /**
-     * Internal tape registration. Nested tapes are not supported by the initial engine.
+     * Internal tape registration. Concurrent recording tapes are unsupported;
+     * activation recomputation temporarily suspends outer registration.
      */
     public void attachTape(GradientTape tape) {
         ensureOpen();
@@ -538,6 +539,25 @@ public final class ExecutionContext implements AutoCloseable {
         checkThread();
         if (activeTape == tape) {
             activeTape = null;
+        }
+    }
+
+    /** Internal recording scope for activation recomputation; restores registration even after failure. */
+    public <T> T suspendRecording(GradientTape expected, Supplier<T> compute) {
+        ensureOpen();
+        if (activeTape != Objects.requireNonNull(expected)) { throw new IllegalStateException("Tape is not recording"); }
+        activeTape = null;
+        try {
+            T result = compute.get();
+            if (activeTape != null) {
+                if (result instanceof Tensor tensor) { tensor.close(); }
+                throw new IllegalStateException("Checkpoint forward must not leave a nested tape open");
+            }
+            return result;
+        } finally {
+            GradientTape nested = activeTape;
+            activeTape = expected;
+            if (nested != null) { nested.close(); }
         }
     }
 

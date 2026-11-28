@@ -64,7 +64,9 @@ loss/gradients/weights/moments and measures two fixture sizes against scalar/SIM
 CPU, with independent diagnostic passes. [FP32 SFT and LoRA](fine-tuning.md) now add
 response loss masks, alias-aware freezing, adapter persistence/merge and exact
 resume, verified on CPU and both native Metal modes. Larger-model training, QLoRA
-and mixed precision retain separate milestones.
+and mixed precision retain separate milestones. [Activation checkpointing](activation-checkpointing.md)
+now recomputes FP32 decoder segments/module regions with state-safe backward on
+CPU and Metal; larger-workload qualification remains independent.
 
 ## Repository responsibilities
 
@@ -197,7 +199,7 @@ its planned builder or orchestration API already exists.
 | LM-11                         | Supervised fine-tuning with token loss masks and selected trainable parameters                        | Implemented original-token loss masks, response-only fixtures/file-backed masks and selected parameters on CPU/Metal; recipes/data remain caller-defined                                                                       | P1 R5 L4              |
 | LM-12                         | QLoRA with frozen quantized base and trainable adapters                                               | Planned; quantized backward and precision prerequisites                                                           | P2 R5 L5              |
 | LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; CPU token-weighted perplexity and controlled CPU/Metal training fixtures measured; real-model/corpus training benchmarks remain | P0 R5 L1/L3 |
-| LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Token-correct accumulation and optimizer-window resume implemented on CPU and FP32 Metal; recomputation/advanced memory policies remain                                                          | P1 R5 L3/L5           |
+| LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Token-correct accumulation, optimizer-window resume and configurable FP32 activation recomputation implemented on CPU/Metal; offloading/advanced memory policies remain                                                          | P1 R5 L3/L5           |
 | LM-15                         | MoE routing/expert blocks and auxiliary losses                                                        | Planned later expansion; distributed experts require DIST-01                                                      | P2 R5 L6              |
 | LM-16                         | Beam search, constrained-decoding hooks, speculative decoding                                         | Planned later expansion; strategy-specific validation required                                                    | P2 R5 L6              |
 | LM-17 | Weight-name/layout adapters, aliases, quantized placement and loading policies | Explicit mappings/ties/bounded imports, standard Llama safetensors and Q4_0 GGUF inference implemented; broader formats/families remain | P1 R5 L2 |
@@ -218,7 +220,7 @@ its planned builder or orchestration API already exists.
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
-| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model inference and small CPU/Metal training baselines implemented; CPU GQA allocation, broadcasts, readout/replay and training submission/scratch/finite-check batching remain | P2 R7 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Inference/training baselines and measured FP32 activation recomputation implemented; CPU GQA allocation, broadcasts, readout/replay and training submission/scratch/finite-check batching remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 | REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
@@ -262,5 +264,6 @@ the open inference precision gate. [FP32 GPU training](gpu-training.md) now has
 checked complete Metal steps and [measured scaling evidence](gpu-training-validation-2026-11-28.md).
 [FP32 SFT/LoRA](fine-tuning.md) now pass response-mask, frozen-base, factor-gradient,
 adapter portability and exact-resume gates on CPU and Metal. Larger training
-workloads, activation recomputation, mixed precision and QLoRA retain separate
-acceptance tasks.
+workloads, mixed precision, offloading and QLoRA retain separate acceptance tasks.
+[FP32 activation checkpointing](activation-checkpointing.md) now supports configurable
+segments, dropout/LoRA and exact resume on CPU and both Metal modes.

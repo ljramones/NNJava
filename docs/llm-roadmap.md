@@ -145,6 +145,9 @@ CPU L3 workflow acceptance is implemented with the `lm-pretraining` example.
 L4 FP32 acceptance is implemented with the `sft`/`lora` examples, independent factor
 gradient checks, unchanged frozen-base checks and native Metal/external JPMS tests.
 QLoRA, real-model adaptation quality and large-model training remain independent.
+[LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
+segment recomputation with module-state replay and Trainer execution-policy checks.
+Offloading and broader memory/precision policies remain open.
 [FP32 GPU training](gpu-training.md) now verifies complete Metal Trainer steps in
 both numerical modes and has a [two-size scaling baseline](gpu-training-validation-2026-11-28.md). Larger-workload
 training and precision qualification remain open. Training remains an independent

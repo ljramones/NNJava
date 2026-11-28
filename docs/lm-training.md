@@ -4,8 +4,9 @@
 `nnjava-training` supplies batch input bindings, token-weighted accumulation,
 perplexity and corpus-checked resume. This guide demonstrates FP32 CPU through
 Vectrix 4.1.0. The same workflow now supports [FP32 GPU training](gpu-training.md)
-on Metal in both modes with explicit supplied weights. Activation recomputation,
-mixed precision remain separate work. [SFT and LoRA](fine-tuning.md) reuse this
+on Metal in both modes with explicit supplied weights. [Activation checkpointing](activation-checkpointing.md)
+now recomputes configurable decoder segments on CPU/Metal; mixed precision remains
+separate work. [SFT and LoRA](fine-tuning.md) reuse this
 workflow with response masks and explicit parameter selection.
 
 ## Token corpora and packing

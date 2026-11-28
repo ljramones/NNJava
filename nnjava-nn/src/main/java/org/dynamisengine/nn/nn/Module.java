@@ -41,6 +41,15 @@ public interface Module extends AutoCloseable {
         return Map.of("$type", getClass().getName());
     }
 
+    /**
+     * Training execution policies, separate from architecture and model-only weights.
+     */
+    default Map<String, String> trainingConfiguration() {
+        var result = new java.util.LinkedHashMap<String, String>();
+        children().forEach((prefix, child) -> child.trainingConfiguration().forEach((name, value) -> result.put(prefix + "." + name, value)));
+        return Map.copyOf(result);
+    }
+
     default Map<String, Long> trainingState() {
         return Map.of("$training", isTraining() ? 1L : 0L);
     }
