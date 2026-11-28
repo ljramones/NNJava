@@ -50,6 +50,9 @@ compatibility, streaming and cancellation. The [memory contract](inference-memor
 payload budgets. [Controlled Q4_0 comparisons](quantized-benchmark-results-2026-11-28.md)
 now complement the floating baseline. The longer Q4_0/FP16 logit gate remains
 open; resolve it before release acceptance and versioned packaging.
+The [precision investigation](quantized-precision-investigation-2026-11-28.md)
+records CPU controls, a rejected kernel-selection candidate, and the pending
+acceptance-policy decision. Production GPU selection and tolerances are unchanged.
 
 ## Repository responsibilities
 

@@ -1,0 +1,18 @@
+{
+  "identical_input_bits": true,
+  "compared_values": 294912,
+  "half_inputs_vs_original_fp32": {
+    "maximum_absolute_error": 0.0002224863723918058,
+    "rms_error": 5.511458876122186e-06
+  },
+  "kernels": {
+    "matrix": {
+      "maximum_absolute_error": 6.299858037528416e-05,
+      "rms_error": 9.943991056618938e-07
+    },
+    "portable": {
+      "maximum_absolute_error": 2.823903756388191e-07,
+      "rms_error": 6.476370907753696e-09
+    }
+  }
+}

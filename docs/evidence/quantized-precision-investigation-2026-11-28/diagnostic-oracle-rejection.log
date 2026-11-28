@@ -1,0 +1,4 @@
+Exception in thread "main" java.io.IOException: Diagnostic/precision-matched references cannot replace the FP32 acceptance oracle
+	at org.dynamisengine.nn.bench.BenchmarkReference.verifyAcceptanceOracle(BenchmarkReference.java:111)
+	at org.dynamisengine.nn.bench.BenchmarkReference.<init>(BenchmarkReference.java:46)
+	at org.dynamisengine.nn.bench.InferenceBenchmark.main(InferenceBenchmark.java:50)

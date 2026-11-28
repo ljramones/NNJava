@@ -2,9 +2,40 @@
 import unittest
 import torch
 from generate_gguf_fixture import project_q4
+from diagnose_quantized_precision import rounded_attention, compare_prefixes
+import numpy as np
 
 
 class QuantizedReferenceTest(unittest.TestCase):
+    def test_precision_diagnostic_rounds_only_the_declared_boundaries(self):
+        query = torch.tensor([1.0003, -.012345], dtype=torch.float32)
+        key, value = query * 3, query * -5
+        def capture(module, q, k, v, **kwargs): return q, k, v, kwargs
+        q, k, v, options = rounded_attention(capture, "fp16-qkv")(None, query, key, value, scaling=.125)
+        self.assertTrue(torch.equal(q, query.half().float()))
+        self.assertTrue(torch.equal(k, key.half().float()))
+        self.assertTrue(torch.equal(v, value.half().float()))
+        self.assertEqual(options, {"scaling": .125})
+        q, k, v, _ = rounded_attention(capture, "fp32-q-fp16-kv")(None, query, key, value)
+        self.assertIs(q, query)
+        self.assertTrue(torch.equal(k, key.half().float()))
+        self.assertTrue(torch.equal(v, value.half().float()))
+        with self.assertRaises(ValueError): rounded_attention(capture, "unknown")
+
+    def test_drift_comparison_excludes_values_after_token_histories_diverge(self):
+        case = {"ids": [0], "prompt_tokens": 1, "generated_ids": [1, 1], "rows": [0, 1]}
+        baseline = {"model": "model", "revision": "rev", "files": {}, "weights": {"sha256": "weights"}, "new_tokens": 2, "cases": [case]}
+        diagnostic = dict(baseline, cases=[dict(case, generated_ids=[2, 1])])
+        original = np.array([[.25, 0, 0], [0, 0, 0]], dtype=np.float32)
+        changed = np.array([[.29, 0, 0], [100, 100, 100]], dtype=np.float32)
+        result = compare_prefixes(baseline, diagnostic, original, changed, np)[0]
+        self.assertFalse(result["greedy_ids_match"])
+        self.assertEqual(result["compared_prefix_rows"], 1)
+        self.assertEqual(result["compared_logits"], 3)
+        self.assertEqual(result["violations"], 1)
+        bad = dict(diagnostic, cases=[dict(case, ids=[2])])
+        with self.assertRaises(ValueError): compare_prefixes(baseline, bad, original, changed, np)
+
     def test_column_chunking_preserves_skinny_and_tiled_accumulation_bits(self):
         torch.manual_seed(47)
         torch.set_num_threads(1)

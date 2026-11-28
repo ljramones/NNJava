@@ -1,0 +1,30 @@
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.199 s <<< FAILURE! -- in org.dynamisengine.nn.backend.gpu.GpuAttentionPrecisionHardwareTest
+[ERROR] org.dynamisengine.nn.backend.gpu.GpuAttentionPrecisionHardwareTest.pagedPrefillPreservesFp32ProbabilitiesAfterTheDeclaredHalfInputBoundary -- Time elapsed: 0.053 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: FP32 probability accumulation, width=64, maximum error=1.1105759579542462E-4 ==> expected: <true> but was: <false>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+	at org.dynamisengine.nn.backend.gpu.GpuAttentionPrecisionHardwareTest.pagedPrefillPreservesFp32ProbabilitiesAfterTheDeclaredHalfInputBoundary(GpuAttentionPrecisionHardwareTest.java:54)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+
+[ERROR] Failures:
+[ERROR]   GpuAttentionPrecisionHardwareTest.pagedPrefillPreservesFp32ProbabilitiesAfterTheDeclaredHalfInputBoundary:54 FP32 probability accumulation, width=64, maximum error=1.1105759579542462E-4 ==> expected: <true> but was: <false>
+[ERROR] Tests run: 2, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.2:test (default-test) on project nnjava-backend-vectrix-gpu: There are test failures.
+[ERROR]
+[ERROR] See /Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-backend-vectrix-gpu/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR]
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :nnjava-backend-vectrix-gpu

@@ -16,6 +16,11 @@ training features retain their own roadmap milestones.
 
 ## Selected compatibility boundary
 
+The [precision investigation](quantized-precision-investigation-2026-11-28.md)
+finds both attention-kernel rounding and deliberate FP16-policy drift. The
+original FP32-reference gate remains mandatory; precision-matched diagnostics
+cannot replace it. Its release-policy decision remains open.
+
 Java 25, Vectrix 4.1.0 and DynamisGPU 1.14.1 remain the baseline. Support standard
 bias-free Llama with full unscaled split-half RoPE, RMSNorm, SwiGLU, MHA/GQA/MQA
 and explicitly tied or untied readout. Safetensors F32/F16/BF16 load into FP32.

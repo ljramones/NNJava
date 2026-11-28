@@ -42,6 +42,11 @@ FP32 output under `AttentionF16.fusedContract()`. Weights, residuals, normalizat
 feed-forward operations and logits remain FP32. This policy changes numerical
 results; it is separate from mixed-precision training.
 
+The 1.14.1 Metal matrix prefill path also rounds unnormalized softmax
+probabilities to FP16 before its value product, even with FP32 output. The
+[precision investigation](quantized-precision-investigation-2026-11-28.md)
+documents this boundary and the unresolved longer Q4_0 model gate.
+
 Supported sessions have batch size one, an even head dimension through 256,
 supported device group memory, and causal attention without an additional mask.
 Ordinary paged sessions accept multi-token prefill and append. Recorded sessions

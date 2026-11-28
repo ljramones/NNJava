@@ -43,6 +43,7 @@ final class BenchmarkReference {
         weightDigest = verifyWeights(document, gguf);
         quantized = gguf != null;
         var provenance = object(document, "reference");
+        verifyAcceptanceOracle(document);
         if (!"cpu".equals(provenance.get("device")) || !"float32".equals(provenance.get("dtype")) || !"eager".equals(provenance.get("attention"))) {
             throw new IOException("Expected independent FP32 eager CPU reference");
         }
@@ -100,6 +101,14 @@ final class BenchmarkReference {
             if (((Number) gate.get("absolute")).doubleValue() != absolute || ((Number) gate.get("relative")).doubleValue() != relative) {
                 throw new IOException("Reference precision gate differs from benchmark policy");
             }
+        }
+    }
+
+    static void verifyAcceptanceOracle(Map<String, Object> document) throws IOException {
+        var provenance = object(document, "reference");
+        if (Boolean.TRUE.equals(document.get("diagnostic_only"))
+                || !"fp32".equals(provenance.getOrDefault("attention_inputs", "fp32"))) {
+            throw new IOException("Diagnostic/precision-matched references cannot replace the FP32 acceptance oracle");
         }
     }
 

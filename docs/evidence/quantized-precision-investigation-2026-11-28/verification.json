@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "status": "investigated; original release gate remains open; acceptance-policy decision pending",
+  "baseline_commit": "10eb32f",
+  "production_gpu_changed": false,
+  "baseline_gpu_jar_sha256": "b18b4f7c134d4315aa532dc715b5e9d8289da108a10388e339335dee2b7449f1",
+  "final_gpu_jar_sha256": "b18b4f7c134d4315aa532dc715b5e9d8289da108a10388e339335dee2b7449f1",
+  "experimental_classes_packaged": false,
+  "verification": {
+    "command": "mvn -o -q -Psimd,gpu,metal,benchmarks clean install",
+    "java_tests": 372,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "portable_python_tests": 6,
+    "pinned_reference_python_tests": 3,
+    "actual_diagnostic_oracle_rejected": true,
+    "positive_original_reference_smoke": true,
+    "positive_smoke_compared_logits": 1966080
+  },
+  "findings": {
+    "original_gpu_paged_vs_fp32_violations": 54,
+    "portable_candidate_vs_fp32_violations": 2,
+    "cpu_fp16_qkv_vs_fp32_violations": 7,
+    "cpu_fp32_q_fp16_kv_vs_fp32_violations": 1,
+    "production_gpu_vs_fp16_policy_violations": 349,
+    "portable_gpu_vs_fp16_policy_violations": 0,
+    "greedy_ids_match": true,
+    "candidate_adopted": false,
+    "rmsnorm_controls_adopted": false
+  },
+  "gates": {
+    "absolute": 0.03,
+    "relative": 0.003,
+    "original_fp32_reference_changed": false,
+    "precision_diagnostics_may_replace_acceptance_oracle": false
+  },
+  "next_decision": [
+    "Retain mandatory cross-precision FP32 gate and hold longer Q4_0/FP16 release acceptance",
+    "Adopt precision-matched runtime acceptance only after an explicit policy decision, retaining separately reported FP32 drift"
+  ]
+}

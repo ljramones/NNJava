@@ -117,3 +117,9 @@ packaging follows this numerical gate.
 
 The [verification record](evidence/quantized-benchmark-verification-2026-11-28.json)
 records the passing tests and the separate unresolved model-acceptance failure.
+
+The subsequent [precision investigation](quantized-precision-investigation-2026-11-28.md)
+finds that independent CPU FP16 input rounding can also exceed the original
+FP32-comparison gate. A portable GPU candidate improves the attention arithmetic
+but still misses that model gate and is not deployed. Production selection,
+these historical measurements and their acceptance status remain unchanged.

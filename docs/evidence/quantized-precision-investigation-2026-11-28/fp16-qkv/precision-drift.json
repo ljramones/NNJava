@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "diagnostic_only": true,
+  "attention_inputs": "fp16-qkv",
+  "absolute_gate": 0.03,
+  "relative_gate": 0.003,
+  "baseline_sha256": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+  "diagnostic_reference_sha256": "4d8fc5e5835509b407491ffcc4d0ec0d7c7496e3c16b77390302f8b28bbd44be",
+  "cases": [
+    {
+      "prompt_tokens": 512,
+      "compared_prefix_rows": 40,
+      "greedy_ids_match": true,
+      "compared_logits": 1966080,
+      "violations": 7,
+      "maximum_absolute_error": 0.03603839874267578,
+      "steps": [
+        {
+          "step": 0,
+          "violations": 0,
+          "maximum_absolute_error": 0.02538585662841797,
+          "first_violation": null
+        },
+        {
+          "step": 1,
+          "violations": 0,
+          "maximum_absolute_error": 0.028217315673828125,
+          "first_violation": null
+        },
+        {
+          "step": 2,
+          "violations": 0,
+          "maximum_absolute_error": 0.022891521453857422,
+          "first_violation": null
+        },
+        {
+          "step": 3,
+          "violations": 0,
+          "maximum_absolute_error": 0.014799118041992188,
+          "first_violation": null
+        },
+        {
+          "step": 4,
+          "violations": 0,
+          "maximum_absolute_error": 0.020117759704589844,
+          "first_violation": null
+        },
+        {
+          "step": 5,
+          "violations": 0,
+          "maximum_absolute_error": 0.014118671417236328,
+          "first_violation": null
+        },
+        {
+          "step": 6,
+          "violations": 0,
+          "maximum_absolute_error": 0.02635502815246582,
+          "first_violation": null
+        },
+        {
+          "step": 7,
+          "violations": 0,
+          "maximum_absolute_error": 0.01629638671875,
+          "first_violation": null
+        },
+        {
+          "step": 8,
+          "violations": 0,
+          "maximum_absolute_error": 0.017678260803222656,
+          "first_violation": null
+        },
+        {
+          "step": 9,
+          "violations": 0,
+          "maximum_absolute_error": 0.02818775177001953,
+          "first_violation": null
+        },
+        {
+          "step": 10,
+          "violations": 0,
+          "maximum_absolute_error": 0.01667618751525879,
+          "first_violation": null
+        },
+        {
+          "step": 11,
+          "violations": 0,
+          "maximum_absolute_error": 0.013962745666503906,
+          "first_violation": null
+        },
+        {
+          "step": 12,
+          "violations": 0,
+          "maximum_absolute_error": 0.013442039489746094,
+          "first_violation": null
+        },
+        {
+          "step": 13,
+          "violations": 0,
+          "maximum_absolute_error": 0.008659839630126953,
+          "first_violation": null
+        },
+        {
+          "step": 14,
+          "violations": 0,
+          "maximum_absolute_error": 0.015221595764160156,
+          "first_violation": null
+        },
+        {
+          "step": 15,
+          "violations": 0,
+          "maximum_absolute_error": 0.01692485809326172,
+          "first_violation": null
+        },
+        {
+          "step": 16,
+          "violations": 0,
+          "maximum_absolute_error": 0.01467275619506836,
+          "first_violation": null
+        },
+        {
+          "step": 17,
+          "violations": 0,
+          "maximum_absolute_error": 0.021556377410888672,
+          "first_violation": null
+        },
+        {
+          "step": 18,
+          "violations": 0,
+          "maximum_absolute_error": 0.027405261993408203,
+          "first_violation": null
+        },
+        {
+          "step": 19,
+          "violations": 0,
+          "maximum_absolute_error": 0.016691207885742188,
+          "first_violation": null
+        },
+        {
+          "step": 20,
+          "violations": 7,
+          "maximum_absolute_error": 0.03603839874267578,
+          "first_violation": {
+            "logit": 1515,
+            "expected": 0.2581920623779297,
+            "actual": 0.29004907608032227,
+            "error": 0.03185701370239258,
+            "allowed": 0.03077457618713379
+          }
+        },
+        {
+          "step": 21,
+          "violations": 0,
+          "maximum_absolute_error": 0.019999027252197266,
+          "first_violation": null
+        },
+        {
+          "step": 22,
+          "violations": 0,
+          "maximum_absolute_error": 0.022356033325195312,
+          "first_violation": null
+        },
+        {
+          "step": 23,
+          "violations": 0,
+          "maximum_absolute_error": 0.02251720428466797,
+          "first_violation": null
+        },
+        {
+          "step": 24,
+          "violations": 0,
+          "maximum_absolute_error": 0.016862869262695312,
+          "first_violation": null
+        },
+        {
+          "step": 25,
+          "violations": 0,
+          "maximum_absolute_error": 0.02177715301513672,
+          "first_violation": null
+        },
+        {
+          "step": 26,
+          "violations": 0,
+          "maximum_absolute_error": 0.01602649688720703,
+          "first_violation": null
+        },
+        {
+          "step": 27,
+          "violations": 0,
+          "maximum_absolute_error": 0.027677059173583984,
+          "first_violation": null
+        },
+        {
+          "step": 28,
+          "violations": 0,
+          "maximum_absolute_error": 0.019763946533203125,
+          "first_violation": null
+        },
+        {
+          "step": 29,
+          "violations": 0,
+          "maximum_absolute_error": 0.015993118286132812,
+          "first_violation": null
+        },
+        {
+          "step": 30,
+          "violations": 0,
+          "maximum_absolute_error": 0.013957500457763672,
+          "first_violation": null
+        },
+        {
+          "step": 31,
+          "violations": 0,
+          "maximum_absolute_error": 0.012502670288085938,
+          "first_violation": null
+        },
+        {
+          "step": 32,
+          "violations": 0,
+          "maximum_absolute_error": 0.01323556900024414,
+          "first_violation": null
+        },
+        {
+          "step": 33,
+          "violations": 0,
+          "maximum_absolute_error": 0.017303943634033203,
+          "first_violation": null
+        },
+        {
+          "step": 34,
+          "violations": 0,
+          "maximum_absolute_error": 0.015539169311523438,
+          "first_violation": null
+        },
+        {
+          "step": 35,
+          "violations": 0,
+          "maximum_absolute_error": 0.028682470321655273,
+          "first_violation": null
+        },
+        {
+          "step": 36,
+          "violations": 0,
+          "maximum_absolute_error": 0.02054738998413086,
+          "first_violation": null
+        },
+        {
+          "step": 37,
+          "violations": 0,
+          "maximum_absolute_error": 0.023687362670898438,
+          "first_violation": null
+        },
+        {
+          "step": 38,
+          "violations": 0,
+          "maximum_absolute_error": 0.01538705825805664,
+          "first_violation": null
+        },
+        {
+          "step": 39,
+          "violations": 0,
+          "maximum_absolute_error": 0.0213775634765625,
+          "first_violation": null
+        }
+      ]
+    }
+  ]
+}

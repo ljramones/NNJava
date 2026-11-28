@@ -98,6 +98,17 @@ class InferenceBenchmarkTest {
         assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(reference, weights));
     }
 
+    @Test void diagnosticPrecisionReferencesCannotSilentlyReplaceTheReleaseOracle() throws Exception {
+        BenchmarkReference.verifyAcceptanceOracle(Map.of("reference", Map.of("device", "cpu")));
+        BenchmarkReference.verifyAcceptanceOracle(Map.of("reference", Map.of("attention_inputs", "fp32")));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyAcceptanceOracle(Map.of(
+                "diagnostic_only", true, "reference", Map.of("attention_inputs", "fp32"))));
+        for (String policy : List.of("fp16-qkv", "fp32-q-fp16-kv", "unknown")) {
+            assertThrows(IOException.class, () -> BenchmarkReference.verifyAcceptanceOracle(Map.of(
+                    "reference", Map.of("attention_inputs", policy))));
+        }
+    }
+
     @Test @EnabledIfSystemProperty(named = "nn.benchmark.metal", matches = "true")
     void quantizedTimingAndDiagnosticsPreserveTokenFeedbackAndPackedWeightOwnership() throws Exception {
         Path directory = Path.of(InferenceBenchmarkTest.class.getResource("/pretrained/gguf/q4").toURI());

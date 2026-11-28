@@ -1,0 +1,16 @@
+{
+  "command": "mvn -o -q -Psimd,gpu,metal,benchmarks verify",
+  "java_tests": 374,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "deployed": false,
+  "candidate_source_sha256": {
+    "GpuPagedAttention.java": "6f30ae72168f6d8affbf492a35ce947fa96e4bc28d511c29c384cab1f47ddf16",
+    "GpuAttentionDevice.java": "20c65a3e7adef23823b2e0a59130943b25b23255c80d6f63273c646c2fbd1bea",
+    "GpuAttentionPrecisionHardwareTest.java": "2841d5ae9355f44808070b4ded5b6deafc26083f5170c5ab4fa701a1559fdb5f"
+  },
+  "reason_not_deployed": "Two original FP32-reference violations remain, including step 1 of the previously accepted short trajectory. Awaiting acceptance-policy decision; production selection unchanged.",
+  "original_regression_console_sha256": "0783f1c229c1e53884556332abab1a6448608bc7264172ad5c2a00c78c3062af",
+  "console_formatting": "Trailing whitespace normalized in archived regression console log; message content unchanged"
+}

@@ -1,0 +1,18 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+Trainer autoencoder MSE: 0.880245 -> 0.002374; 400 updates; exact checkpoint resume
+Fluent CNN CE: 0.676647 -> 0.000142; held-out accuracy: 1.000; 240 updates; exact checkpoint resume
+Fluent RNN recall (4 steps) CE: 0.831615 -> 0.000135; held-out accuracy: 1.000; 320 updates; exact checkpoint resume
+Fluent decoder CE: 1.583492 -> 0.005194; accuracy: 1.000; cache length: 3; next token IDs: [3, 4]
+Text generation CE: 5.579656 -> 0.000857; streamed: hi 😀; stop: STOP_TOKEN
+Fluent MLP loss: 0.724356 -> 0.001683; accuracy: 1.000; definition and weights restored
+Fluent GRU recall (8 steps) CE: 0.651668 -> 0.000053; held-out accuracy: 1.000; 320 updates; exact checkpoint resume
+Fluent LSTM recall (8 steps) CE: 0.672523 -> 0.000110; held-out accuracy: 1.000; 320 updates; exact checkpoint resume
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
+WARNING: Using incubator modules: jdk.incubator.vector
