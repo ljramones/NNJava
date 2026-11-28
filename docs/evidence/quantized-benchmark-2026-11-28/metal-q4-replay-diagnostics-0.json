@@ -1,0 +1,274 @@
+{
+  "schema" : 1,
+  "created_utc" : "2026-11-28T20:18:22.297123Z",
+  "phase" : "diagnostics",
+  "provider" : "dynamis-gpu-throughput",
+  "policy" : "paged-fp16-replay",
+  "device" : "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "model" : "HuggingFaceTB/SmolLM2-135M",
+  "model_revision" : "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "asset_hashes" : {
+    "config.json" : "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+    "tokenizer.json" : "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+    "tokenizer_config.json" : "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+    "model.safetensors" : "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+  },
+  "reference_metadata_sha256" : "ebe8ebf5c46c0de337499b2d791d68949948dabb34b068d1b27d01109a2a8737",
+  "reference_logits_sha256" : "1024c338e624d79ba1c38baba12fdeb2c9b0335d8d9d05fe28ab87a21ceb51d0",
+  "weight_format" : "gguf-q4_0",
+  "weight_sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+  "weight_storage_bytes" : 75785472,
+  "reference_weight_contract" : {
+    "format" : "gguf-q4_0",
+    "sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+    "exporter_sha256" : "6bf18e6f094867be4bcd3944420042a313fcae3e4e7dc328e3c6b59f804b13d5",
+    "contract" : "q4_0-fp16-input-fixed-block-sums-v1"
+  },
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx4g", "--enable-native-access=ALL-UNNAMED" ],
+  "os" : "Mac OS X",
+  "arch" : "aarch64",
+  "available_processors" : 16,
+  "max_heap_bytes" : 4294967296,
+  "collectors" : [ "G1 Young Generation", "G1 Concurrent GC", "G1 Old Generation" ],
+  "context_capacity" : 519,
+  "warmups" : 1,
+  "iterations" : 3,
+  "asset_verification_ns" : 210991333,
+  "context_open_ns" : 21234333,
+  "model_load_ns" : 311526042,
+  "loop_contract" : "N greedy tokens, N-1 decodes; final sampled token is not decoded. First-token latency ends at scalar selection; request includes cache/prompt setup and cleanup. Timing workers contain no diagnostic proxies.",
+  "cold_policy" : "Weights/assets may be in OS cache after hash verification. First shape request precedes correctness/warm-up; only the first case has fresh model kernels.",
+  "cases" : [ {
+    "prompt_tokens" : 32,
+    "correctness" : {
+      "passed" : true,
+      "compared_logits" : 393216,
+      "maximum_absolute_error" : 0.020401954650878906,
+      "rms_error" : 0.00439553592027025,
+      "absolute_gate" : 0.03,
+      "relative_gate" : 0.003,
+      "fp32_gate_violations" : 102194,
+      "reset_verified" : true
+    },
+    "diagnostics" : {
+      "logical" : {
+        "logical_allocated_bytes" : 57368228,
+        "logical_allocation_requests" : 1013,
+        "logical_download_bytes_INT32" : 32,
+        "logical_upload_bytes_INT32" : 128,
+        "operation_ADD" : 120,
+        "operation_COPY" : 44,
+        "operation_MULTIPLY" : 60,
+        "operation_RMS_NORM" : 122,
+        "operation_ROPE" : 120,
+        "operation_SAMPLE" : 8,
+        "operation_SILU" : 60
+      },
+      "baseline_logical_live_bytes" : 140544,
+      "observed_peak_logical_live_bytes" : 6997376,
+      "observed_peak_heap_used_bytes" : 112326968,
+      "native" : {
+        "executed" : {
+          "buffer_allocation_bytes" : 82789800,
+          "buffer_allocation_requests" : 2184,
+          "device_copy_bytes" : 2238316,
+          "device_copy_requests" : 870,
+          "dispatches" : 6688,
+          "download_bytes" : 32,
+          "download_requests" : 8,
+          "error_readback_bytes" : 256,
+          "error_readback_requests" : 16,
+          "fill_requests" : 496,
+          "recording_builds" : 1,
+          "recording_runs" : 7,
+          "submissions" : 560,
+          "upload_bytes" : 215168,
+          "upload_requests" : 541
+        },
+        "start_memory" : {
+          "allocations" : 279,
+          "blockAllocations" : 3,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 202063872,
+          "reservedBytes" : 201326592,
+          "usedBytes" : 75787264
+        },
+        "observed_high_water" : {
+          "allocations" : 1466,
+          "blockAllocations" : 3,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 202063872,
+          "reservedBytes" : 201326592,
+          "usedBytes" : 96888320
+        },
+        "final_memory" : {
+          "allocations" : 282,
+          "blockAllocations" : 3,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 202063872,
+          "reservedBytes" : 201326592,
+          "usedBytes" : 75788032
+        }
+      },
+      "measurement_policy" : "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+    },
+    "recordings" : 1,
+    "replay_runs" : 7
+  }, {
+    "prompt_tokens" : 128,
+    "correctness" : {
+      "passed" : true,
+      "compared_logits" : 393216,
+      "maximum_absolute_error" : 0.03228950500488281,
+      "rms_error" : 0.006104323049103047,
+      "absolute_gate" : 0.03,
+      "relative_gate" : 0.003,
+      "fp32_gate_violations" : 168617,
+      "reset_verified" : true
+    },
+    "diagnostics" : {
+      "logical" : {
+        "logical_allocated_bytes" : 220454948,
+        "logical_allocation_requests" : 1013,
+        "logical_download_bytes_INT32" : 32,
+        "logical_upload_bytes_INT32" : 512,
+        "operation_ADD" : 120,
+        "operation_COPY" : 44,
+        "operation_MULTIPLY" : 60,
+        "operation_RMS_NORM" : 122,
+        "operation_ROPE" : 120,
+        "operation_SAMPLE" : 8,
+        "operation_SILU" : 60
+      },
+      "baseline_logical_live_bytes" : 140544,
+      "observed_peak_logical_live_bytes" : 32581376,
+      "observed_peak_heap_used_bytes" : 174192952,
+      "native" : {
+        "executed" : {
+          "buffer_allocation_bytes" : 282901024,
+          "buffer_allocation_requests" : 2181,
+          "device_copy_bytes" : 2238316,
+          "device_copy_requests" : 870,
+          "dispatches" : 6898,
+          "download_bytes" : 32,
+          "download_requests" : 8,
+          "error_readback_bytes" : 256,
+          "error_readback_requests" : 16,
+          "fill_requests" : 496,
+          "recording_builds" : 1,
+          "recording_runs" : 7,
+          "submissions" : 560,
+          "upload_bytes" : 492032,
+          "upload_requests" : 541
+        },
+        "start_memory" : {
+          "allocations" : 282,
+          "blockAllocations" : 7,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 203112448,
+          "reservedBytes" : 201326592,
+          "usedBytes" : 75788032
+        },
+        "observed_high_water" : {
+          "allocations" : 1496,
+          "blockAllocations" : 8,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 228278272,
+          "reservedBytes" : 226492416,
+          "usedBytes" : 122128896
+        },
+        "final_memory" : {
+          "allocations" : 282,
+          "blockAllocations" : 8,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 203112448,
+          "reservedBytes" : 201326592,
+          "usedBytes" : 75788032
+        }
+      },
+      "measurement_policy" : "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+    },
+    "recordings" : 1,
+    "replay_runs" : 7
+  }, {
+    "prompt_tokens" : 512,
+    "correctness" : {
+      "passed" : true,
+      "compared_logits" : 393216,
+      "maximum_absolute_error" : 0.031222820281982422,
+      "rms_error" : 0.0071299306755576485,
+      "absolute_gate" : 0.03,
+      "relative_gate" : 0.003,
+      "fp32_gate_violations" : 187394,
+      "reset_verified" : true
+    },
+    "diagnostics" : {
+      "logical" : {
+        "logical_allocated_bytes" : 872801828,
+        "logical_allocation_requests" : 1013,
+        "logical_download_bytes_INT32" : 32,
+        "logical_upload_bytes_INT32" : 2048,
+        "operation_ADD" : 120,
+        "operation_COPY" : 44,
+        "operation_MULTIPLY" : 60,
+        "operation_RMS_NORM" : 122,
+        "operation_ROPE" : 120,
+        "operation_SAMPLE" : 8,
+        "operation_SILU" : 60
+      },
+      "baseline_logical_live_bytes" : 140544,
+      "observed_peak_logical_live_bytes" : 204221696,
+      "observed_peak_heap_used_bytes" : 311974536,
+      "native" : {
+        "executed" : {
+          "buffer_allocation_bytes" : 1082991568,
+          "buffer_allocation_requests" : 2181,
+          "device_copy_bytes" : 2238316,
+          "device_copy_requests" : 870,
+          "dispatches" : 6898,
+          "download_bytes" : 32,
+          "download_requests" : 8,
+          "error_readback_bytes" : 256,
+          "error_readback_requests" : 16,
+          "fill_requests" : 496,
+          "recording_builds" : 1,
+          "recording_runs" : 7,
+          "submissions" : 560,
+          "upload_bytes" : 1599488,
+          "upload_requests" : 541
+        },
+        "start_memory" : {
+          "allocations" : 282,
+          "blockAllocations" : 15,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 270221312,
+          "reservedBytes" : 268435456,
+          "usedBytes" : 75788032
+        },
+        "observed_high_water" : {
+          "allocations" : 1496,
+          "blockAllocations" : 17,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 437993472,
+          "reservedBytes" : 436207616,
+          "usedBytes" : 317661184
+        },
+        "final_memory" : {
+          "allocations" : 282,
+          "blockAllocations" : 17,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 270221312,
+          "reservedBytes" : 268435456,
+          "usedBytes" : 75788032
+        }
+      },
+      "measurement_policy" : "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+    },
+    "recordings" : 1,
+    "replay_runs" : 7
+  } ]
+}

@@ -156,6 +156,10 @@ Multi-device sharding and distributed training stay under DIST-01.
 The first [controlled inference baseline](inference-benchmark-results-2026-11-28.md)
 now compares plain/SIMD CPU and four Metal paths through 512-token prompts, with
 short and 40-token continuations, repeated JVM forks and separate diagnostics.
+The [Q4_0 comparison](quantized-benchmark-results-2026-11-28.md) adds pinned
+quantized references, resident-weight measurements and matching throughput policies.
+Longer Q4_0 decoding with FP32 KV passes; its combined FP16 paging gate remains
+open after an explicitly rejected numerical check.
 Corpus evaluation and training throughput remain separate milestones.
 
 ## Delivery order and acceptance

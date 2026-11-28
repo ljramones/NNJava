@@ -117,3 +117,8 @@ quality evaluations.
 
 [Real SmolLM2 verification](gguf-validation-2026-11-28.md) records the accepted
 model-level results, precision diagnosis and artifact hashes.
+[Controlled measurements](quantized-benchmark-results-2026-11-28.md) compare
+Q4_0 with the floating throughput paths under matching prompt and token budgets.
+The short comparison and longer fixed-FP32-cache case pass. Longer Q4_0 with
+paged/recorded FP16 exceeds the existing logit gate; resolving that precision
+rejection remains a release requirement.

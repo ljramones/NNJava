@@ -133,6 +133,8 @@ CPU/Metal comparisons, longer-prompt reference checks, repeated samples and
 separate allocation, transfer and memory diagnostics.
 The [2026-11-28 results](docs/inference-benchmark-results-2026-11-28.md) record the
 six-path comparison, a broadcast-packing fix and the measured replay tradeoffs.
+The [Q4_0 measurements](docs/quantized-benchmark-results-2026-11-28.md) compare
+quantized and floating weights with independent references and memory diagnostics.
 
 ```sh
 mvn -Pbenchmarks -DskipTests package

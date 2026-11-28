@@ -1,0 +1,2 @@
+variant,prompt_tokens,forks,samples,prefill_tokens_per_second,decode_tokens_per_second,first_token_ms,request_ms,inter_token_p95_ms,observed_gpu_pool_used_high_water_bytes,weight_format,weight_storage_bytes
+metal-q4,512,2,6,4464.896155275891,35.1903973526633,116.6454165,1225.0493955,29.484209,251258112,gguf-q4_0,75785472

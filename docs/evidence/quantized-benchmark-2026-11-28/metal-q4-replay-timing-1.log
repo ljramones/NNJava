@@ -1,0 +1,9 @@
+dynamis-gpu-throughput/paged-fp16-replay length=32 sample=0 prefill=1352.69 tok/s decode=102.38 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=32 sample=1 prefill=1306.76 tok/s decode=101.57 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=32 sample=2 prefill=1361.34 tok/s decode=103.36 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=128 sample=0 prefill=4197.58 tok/s decode=100.21 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=128 sample=1 prefill=4162.98 tok/s decode=101.14 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=128 sample=2 prefill=4165.79 tok/s decode=100.92 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=512 sample=0 prefill=7986.18 tok/s decode=104.48 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=512 sample=1 prefill=8024.37 tok/s decode=108.08 tok/s
+dynamis-gpu-throughput/paged-fp16-replay length=512 sample=2 prefill=7956.64 tok/s decode=106.05 tok/s

@@ -1,0 +1,17 @@
+Starting metal-paged, timing, fork 0
+Starting metal-replay, timing, fork 0
+Starting metal-q4-paged, timing, fork 0
+Traceback (most recent call last):
+  File "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/benchmark_inference.py", line 222, in <module>
+    main()
+    ~~~~^^
+  File "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/benchmark_inference.py", line 186, in main
+    reports[variant].append(worker(variant, "timing", fork))
+                            ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/benchmark_inference.py", line 170, in worker
+    subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=args.worker_timeout_seconds)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['java', '-Xms256m', '-Xmx4g', '--enable-native-access=ALL-UNNAMED', '-cp', '/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar', 'org.dynamisengine.nn.bench.InferenceBenchmark', '--model-dir', '/private/tmp/nnjava-smollm2-validation', '--reference', '/private/tmp/nnjava-q4-benchmark-decode40-reference-2026-11-28/benchmark-reference.json', '--output', '/private/tmp/nnjava-q4-inference-benchmark-decode40-2026-11-28/metal-q4-paged-timing-0.json', '--provider', 'dynamis-gpu-throughput', '--policy', 'paged-fp16', '--phase', 'timing', '--warmups', '1', '--iterations', '3', '--gguf', '/private/tmp/nnjava-q4-benchmark-decode40-reference-2026-11-28/model.gguf'] returned non-zero exit status 1.

@@ -1,0 +1,9 @@
+dynamis-gpu-throughput/fp32 length=32 sample=0 prefill=698.23 tok/s decode=30.54 tok/s
+dynamis-gpu-throughput/fp32 length=32 sample=1 prefill=720.16 tok/s decode=29.51 tok/s
+dynamis-gpu-throughput/fp32 length=32 sample=2 prefill=747.56 tok/s decode=30.25 tok/s
+dynamis-gpu-throughput/fp32 length=128 sample=0 prefill=2460.24 tok/s decode=35.66 tok/s
+dynamis-gpu-throughput/fp32 length=128 sample=1 prefill=2568.97 tok/s decode=36.13 tok/s
+dynamis-gpu-throughput/fp32 length=128 sample=2 prefill=2643.57 tok/s decode=35.86 tok/s
+dynamis-gpu-throughput/fp32 length=512 sample=0 prefill=4403.52 tok/s decode=33.34 tok/s
+dynamis-gpu-throughput/fp32 length=512 sample=1 prefill=4401.76 tok/s decode=33.58 tok/s
+dynamis-gpu-throughput/fp32 length=512 sample=2 prefill=4439.49 tok/s decode=33.37 tok/s

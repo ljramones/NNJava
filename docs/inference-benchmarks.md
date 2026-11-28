@@ -160,6 +160,10 @@ minimum sample counts apply to both formats. Use `--prompt-lengths 512
 --new-tokens 40` in **both** reference generators to reproduce a separate longer
 decode cohort. Do not combine different cohorts into one distribution.
 
+The [current longer Q4_0 result](quantized-benchmark-results-2026-11-28.md#longer-decoding-and-the-remaining-gate)
+passes with fixed FP32 KV, while paged/recorded FP16 exceeds the existing logit
+gate. Those longer paged workers must fail; their timings are not accepted.
+
 ## Reproduce the longer decode case
 
 ```sh

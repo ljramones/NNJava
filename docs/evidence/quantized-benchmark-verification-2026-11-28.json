@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-28",
+  "scope": "Controlled floating/Q4_0 inference measurements and explicit rejection of longer Q4_0/FP16 numerical acceptance",
+  "implementation_commit": "395c73d141c81d12d3cd52f65a60f6189c5ded10",
+  "dependencies": {
+    "java": "25.0.4",
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1"
+  },
+  "verification": {
+    "command": "mvn -o -q -Psimd,gpu,metal,benchmarks clean install",
+    "java": {
+      "tests": 371,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "portable_python_tests": 6,
+    "pinned_reference_python_tests": 1,
+    "python_commands": [
+      "python3 -m unittest discover -s tools -p 'test_*.py' -v",
+      "REFERENCE_PYTHON -m unittest discover -s tools/pretrained -p 'test_*.py' -v"
+    ],
+    "fixture_regeneration": "Original q4/mixed/float GGUF bytes, logits and token IDs reproduced exactly; only exporter provenance refreshed",
+    "module_consumers": [
+      "mvn -o -q -f examples/pom.xml -Pgpu clean verify",
+      "python3 tools/verify_module_consumers.py --gpu-metal"
+    ],
+    "module_consumers_passed": true
+  },
+  "accepted_main": {
+    "summary": "quantized-benchmark-2026-11-28/summary.json",
+    "variants": 6,
+    "prompt_lengths": [
+      32,
+      128,
+      512
+    ],
+    "generated_tokens": 8,
+    "decode_steps": 7,
+    "context_capacity": 519,
+    "forks_per_variant": 2,
+    "samples_per_cell": 6,
+    "measured_requests": 108,
+    "timing_jvms": 12,
+    "diagnostic_jvms": 6,
+    "reference_logits_per_worker": 1179648,
+    "source_tree_clean_at_launch": true
+  },
+  "accepted_long_fixed_kv": {
+    "summary": "quantized-benchmark-decode40-fixed-2026-11-28/summary.json",
+    "weight_format": "gguf-q4_0",
+    "policy": "fp32",
+    "prompt_tokens": 512,
+    "generated_tokens": 40,
+    "decode_steps": 39,
+    "context_capacity": 551,
+    "forks": 2,
+    "samples": 6,
+    "diagnostic_jvms": 1,
+    "reference_logits_per_worker": 1966080,
+    "same_artifacts_as_main": true,
+    "dirty_tree_reason": "Documentation/evidence additions only; implementation source and classpath artifact hashes unchanged"
+  },
+  "rejected_long_paged_kv": {
+    "receipt": "quantized-benchmark-decode40-rejected-2026-11-28/rejection.json",
+    "accepted": false,
+    "benchmark_exit_code": 1,
+    "policies": [
+      "paged-fp16",
+      "paged-fp16-replay"
+    ],
+    "violations_per_policy": 54,
+    "compared_logits_per_policy": 1966080,
+    "greedy_ids_match": true,
+    "ordinary_recorded_bit_parity_logits": 1966080,
+    "recordings": 2,
+    "replay_runs": 39,
+    "gates_unchanged": true,
+    "next_step": "Isolate combined Q4_0/FP16 attention, normalization and projection drift before versioned release"
+  },
+  "release_acceptance_complete": false,
+  "measurement_limits": [
+    "Single M4 Max and pinned 135M decoder; no cross-model or cross-device performance guarantee",
+    "Separate floating and quantized reference trajectories; runtime agreement does not measure model quality",
+    "Known payload and observed native pool high-water marks exclude guaranteed total heap/VRAM caps",
+    "No accepted longer paged comparison; partial floating workers and untimed probes are labelled as such",
+    "No numerical kernels or upstream dependency versions changed"
+  ]
+}

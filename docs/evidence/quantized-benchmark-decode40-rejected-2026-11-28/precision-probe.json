@@ -1,0 +1,921 @@
+{
+  "schema" : 1,
+  "scope" : "Untimed diagnostic; failed reference gates are retained and not accepted as benchmark results",
+  "reference_sha256" : "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+  "gguf_sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+  "probe_source_sha256" : "a0c29f2fa9fca6d32f2a498650293a80247a0f99de531c8fa708b036e989e9f0",
+  "paged_recorded_bit_parity_logits" : 1966080,
+  "absolute_gate" : 0.03,
+  "relative_gate" : 0.003,
+  "allocation_cleanup" : true,
+  "cases" : [ {
+    "policy" : "fp32",
+    "reference_passed" : true,
+    "compared_logits" : 1966080,
+    "violations" : 0,
+    "maximum_absolute_error" : 0.033493995666503906,
+    "generated_ids" : [ 30, 669, 26211, 21274, 41088, 23630, 351, 6450, 9577, 284, 10379, 30, 198, 39570, 314, 253, 6256, 1789, 30, 25934, 5115, 980, 10009, 282, 17837, 30, 330, 26832, 2925, 2674, 288, 1743, 3355, 826, 17837, 30, 669, 26211, 21274, 41088 ],
+    "greedy_ids_match" : true,
+    "recordings" : 0,
+    "replay_runs" : 0,
+    "steps" : [ {
+      "step" : 0,
+      "cache_tokens" : 512,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01167440414428711,
+      "first_violation" : null
+    }, {
+      "step" : 1,
+      "cache_tokens" : 513,
+      "greedy_id" : 669,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.033493995666503906,
+      "first_violation" : null
+    }, {
+      "step" : 2,
+      "cache_tokens" : 514,
+      "greedy_id" : 26211,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.016841888427734375,
+      "first_violation" : null
+    }, {
+      "step" : 3,
+      "cache_tokens" : 515,
+      "greedy_id" : 21274,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020046234130859375,
+      "first_violation" : null
+    }, {
+      "step" : 4,
+      "cache_tokens" : 516,
+      "greedy_id" : 41088,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01613759994506836,
+      "first_violation" : null
+    }, {
+      "step" : 5,
+      "cache_tokens" : 517,
+      "greedy_id" : 23630,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.015069007873535156,
+      "first_violation" : null
+    }, {
+      "step" : 6,
+      "cache_tokens" : 518,
+      "greedy_id" : 351,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.027359962463378906,
+      "first_violation" : null
+    }, {
+      "step" : 7,
+      "cache_tokens" : 519,
+      "greedy_id" : 6450,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.009709835052490234,
+      "first_violation" : null
+    }, {
+      "step" : 8,
+      "cache_tokens" : 520,
+      "greedy_id" : 9577,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.016640663146972656,
+      "first_violation" : null
+    }, {
+      "step" : 9,
+      "cache_tokens" : 521,
+      "greedy_id" : 284,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.027784347534179688,
+      "first_violation" : null
+    }, {
+      "step" : 10,
+      "cache_tokens" : 522,
+      "greedy_id" : 10379,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.009503841400146484,
+      "first_violation" : null
+    }, {
+      "step" : 11,
+      "cache_tokens" : 523,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01974010467529297,
+      "first_violation" : null
+    }, {
+      "step" : 12,
+      "cache_tokens" : 524,
+      "greedy_id" : 198,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.007491111755371094,
+      "first_violation" : null
+    }, {
+      "step" : 13,
+      "cache_tokens" : 525,
+      "greedy_id" : 39570,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019143104553222656,
+      "first_violation" : null
+    }, {
+      "step" : 14,
+      "cache_tokens" : 526,
+      "greedy_id" : 314,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02673196792602539,
+      "first_violation" : null
+    }, {
+      "step" : 15,
+      "cache_tokens" : 527,
+      "greedy_id" : 253,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.011193275451660156,
+      "first_violation" : null
+    }, {
+      "step" : 16,
+      "cache_tokens" : 528,
+      "greedy_id" : 6256,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02016735076904297,
+      "first_violation" : null
+    }, {
+      "step" : 17,
+      "cache_tokens" : 529,
+      "greedy_id" : 1789,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.0253448486328125,
+      "first_violation" : null
+    }, {
+      "step" : 18,
+      "cache_tokens" : 530,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02923440933227539,
+      "first_violation" : null
+    }, {
+      "step" : 19,
+      "cache_tokens" : 531,
+      "greedy_id" : 25934,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01159811019897461,
+      "first_violation" : null
+    }, {
+      "step" : 20,
+      "cache_tokens" : 532,
+      "greedy_id" : 5115,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01162576675415039,
+      "first_violation" : null
+    }, {
+      "step" : 21,
+      "cache_tokens" : 533,
+      "greedy_id" : 980,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.022312164306640625,
+      "first_violation" : null
+    }, {
+      "step" : 22,
+      "cache_tokens" : 534,
+      "greedy_id" : 10009,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.023041248321533203,
+      "first_violation" : null
+    }, {
+      "step" : 23,
+      "cache_tokens" : 535,
+      "greedy_id" : 282,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.016205310821533203,
+      "first_violation" : null
+    }, {
+      "step" : 24,
+      "cache_tokens" : 536,
+      "greedy_id" : 17837,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.013411521911621094,
+      "first_violation" : null
+    }, {
+      "step" : 25,
+      "cache_tokens" : 537,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019904136657714844,
+      "first_violation" : null
+    }, {
+      "step" : 26,
+      "cache_tokens" : 538,
+      "greedy_id" : 330,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019308090209960938,
+      "first_violation" : null
+    }, {
+      "step" : 27,
+      "cache_tokens" : 539,
+      "greedy_id" : 26832,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020441055297851562,
+      "first_violation" : null
+    }, {
+      "step" : 28,
+      "cache_tokens" : 540,
+      "greedy_id" : 2925,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.013195037841796875,
+      "first_violation" : null
+    }, {
+      "step" : 29,
+      "cache_tokens" : 541,
+      "greedy_id" : 2674,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014933586120605469,
+      "first_violation" : null
+    }, {
+      "step" : 30,
+      "cache_tokens" : 542,
+      "greedy_id" : 288,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.015086174011230469,
+      "first_violation" : null
+    }, {
+      "step" : 31,
+      "cache_tokens" : 543,
+      "greedy_id" : 1743,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020456790924072266,
+      "first_violation" : null
+    }, {
+      "step" : 32,
+      "cache_tokens" : 544,
+      "greedy_id" : 3355,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020325660705566406,
+      "first_violation" : null
+    }, {
+      "step" : 33,
+      "cache_tokens" : 545,
+      "greedy_id" : 826,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.016761302947998047,
+      "first_violation" : null
+    }, {
+      "step" : 34,
+      "cache_tokens" : 546,
+      "greedy_id" : 17837,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018473148345947266,
+      "first_violation" : null
+    }, {
+      "step" : 35,
+      "cache_tokens" : 547,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.026660442352294922,
+      "first_violation" : null
+    }, {
+      "step" : 36,
+      "cache_tokens" : 548,
+      "greedy_id" : 669,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014462947845458984,
+      "first_violation" : null
+    }, {
+      "step" : 37,
+      "cache_tokens" : 549,
+      "greedy_id" : 26211,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.013101577758789062,
+      "first_violation" : null
+    }, {
+      "step" : 38,
+      "cache_tokens" : 550,
+      "greedy_id" : 21274,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.013562202453613281,
+      "first_violation" : null
+    }, {
+      "step" : 39,
+      "cache_tokens" : 551,
+      "greedy_id" : 41088,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.026734352111816406,
+      "first_violation" : null
+    } ]
+  }, {
+    "policy" : "paged-fp16",
+    "reference_passed" : false,
+    "compared_logits" : 1966080,
+    "violations" : 54,
+    "maximum_absolute_error" : 0.03976249694824219,
+    "generated_ids" : [ 30, 669, 26211, 21274, 41088, 23630, 351, 6450, 9577, 284, 10379, 30, 198, 39570, 314, 253, 6256, 1789, 30, 25934, 5115, 980, 10009, 282, 17837, 30, 330, 26832, 2925, 2674, 288, 1743, 3355, 826, 17837, 30, 669, 26211, 21274, 41088 ],
+    "greedy_ids_match" : true,
+    "recordings" : 0,
+    "replay_runs" : 0,
+    "steps" : [ {
+      "step" : 0,
+      "cache_tokens" : 512,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.031222820281982422,
+      "first_violation" : null
+    }, {
+      "step" : 1,
+      "cache_tokens" : 513,
+      "greedy_id" : 669,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.024698257446289062,
+      "first_violation" : null
+    }, {
+      "step" : 2,
+      "cache_tokens" : 514,
+      "greedy_id" : 26211,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.023815155029296875,
+      "first_violation" : null
+    }, {
+      "step" : 3,
+      "cache_tokens" : 515,
+      "greedy_id" : 21274,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02478313446044922,
+      "first_violation" : null
+    }, {
+      "step" : 4,
+      "cache_tokens" : 516,
+      "greedy_id" : 41088,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.021333694458007812,
+      "first_violation" : null
+    }, {
+      "step" : 5,
+      "cache_tokens" : 517,
+      "greedy_id" : 23630,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.012525081634521484,
+      "first_violation" : null
+    }, {
+      "step" : 6,
+      "cache_tokens" : 518,
+      "greedy_id" : 351,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014548301696777344,
+      "first_violation" : null
+    }, {
+      "step" : 7,
+      "cache_tokens" : 519,
+      "greedy_id" : 6450,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.012575149536132812,
+      "first_violation" : null
+    }, {
+      "step" : 8,
+      "cache_tokens" : 520,
+      "greedy_id" : 9577,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.013614654541015625,
+      "first_violation" : null
+    }, {
+      "step" : 9,
+      "cache_tokens" : 521,
+      "greedy_id" : 284,
+      "violations" : 1,
+      "maximum_absolute_error" : 0.0320587158203125,
+      "first_violation" : {
+        "logit" : 44812,
+        "expected" : 0.2593574523925781,
+        "actual" : 0.2914161682128906,
+        "absolute_error" : 0.0320587158203125,
+        "allowed_error" : 0.030778072357177732
+      }
+    }, {
+      "step" : 10,
+      "cache_tokens" : 522,
+      "greedy_id" : 10379,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014847755432128906,
+      "first_violation" : null
+    }, {
+      "step" : 11,
+      "cache_tokens" : 523,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.03138589859008789,
+      "first_violation" : null
+    }, {
+      "step" : 12,
+      "cache_tokens" : 524,
+      "greedy_id" : 198,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.011056184768676758,
+      "first_violation" : null
+    }, {
+      "step" : 13,
+      "cache_tokens" : 525,
+      "greedy_id" : 39570,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01816082000732422,
+      "first_violation" : null
+    }, {
+      "step" : 14,
+      "cache_tokens" : 526,
+      "greedy_id" : 314,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020885467529296875,
+      "first_violation" : null
+    }, {
+      "step" : 15,
+      "cache_tokens" : 527,
+      "greedy_id" : 253,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018587112426757812,
+      "first_violation" : null
+    }, {
+      "step" : 16,
+      "cache_tokens" : 528,
+      "greedy_id" : 6256,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019700050354003906,
+      "first_violation" : null
+    }, {
+      "step" : 17,
+      "cache_tokens" : 529,
+      "greedy_id" : 1789,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.017777442932128906,
+      "first_violation" : null
+    }, {
+      "step" : 18,
+      "cache_tokens" : 530,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.029264450073242188,
+      "first_violation" : null
+    }, {
+      "step" : 19,
+      "cache_tokens" : 531,
+      "greedy_id" : 25934,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.016373634338378906,
+      "first_violation" : null
+    }, {
+      "step" : 20,
+      "cache_tokens" : 532,
+      "greedy_id" : 5115,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.025762557983398438,
+      "first_violation" : null
+    }, {
+      "step" : 21,
+      "cache_tokens" : 533,
+      "greedy_id" : 980,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019216060638427734,
+      "first_violation" : null
+    }, {
+      "step" : 22,
+      "cache_tokens" : 534,
+      "greedy_id" : 10009,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02991485595703125,
+      "first_violation" : null
+    }, {
+      "step" : 23,
+      "cache_tokens" : 535,
+      "greedy_id" : 282,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.015212059020996094,
+      "first_violation" : null
+    }, {
+      "step" : 24,
+      "cache_tokens" : 536,
+      "greedy_id" : 17837,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014768600463867188,
+      "first_violation" : null
+    }, {
+      "step" : 25,
+      "cache_tokens" : 537,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.024730682373046875,
+      "first_violation" : null
+    }, {
+      "step" : 26,
+      "cache_tokens" : 538,
+      "greedy_id" : 330,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018518924713134766,
+      "first_violation" : null
+    }, {
+      "step" : 27,
+      "cache_tokens" : 539,
+      "greedy_id" : 26832,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.03375434875488281,
+      "first_violation" : null
+    }, {
+      "step" : 28,
+      "cache_tokens" : 540,
+      "greedy_id" : 2925,
+      "violations" : 3,
+      "maximum_absolute_error" : 0.035138607025146484,
+      "first_violation" : {
+        "logit" : 26711,
+        "expected" : -0.26225852966308594,
+        "actual" : -0.23044109344482422,
+        "absolute_error" : 0.03181743621826172,
+        "allowed_error" : 0.030786775588989256
+      }
+    }, {
+      "step" : 29,
+      "cache_tokens" : 541,
+      "greedy_id" : 2674,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.015680789947509766,
+      "first_violation" : null
+    }, {
+      "step" : 30,
+      "cache_tokens" : 542,
+      "greedy_id" : 288,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020940303802490234,
+      "first_violation" : null
+    }, {
+      "step" : 31,
+      "cache_tokens" : 543,
+      "greedy_id" : 1743,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020086288452148438,
+      "first_violation" : null
+    }, {
+      "step" : 32,
+      "cache_tokens" : 544,
+      "greedy_id" : 3355,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019774913787841797,
+      "first_violation" : null
+    }, {
+      "step" : 33,
+      "cache_tokens" : 545,
+      "greedy_id" : 826,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.0248870849609375,
+      "first_violation" : null
+    }, {
+      "step" : 34,
+      "cache_tokens" : 546,
+      "greedy_id" : 17837,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019103050231933594,
+      "first_violation" : null
+    }, {
+      "step" : 35,
+      "cache_tokens" : 547,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02417278289794922,
+      "first_violation" : null
+    }, {
+      "step" : 36,
+      "cache_tokens" : 548,
+      "greedy_id" : 669,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018227100372314453,
+      "first_violation" : null
+    }, {
+      "step" : 37,
+      "cache_tokens" : 549,
+      "greedy_id" : 26211,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.0128173828125,
+      "first_violation" : null
+    }, {
+      "step" : 38,
+      "cache_tokens" : 550,
+      "greedy_id" : 21274,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019335269927978516,
+      "first_violation" : null
+    }, {
+      "step" : 39,
+      "cache_tokens" : 551,
+      "greedy_id" : 41088,
+      "violations" : 50,
+      "maximum_absolute_error" : 0.03976249694824219,
+      "first_violation" : {
+        "logit" : 1182,
+        "expected" : 0.42731618881225586,
+        "actual" : 0.4614996910095215,
+        "absolute_error" : 0.034183502197265625,
+        "allowed_error" : 0.03128194856643677
+      }
+    } ]
+  }, {
+    "policy" : "paged-fp16-replay",
+    "reference_passed" : false,
+    "compared_logits" : 1966080,
+    "violations" : 54,
+    "maximum_absolute_error" : 0.03976249694824219,
+    "generated_ids" : [ 30, 669, 26211, 21274, 41088, 23630, 351, 6450, 9577, 284, 10379, 30, 198, 39570, 314, 253, 6256, 1789, 30, 25934, 5115, 980, 10009, 282, 17837, 30, 330, 26832, 2925, 2674, 288, 1743, 3355, 826, 17837, 30, 669, 26211, 21274, 41088 ],
+    "greedy_ids_match" : true,
+    "recordings" : 2,
+    "replay_runs" : 39,
+    "steps" : [ {
+      "step" : 0,
+      "cache_tokens" : 512,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.031222820281982422,
+      "first_violation" : null
+    }, {
+      "step" : 1,
+      "cache_tokens" : 513,
+      "greedy_id" : 669,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.024698257446289062,
+      "first_violation" : null
+    }, {
+      "step" : 2,
+      "cache_tokens" : 514,
+      "greedy_id" : 26211,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.023815155029296875,
+      "first_violation" : null
+    }, {
+      "step" : 3,
+      "cache_tokens" : 515,
+      "greedy_id" : 21274,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02478313446044922,
+      "first_violation" : null
+    }, {
+      "step" : 4,
+      "cache_tokens" : 516,
+      "greedy_id" : 41088,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.021333694458007812,
+      "first_violation" : null
+    }, {
+      "step" : 5,
+      "cache_tokens" : 517,
+      "greedy_id" : 23630,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.012525081634521484,
+      "first_violation" : null
+    }, {
+      "step" : 6,
+      "cache_tokens" : 518,
+      "greedy_id" : 351,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014548301696777344,
+      "first_violation" : null
+    }, {
+      "step" : 7,
+      "cache_tokens" : 519,
+      "greedy_id" : 6450,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.012575149536132812,
+      "first_violation" : null
+    }, {
+      "step" : 8,
+      "cache_tokens" : 520,
+      "greedy_id" : 9577,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.013614654541015625,
+      "first_violation" : null
+    }, {
+      "step" : 9,
+      "cache_tokens" : 521,
+      "greedy_id" : 284,
+      "violations" : 1,
+      "maximum_absolute_error" : 0.0320587158203125,
+      "first_violation" : {
+        "logit" : 44812,
+        "expected" : 0.2593574523925781,
+        "actual" : 0.2914161682128906,
+        "absolute_error" : 0.0320587158203125,
+        "allowed_error" : 0.030778072357177732
+      }
+    }, {
+      "step" : 10,
+      "cache_tokens" : 522,
+      "greedy_id" : 10379,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014847755432128906,
+      "first_violation" : null
+    }, {
+      "step" : 11,
+      "cache_tokens" : 523,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.03138589859008789,
+      "first_violation" : null
+    }, {
+      "step" : 12,
+      "cache_tokens" : 524,
+      "greedy_id" : 198,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.011056184768676758,
+      "first_violation" : null
+    }, {
+      "step" : 13,
+      "cache_tokens" : 525,
+      "greedy_id" : 39570,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.01816082000732422,
+      "first_violation" : null
+    }, {
+      "step" : 14,
+      "cache_tokens" : 526,
+      "greedy_id" : 314,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020885467529296875,
+      "first_violation" : null
+    }, {
+      "step" : 15,
+      "cache_tokens" : 527,
+      "greedy_id" : 253,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018587112426757812,
+      "first_violation" : null
+    }, {
+      "step" : 16,
+      "cache_tokens" : 528,
+      "greedy_id" : 6256,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019700050354003906,
+      "first_violation" : null
+    }, {
+      "step" : 17,
+      "cache_tokens" : 529,
+      "greedy_id" : 1789,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.017777442932128906,
+      "first_violation" : null
+    }, {
+      "step" : 18,
+      "cache_tokens" : 530,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.029264450073242188,
+      "first_violation" : null
+    }, {
+      "step" : 19,
+      "cache_tokens" : 531,
+      "greedy_id" : 25934,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.016373634338378906,
+      "first_violation" : null
+    }, {
+      "step" : 20,
+      "cache_tokens" : 532,
+      "greedy_id" : 5115,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.025762557983398438,
+      "first_violation" : null
+    }, {
+      "step" : 21,
+      "cache_tokens" : 533,
+      "greedy_id" : 980,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019216060638427734,
+      "first_violation" : null
+    }, {
+      "step" : 22,
+      "cache_tokens" : 534,
+      "greedy_id" : 10009,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02991485595703125,
+      "first_violation" : null
+    }, {
+      "step" : 23,
+      "cache_tokens" : 535,
+      "greedy_id" : 282,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.015212059020996094,
+      "first_violation" : null
+    }, {
+      "step" : 24,
+      "cache_tokens" : 536,
+      "greedy_id" : 17837,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.014768600463867188,
+      "first_violation" : null
+    }, {
+      "step" : 25,
+      "cache_tokens" : 537,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.024730682373046875,
+      "first_violation" : null
+    }, {
+      "step" : 26,
+      "cache_tokens" : 538,
+      "greedy_id" : 330,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018518924713134766,
+      "first_violation" : null
+    }, {
+      "step" : 27,
+      "cache_tokens" : 539,
+      "greedy_id" : 26832,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.03375434875488281,
+      "first_violation" : null
+    }, {
+      "step" : 28,
+      "cache_tokens" : 540,
+      "greedy_id" : 2925,
+      "violations" : 3,
+      "maximum_absolute_error" : 0.035138607025146484,
+      "first_violation" : {
+        "logit" : 26711,
+        "expected" : -0.26225852966308594,
+        "actual" : -0.23044109344482422,
+        "absolute_error" : 0.03181743621826172,
+        "allowed_error" : 0.030786775588989256
+      }
+    }, {
+      "step" : 29,
+      "cache_tokens" : 541,
+      "greedy_id" : 2674,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.015680789947509766,
+      "first_violation" : null
+    }, {
+      "step" : 30,
+      "cache_tokens" : 542,
+      "greedy_id" : 288,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020940303802490234,
+      "first_violation" : null
+    }, {
+      "step" : 31,
+      "cache_tokens" : 543,
+      "greedy_id" : 1743,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.020086288452148438,
+      "first_violation" : null
+    }, {
+      "step" : 32,
+      "cache_tokens" : 544,
+      "greedy_id" : 3355,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019774913787841797,
+      "first_violation" : null
+    }, {
+      "step" : 33,
+      "cache_tokens" : 545,
+      "greedy_id" : 826,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.0248870849609375,
+      "first_violation" : null
+    }, {
+      "step" : 34,
+      "cache_tokens" : 546,
+      "greedy_id" : 17837,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019103050231933594,
+      "first_violation" : null
+    }, {
+      "step" : 35,
+      "cache_tokens" : 547,
+      "greedy_id" : 30,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.02417278289794922,
+      "first_violation" : null
+    }, {
+      "step" : 36,
+      "cache_tokens" : 548,
+      "greedy_id" : 669,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.018227100372314453,
+      "first_violation" : null
+    }, {
+      "step" : 37,
+      "cache_tokens" : 549,
+      "greedy_id" : 26211,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.0128173828125,
+      "first_violation" : null
+    }, {
+      "step" : 38,
+      "cache_tokens" : 550,
+      "greedy_id" : 21274,
+      "violations" : 0,
+      "maximum_absolute_error" : 0.019335269927978516,
+      "first_violation" : null
+    }, {
+      "step" : 39,
+      "cache_tokens" : 551,
+      "greedy_id" : 41088,
+      "violations" : 50,
+      "maximum_absolute_error" : 0.03976249694824219,
+      "first_violation" : {
+        "logit" : 1182,
+        "expected" : 0.42731618881225586,
+        "actual" : 0.4614996910095215,
+        "absolute_error" : 0.034183502197265625,
+        "allowed_error" : 0.03128194856643677
+      }
+    } ]
+  } ]
+}

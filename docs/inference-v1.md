@@ -11,7 +11,7 @@ training features retain their own roadmap milestones.
 | 1. Frozen quantized weights | Q4_0 GGUF loader, provider-owned matrices, tied readout, prefill/decode/generation, independent logits, lifecycle and packaged consumers | Implemented; see [quantized inference](quantized-inference.md) |
 | 2. Application workflow | Consistent public load/tokenize/generate/stream/stop/cancel workflow, explicit model/tokenizer compatibility, executable text example | Implemented in optional `nnjava-inference`; see [text workflow](text-inference.md) |
 | 3. Context and memory | Capacity preflight, clear allocation budgets, complete failure/ownership behavior and predictable request cleanup | Implemented scoped payload plans/limits, provider allocation guards and failure cleanup; see [memory contract](inference-memory.md) |
-| 4. Reference and performance | Pinned real models, reproducible correctness checks and benchmarks for the selected floating/quantized paths | Floating-point benchmark baseline implemented; extend controlled measurements to quantized inference |
+| 4. Reference and performance | Pinned real models, reproducible correctness checks and benchmarks for the selected floating/quantized paths | Controlled floating/Q4_0 matrices implemented; longer Q4_0 + FP16 numerical acceptance remains open; see [measurements](quantized-benchmark-results-2026-11-28.md) |
 | 5. Versioned release | Supported architecture/tokenizer/weight matrix, migration notes, clean Maven/JPMS consumers and coherent versioned artifacts | BOM/consumer infrastructure implemented; release acceptance and publication remain |
 
 ## Selected compatibility boundary

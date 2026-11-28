@@ -1,0 +1,3 @@
+dynamis-gpu-throughput/paged-fp16 length=512 sample=0 prefill=8040.84 tok/s decode=99.02 tok/s
+dynamis-gpu-throughput/paged-fp16 length=512 sample=1 prefill=8034.01 tok/s decode=97.79 tok/s
+dynamis-gpu-throughput/paged-fp16 length=512 sample=2 prefill=8026.61 tok/s decode=97.57 tok/s

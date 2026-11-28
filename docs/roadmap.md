@@ -47,8 +47,9 @@ for this implementation slice.
 The next bounded delivery target is [LLM inference v1](inference-v1.md). Its first batch adds
 [frozen Q4_0 GGUF inference](quantized-inference.md); the optional [text workflow](text-inference.md) now consolidates loading,
 compatibility, streaming and cancellation. The [memory contract](inference-memory.md) now defines and enforces scoped
-payload budgets. Next extend controlled benchmarks to quantized inference, then
-complete release acceptance.
+payload budgets. [Controlled Q4_0 comparisons](quantized-benchmark-results-2026-11-28.md)
+now complement the floating baseline. The longer Q4_0/FP16 logit gate remains
+open; resolve it before release acceptance and versioned packaging.
 
 ## Repository responsibilities
 
@@ -230,8 +231,10 @@ complete reference-checked FP32 inference in both modes, plus opt-in FP16 paged
 attention/recorded decoding in throughput mode. The controlled local inference
 baseline is implemented; see [measured results](inference-benchmark-results-2026-11-28.md).
 The first quantized placement path is implemented for standard Llama Q4_0 GGUF.
-Next complete the bounded [inference v1](inference-v1.md) workflow, memory and
-release gates. Shared-cache orchestration, additional formats/families,
+The text workflow, scoped memory contract and controlled floating/Q4_0 benchmarks
+are implemented. Next resolve the longer Q4_0/FP16 numerical rejection and finish
+bounded [inference v1](inference-v1.md) release acceptance and packaging.
+Shared-cache orchestration, additional formats/families,
 branched/residual builders and sequence-data packing/streaming follow independently. Preserve separate correctness and performance
 milestones for real-model inference and LM training. Keep nonlinear classifiers
 and caller-configured causal models as consumer API tests.
