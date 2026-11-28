@@ -93,16 +93,6 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>nnjava-integration-tests</artifactId>
-                <version>${nnjava.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.dynamisengine</groupId>
-                <artifactId>nnjava-benchmarks</artifactId>
-                <version>${nnjava.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.dynamisengine</groupId>
                 <artifactId>vectrix-core</artifactId>
                 <version>${vectrix.version}</version>
             </dependency>

@@ -14,6 +14,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
+NNJAVA_VERSION = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
 VARIANTS = {
     "cpu-scalar": ("vectrix", "fp32", False),
     "cpu-simd": ("vectrix", "fp32", True),
@@ -80,13 +81,13 @@ def summarize(reports, diagnostics):
 
 def classpath(repository, variant):
     provider, _, simd = VARIANTS[variant]
-    def artifact(name, version="0.1.0-SNAPSHOT", classifier=""):
+    def artifact(name, version=NNJAVA_VERSION, classifier=""):
         suffix = "-" + classifier if classifier else ""
         path = repository / "org/dynamisengine" / name / version / f"{name}-{version}{suffix}.jar"
         if not path.is_file():
             raise FileNotFoundError(path)
         return path
-    benchmark = ROOT / "nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar"
+    benchmark = ROOT / f"nnjava-benchmarks/target/nnjava-benchmarks-{NNJAVA_VERSION}.jar"
     if not benchmark.is_file():
         raise FileNotFoundError(f"Build -Pbenchmarks first: {benchmark}")
     paths = [benchmark, *[artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-formats", "nnjava-pretrained")]]

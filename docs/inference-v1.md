@@ -12,7 +12,7 @@ training features retain their own roadmap milestones.
 | 2. Application workflow | Consistent public load/tokenize/generate/stream/stop/cancel workflow, explicit model/tokenizer compatibility, executable text example | Implemented in optional `nnjava-inference`; see [text workflow](text-inference.md) |
 | 3. Context and memory | Capacity preflight, clear allocation budgets, complete failure/ownership behavior and predictable request cleanup | Implemented scoped payload plans/limits, provider allocation guards and failure cleanup; see [memory contract](inference-memory.md) |
 | 4. Reference and performance | Pinned real models, reproducible correctness checks and benchmarks for the selected floating/quantized paths | Controlled floating/Q4_0 matrices implemented; longer Q4_0 + FP16 numerical acceptance remains open; see [measurements](quantized-benchmark-results-2026-11-28.md) |
-| 5. Versioned release | Supported architecture/tokenizer/weight matrix, migration notes, clean Maven/JPMS consumers and coherent versioned artifacts | BOM/consumer infrastructure implemented; release acceptance and publication remain |
+| 5. Versioned release | Supported architecture/tokenizer/weight matrix, migration notes, clean Maven/JPMS consumers and coherent versioned artifacts | Local candidate tooling, compatibility manifest, source/Javadoc packaging and fresh-repository checks implemented; final numerical acceptance and publication remain; see [release guide](release-guide.md) |
 
 ## Selected compatibility boundary
 

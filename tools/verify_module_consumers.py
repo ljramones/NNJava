@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--gpu-metal", action="store_true")
+parser.add_argument("--nnjava-version", help="Defaults to the repository parent version")
 parser.add_argument("--repository", type=Path, default=Path.home() / ".m2/repository")
 parser.add_argument("--pretrained-dir", type=Path, help="Opt-in pinned SmolLM2 assets plus independently generated reference")
 parser.add_argument("--pretrained-report", type=Path)
@@ -33,6 +34,7 @@ if args.text_report and not (args.pretrained_dir or args.gguf_dir):
 root = Path(__file__).resolve().parents[1]
 if args.pretrained_inference != "fp32" and args.pretrained_provider != "dynamis-gpu-throughput":
     parser.error("Paged FP16 inference requires --pretrained-provider dynamis-gpu-throughput")
+nnjava_version = args.nnjava_version or ET.parse(root / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
 repository = args.repository / "org/dynamisengine"
 
 def artifact(name, version, classifier=""):
@@ -64,45 +66,45 @@ jackson_version = ET.parse(root / "nnjava-bom/pom.xml").getroot().findtext(
     "{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
 if not jackson_version:
     raise SystemExit("The BOM must define jackson.version")
-formats = [artifact("nnjava-formats", "0.1.0-SNAPSHOT"),
+formats = [artifact("nnjava-formats", nnjava_version),
            args.repository / f"com/fasterxml/jackson/core/jackson-core/{jackson_version}/jackson-core-{jackson_version}.jar"]
 run("example.nnjava.formats/example.FormatsConsumer",
     [root / "examples/formats-consumer/target/classes", *formats])
-training = [artifact(name, "0.1.0-SNAPSHOT") for name in
+training = [artifact(name, nnjava_version) for name in
             ("neuralnetworks", "nnjava", "nnjava-core", "nnjava-nn", "nnjava-transformer",
              "nnjava-data", "nnjava-io", "nnjava-training", "nnjava-generation", "nnjava-backend-vectrix")]
 run("example.nnjava.training/example.LibraryConsumer",
     [root / "examples/consumer/target/classes", *training, *formats, *numerics])
-inference = [artifact(name, "0.1.0-SNAPSHOT") for name in
+inference = [artifact(name, nnjava_version) for name in
              ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-backend-vectrix")]
 run("example.nnjava.inference/example.InferenceConsumer",
     [root / "examples/inference-consumer/target/classes", *inference, *formats, *numerics])
-generation = [artifact(name, "0.1.0-SNAPSHOT") for name in
+generation = [artifact(name, nnjava_version) for name in
               ("nnjava-generation", "nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-backend-vectrix")]
 run("example.nnjava.generation/example.GenerationConsumer",
     [root / "examples/generation-consumer/target/classes", *generation, *numerics])
 run("example.nnjava.tokenizers/example.TokenizerConsumer",
-    [root / "examples/tokenizer-consumer/target/classes", artifact("nnjava-tokenizers", "0.1.0-SNAPSHOT"), *formats])
-pretrained = [artifact(name, "0.1.0-SNAPSHOT") for name in ("nnjava-pretrained", "nnjava-tokenizers", "nnjava-io")]
+    [root / "examples/tokenizer-consumer/target/classes", artifact("nnjava-tokenizers", nnjava_version), *formats])
+pretrained = [artifact(name, nnjava_version) for name in ("nnjava-pretrained", "nnjava-tokenizers", "nnjava-io")]
 pretrained_arguments = ["--self-test"] if args.pretrained_dir is None else [str(args.pretrained_dir.resolve())]
 if args.pretrained_report:
     pretrained_arguments.append(str(args.pretrained_report.resolve()))
 if args.pretrained_provider == "vectrix":
     run("example.nnjava.pretrained/example.PretrainedConsumer",
         [root / "examples/pretrained-consumer/target/classes", *pretrained, *generation, *formats, *numerics], *pretrained_arguments)
-text_modules = [root / "examples/text-consumer/target/classes", artifact("nnjava-inference", "0.1.0-SNAPSHOT"), *pretrained, *generation, *formats, *numerics]
+text_modules = [root / "examples/text-consumer/target/classes", artifact("nnjava-inference", nnjava_version), *pretrained, *generation, *formats, *numerics]
 run("example.nnjava.text/example.TextWorkflowConsumer", list(dict.fromkeys(text_modules)), "--self-test")
 if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectrix":
     run("example.nnjava.text/example.TextWorkflowConsumer", list(dict.fromkeys(text_modules)),
         "safetensors", str(args.pretrained_dir), str(args.pretrained_dir / "tokenizer.json"), str(args.pretrained_dir / "reference.json"), str(args.text_report), "vectrix")
 if args.gpu_metal:
-    gpu = [artifact(name, "0.1.0-SNAPSHOT") for name in ("nnjava-core", "nnjava-backend-vectrix-gpu")]
+    gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-backend-vectrix-gpu")]
     gpu += [artifact("vectrix-gpu", "4.1.0"), *numerics]
     gpu += [artifact(name, "1.14.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)
-    model_modules = [path for path in generation if path.name != "nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar"]
+    model_modules = [path for path in generation if path.name != f"nnjava-backend-vectrix-{nnjava_version}.jar"]
     paths = list(dict.fromkeys([root / "examples/pretrained-consumer/target/classes", *pretrained, *model_modules, *formats, *gpu]))
     gguf_directory = args.gguf_dir or root / "nnjava-integration-tests/src/test/resources/pretrained/gguf/q4"
     gguf_arguments = [str(gguf_directory / "model.gguf"), str(gguf_directory / "reference.json")]
@@ -116,12 +118,12 @@ if args.gpu_metal:
         else:
             directory = args.pretrained_dir
             text_arguments = ["safetensors", str(directory), str(directory / "tokenizer.json"), str(directory / "reference.json"), str(args.text_report), args.pretrained_provider]
-        text_paths = [root / "examples/text-consumer/target/classes", artifact("nnjava-inference", "0.1.0-SNAPSHOT"), *paths[1:]]
+        text_paths = [root / "examples/text-consumer/target/classes", artifact("nnjava-inference", nnjava_version), *paths[1:]]
         run("example.nnjava.text/example.TextWorkflowConsumer", text_paths, *text_arguments, native=True)
     if args.pretrained_provider != "vectrix":
         report = args.pretrained_report or args.pretrained_dir / f"nnjava-{args.pretrained_provider}.json"
         # Deliberately omit the CPU provider; generation borrows the selected GPU model and device caches.
-        model_modules = [path for path in generation if path.name != "nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar"]
+        model_modules = [path for path in generation if path.name != f"nnjava-backend-vectrix-{nnjava_version}.jar"]
         paths = list(dict.fromkeys([root / "examples/pretrained-consumer/target/classes", *pretrained, *model_modules, *formats, *gpu]))
         run("example.nnjava.pretrained/example.PretrainedConsumer", paths,
             str(args.pretrained_dir.resolve()), str(report.resolve()), args.pretrained_provider, args.pretrained_inference, native=True)

@@ -1,0 +1,47 @@
+# NNJava 0.1.0 release notes — draft
+
+Status: unpublished candidate preparation. Final release acceptance remains open.
+
+## Included capabilities
+
+Java 25 modular NN/LLM construction, first-order autograd, fluent definitions,
+CPU supervised training/resume, CNN and RNN/LSTM/GRU examples, standard Llama
+loading, optional ByteLevel tokenization, token/text generation, scoped storage
+budgets, and optional Metal exact/throughput inference. Q4_0 weights remain packed
+and use the published FP16-input/FP32-output projection contract.
+
+Use `nnjava-bom` for capability modules, `nnjava` for the CPU convenience starter,
+or `neuralnetworks` for the compatibility starter. The optional `nnjava-inference`
+workflow does not pull concrete backends, training or data into applications.
+The examples artifact is included. Benchmark/integration-test artifacts are not
+part of the public distribution or BOM.
+
+## Migration and operational boundaries
+
+- Public packages are `org.dynamisengine.nn.*`; JPMS names are checked against the
+  [release manifest](../release/manifest.json). Follow [module migration](module-migration.md)
+  for split artifacts and the GPU runtime's qualified resource opens.
+- Add the desired numerical provider explicitly. CPU consumers need Vectrix;
+  GPU consumers add the optional backend and installed native runtime. Numerical
+  dependencies remain Vectrix 4.1.0 / DynamisGPU 1.14.1.
+- Select host or provider sampling explicitly. Exact GPU mode supports greedy
+  provider selection; stochastic device sampling uses throughput mode.
+- Memory policies cover declared payloads and individual tensor allocations;
+  they are not a total heap/VRAM cap. Models, sessions and contexts retain their
+  documented ownership and close order.
+- Safetensors floating inputs expand to FP32. Frozen Q4_0 models reject training
+  and complete state-dict capture; reload their original GGUF for inference.
+- Existing version-1 weight/checkpoint compatibility remains tested. Automatic
+  architecture-definition schema migration is not supplied.
+
+## Known release requirements
+
+The longer Q4_0/FP16 paging/recording FP32-reference gate is unresolved. Production
+selection and tolerance are unchanged; the portable candidate is not deployed.
+Longer Q4_0 with fixed FP32 KV passes. See the [precision investigation](quantized-precision-investigation-2026-11-28.md).
+
+SentencePiece, additional quantized formats/model families, corpus LM pretraining,
+SFT/LoRA/QLoRA, continuous batching/shared prefixes, general mixed-precision
+training, native Vulkan acceptance and distributed execution remain future work.
+See the [candidate guide](release-guide.md) for artifact verification and the
+[master roadmap](roadmap.md) for the full backlog.

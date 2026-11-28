@@ -19,6 +19,9 @@ through the existing decoder and generation APIs. The optional
 tokenizer checks, streaming, stops and cancellation.
 [Memory plans and limits](docs/inference-memory.md) add explicit weight/cache/logit
 budgets and per-tensor allocation guards.
+[Candidate packaging](docs/release-guide.md) adds coordinated Maven artifacts,
+sources/Javadocs, integrity checks and fresh-repository consumers. Final publication
+remains gated by the documented precision acceptance requirement.
 
 ## Build and run
 

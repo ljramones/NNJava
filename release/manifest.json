@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "group": "org.dynamisengine",
+  "development_version": "0.1.0-SNAPSHOT",
+  "candidate_version": "0.1.0-rc1",
+  "java_release": 25,
+  "dependencies": {
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1",
+    "jackson": "2.21.9",
+    "parent": "1.0.1"
+  },
+  "license": "Apache-2.0 (inherited from dynamis-parent)",
+  "artifacts": [
+    {
+      "artifact": "nnjava-parent",
+      "directory": ".",
+      "packaging": "pom",
+      "jpms": null
+    },
+    {
+      "artifact": "nnjava-core",
+      "directory": "nnjava-core",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.core"
+    },
+    {
+      "artifact": "nnjava-backend-vectrix",
+      "directory": "nnjava-backend-vectrix",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.backend.vectrix"
+    },
+    {
+      "artifact": "nnjava-nn",
+      "directory": "nnjava-nn",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.layers"
+    },
+    {
+      "artifact": "nnjava-transformer",
+      "directory": "nnjava-transformer",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.transformer"
+    },
+    {
+      "artifact": "nnjava-generation",
+      "directory": "nnjava-generation",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.generation"
+    },
+    {
+      "artifact": "nnjava-formats",
+      "directory": "nnjava-formats",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.formats"
+    },
+    {
+      "artifact": "nnjava-tokenizers",
+      "directory": "nnjava-tokenizers",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.tokenizers"
+    },
+    {
+      "artifact": "nnjava-data",
+      "directory": "nnjava-data",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.data"
+    },
+    {
+      "artifact": "nnjava-io",
+      "directory": "nnjava-io",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.io"
+    },
+    {
+      "artifact": "nnjava-pretrained",
+      "directory": "nnjava-pretrained",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.pretrained"
+    },
+    {
+      "artifact": "nnjava-inference",
+      "directory": "nnjava-inference",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.inference"
+    },
+    {
+      "artifact": "nnjava-training",
+      "directory": "nnjava-training",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.training"
+    },
+    {
+      "artifact": "nnjava",
+      "directory": "nnjava",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.starter"
+    },
+    {
+      "artifact": "neuralnetworks",
+      "directory": "neuralnetworks",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn"
+    },
+    {
+      "artifact": "nnjava-examples",
+      "directory": "nnjava-examples",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.examples"
+    },
+    {
+      "artifact": "nnjava-bom",
+      "directory": "nnjava-bom",
+      "packaging": "pom",
+      "jpms": null
+    },
+    {
+      "artifact": "nnjava-backend-vectrix-gpu",
+      "directory": "nnjava-backend-vectrix-gpu",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.backend.gpu"
+    }
+  ],
+  "excluded_development_artifacts": [
+    "nnjava-integration-tests",
+    "nnjava-benchmarks",
+    "nnjava-gguf-metal"
+  ],
+  "runtime_isolation": {
+    "nnjava-formats": [
+      "nnjava-core",
+      "nnjava-nn",
+      "nnjava-transformer",
+      "nnjava-training",
+      "nnjava-data",
+      "nnjava-backend-vectrix",
+      "nnjava-backend-vectrix-gpu"
+    ],
+    "nnjava-tokenizers": [
+      "nnjava-core",
+      "nnjava-nn",
+      "nnjava-transformer",
+      "nnjava-training",
+      "nnjava-data",
+      "nnjava-backend-vectrix",
+      "nnjava-backend-vectrix-gpu"
+    ],
+    "nnjava-inference": [
+      "nnjava-training",
+      "nnjava-data",
+      "nnjava-backend-vectrix",
+      "nnjava-backend-vectrix-gpu"
+    ]
+  },
+  "compatibility": [
+    {
+      "id": "cpu-fp32",
+      "provider": "vectrix plain/SIMD",
+      "weights": "standard Llama safetensors F32/F16/BF16 expanded to FP32",
+      "cache": "fixed FP32",
+      "status": "accepted for documented fixtures and pinned SmolLM2 workloads"
+    },
+    {
+      "id": "metal-exact-fp32",
+      "provider": "vectrix-gpu-exact / Metal",
+      "weights": "standard Llama safetensors expanded to FP32",
+      "cache": "fixed FP32",
+      "status": "accepted for documented fixtures and pinned SmolLM2 workloads"
+    },
+    {
+      "id": "metal-throughput-fp32",
+      "provider": "dynamis-gpu-throughput / Metal",
+      "weights": "standard Llama safetensors expanded to FP32",
+      "cache": "fixed FP32 or paged FP16, ordinary/recorded",
+      "status": "accepted for documented short and 40-token SmolLM2 workloads"
+    },
+    {
+      "id": "metal-q4-fixed",
+      "provider": "dynamis-gpu-throughput / Metal",
+      "weights": "standard Llama GGUF Q4_0, mixed F32/F16",
+      "cache": "fixed FP32",
+      "status": "accepted for documented fixtures and 40-token SmolLM2 workload"
+    },
+    {
+      "id": "metal-q4-paged",
+      "provider": "dynamis-gpu-throughput / Metal",
+      "weights": "standard Llama GGUF Q4_0",
+      "cache": "paged FP16, ordinary/recorded",
+      "status": "short workload accepted; longer workload fails the mandatory FP32-reference gate",
+      "open_gate": "Q4-FP16-LONG"
+    },
+    {
+      "id": "vulkan",
+      "provider": "Vulkan",
+      "status": "portable compilation/contracts only; native model acceptance not established"
+    }
+  ],
+  "tokenizer_scope": "Explicit matching tokenizer; checked ByteLevel BPE JSON/GPT-2 files. No general SentencePiece or embedded GGUF tokenizer claim.",
+  "open_gates": [
+    {
+      "id": "Q4-FP16-LONG",
+      "required_for_final": true,
+      "status": "open",
+      "detail": "Longer Q4_0/FP16 reference acceptance and precision-policy decision remain unresolved; production behavior and tolerance unchanged.",
+      "evidence": "docs/quantized-precision-investigation-2026-11-28.md"
+    }
+  ]
+}

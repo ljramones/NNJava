@@ -9,6 +9,10 @@ The [migration guide](module-migration.md) records JPMS names and current GPU li
 ## Maven modules and planned extensions
 
 Implemented artifacts use `org.dynamisengine` and one coordinated NNJava version.
+The [release inventory](../release/manifest.json) lists distributed artifacts and
+JPMS names. Examples are included; benchmark and integration-test artifacts remain
+development modules and are omitted from the public BOM/distribution. The
+[candidate guide](release-guide.md) covers isolated version staging and verification.
 The root is the `nnjava-parent` Maven aggregator. Generation and tokenizer modules
 now have initial implementations; see the [generation guide](generation-guide.md).
 The optional GPU adapter implements the subset in the migration guide.
