@@ -21,7 +21,23 @@ VARIANTS = {
     "metal-throughput": ("dynamis-gpu-throughput", "fp32", False),
     "metal-paged": ("dynamis-gpu-throughput", "paged-fp16", False),
     "metal-replay": ("dynamis-gpu-throughput", "paged-fp16-replay", False),
+    "metal-q4": ("dynamis-gpu-throughput", "fp32", False),
+    "metal-q4-paged": ("dynamis-gpu-throughput", "paged-fp16", False),
+    "metal-q4-replay": ("dynamis-gpu-throughput", "paged-fp16-replay", False),
 }
+QUANTIZED_VARIANTS = {"metal-q4", "metal-q4-paged", "metal-q4-replay"}
+DEFAULT_VARIANTS = [v for v in VARIANTS if v not in QUANTIZED_VARIANTS]
+
+
+def validate_reference_cohort(floating, quantized):
+    """Weights/greedy trajectories may differ; tokenized prompts and budgets must match."""
+    if any(floating[key] != quantized[key] for key in ("model", "revision", "files", "new_tokens")):
+        raise ValueError("Floating and quantized references use different sources or generation budgets")
+    prompts = lambda ref: [(case["prompt_tokens"], case["ids"]) for case in ref["cases"]]
+    if prompts(floating) != prompts(quantized):
+        raise ValueError("Floating and quantized references must use identical ordered prompts")
+    if quantized.get("weights", {}).get("format") != "gguf-q4_0":
+        raise ValueError("Expected an independent quantized reference")
 
 
 def distribution(values):
@@ -42,6 +58,9 @@ def summarize(reports, diagnostics):
             cases = [next(c for c in worker["cases"] if c["prompt_tokens"] == length) for worker in workers]
             samples = [sample for case in cases for sample in case["samples"]]
             item = {"variant": variant, "provider": workers[0]["provider"], "policy": workers[0]["policy"], "prompt_tokens": length,
+                    "weight_format": workers[0].get("weight_format", "safetensors-fp32"),
+                    "weight_sha256": workers[0].get("weight_sha256"), "weight_storage_bytes": workers[0].get("weight_storage_bytes"),
+                    "reference_sha256": workers[0].get("reference_metadata_sha256"),
                     "forks": len(workers), "samples": len(samples),
                     "maximum_absolute_reference_error": max(c["correctness"]["maximum_absolute_error"] for c in cases),
                     "prefill_tokens_per_second": distribution([s["prefill_tokens_per_second"] for s in samples]),
@@ -91,7 +110,9 @@ def main():
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--reference", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--variants", default=",".join(VARIANTS))
+    parser.add_argument("--variants", default=",".join(DEFAULT_VARIANTS))
+    parser.add_argument("--gguf", type=Path, help="Exported Q4_0 model.gguf for explicitly selected metal-q4 variants")
+    parser.add_argument("--quantized-reference", type=Path, help="Independent reference for those exact GGUF bytes")
     parser.add_argument("--forks", type=int, default=2)
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--iterations", type=int, default=3)
@@ -102,6 +123,22 @@ def main():
     variants = args.variants.split(",")
     if any(v not in VARIANTS for v in variants) or len(set(variants)) != len(variants) or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.worker_timeout_seconds < 1:
         parser.error("Choose unique known variants, positive forks/warm-ups and at least three iterations")
+    has_quantized = any(v in QUANTIZED_VARIANTS for v in variants)
+    if has_quantized and (args.gguf is None or args.quantized_reference is None):
+        parser.error("metal-q4 variants require --gguf and --quantized-reference")
+    if not has_quantized and (args.gguf is not None or args.quantized_reference is not None):
+        parser.error("Select a metal-q4 variant when supplying quantized assets")
+    floating = json.loads(args.reference.read_text())
+    if "weights" in floating:
+        parser.error("--reference must describe the floating source; use --quantized-reference for Q4_0")
+    if has_quantized:
+        quantized = json.loads(args.quantized_reference.read_text())
+        validate_reference_cohort(floating, quantized)
+        if hashlib.sha256(args.gguf.read_bytes()).hexdigest() != quantized["weights"]["sha256"]:
+            parser.error("GGUF bytes differ from the quantized reference")
+    references = {v: args.quantized_reference if v in QUANTIZED_VARIANTS else args.reference for v in variants}
+    reference_hashes = {v: hashlib.sha256(p.read_bytes()).hexdigest() for v, p in references.items()}
+    weight_hashes = {v: quantized["weights"]["sha256"] if v in QUANTIZED_VARIANTS else floating["files"]["model.safetensors"] for v in variants}
     paths = {v: classpath(args.repository, v) for v in variants}
     args.output.mkdir(parents=True, exist_ok=True)
     if any(args.output.iterdir()):
@@ -121,8 +158,10 @@ def main():
         if provider != "vectrix":
             command += ["--enable-native-access=ALL-UNNAMED"]
         command += ["-cp", os.pathsep.join(map(str, paths[variant])), "org.dynamisengine.nn.bench.InferenceBenchmark",
-                    "--model-dir", str(args.model_dir.resolve()), "--reference", str(args.reference.resolve()), "--output", str(output.resolve()),
+                    "--model-dir", str(args.model_dir.resolve()), "--reference", str(references[variant].resolve()), "--output", str(output.resolve()),
                     "--provider", provider, "--policy", policy, "--phase", phase, "--warmups", str(args.warmups), "--iterations", str(args.iterations)]
+        if variant in QUANTIZED_VARIANTS:
+            command += ["--gguf", str(args.gguf.resolve())]
         entry = {"variant": variant, "phase": phase, "fork": fork, "command": command,
                  "host_load_before": os.getloadavg() if hasattr(os, "getloadavg") else None}
         order.append(entry)
@@ -133,7 +172,10 @@ def main():
         data = json.loads(output.read_text())
         expected = (provider, policy, simd, phase, args.warmups, args.iterations)
         actual = tuple(data[k] for k in ("provider", "policy", "simd", "phase", "warmups", "iterations"))
-        if actual != expected or data["reference_metadata_sha256"] != reference_digest or any(not c["correctness"]["passed"] for c in data["cases"]):
+        weight_format = "gguf-q4_0" if variant in QUANTIZED_VARIANTS else "safetensors-fp32"
+        if (actual != expected or data["reference_metadata_sha256"] != reference_hashes[variant]
+                or data["weight_format"] != weight_format or data["weight_sha256"] != weight_hashes[variant]
+                or any(not c["correctness"]["passed"] for c in data["cases"])):
             raise ValueError(f"Worker identity or validation mismatch: {variant}")
         return data
 
@@ -148,19 +190,25 @@ def main():
         raise ValueError("A benchmark/dependency artifact changed during measurement")
     if hashlib.sha256(args.reference.read_bytes()).hexdigest() != reference_digest:
         raise ValueError("Reference metadata changed during measurement")
+    if any(hashlib.sha256(p.read_bytes()).hexdigest() != reference_hashes[v] for v, p in references.items()):
+        raise ValueError("A variant reference changed during measurement")
+    if has_quantized and hashlib.sha256(args.gguf.read_bytes()).hexdigest() != quantized["weights"]["sha256"]:
+        raise ValueError("GGUF changed during measurement")
     summary = {"schema": 1, "source_commit": source_commit, "working_tree_dirty": dirty, "worker_timeout_seconds": args.worker_timeout_seconds,
                "benchmark_jar_sha256": artifact_hashes[str(paths[variants[0]][0])], "classpath_sha256": artifact_hashes,
                "host": platform.platform(), "reference_sha256": reference_digest,
-               "sampling": "Greedy; identical prompt/token budget and pinned weights for every variant",
+               "variant_reference_sha256": reference_hashes, "variant_weight_sha256": weight_hashes,
+               "sampling": "Greedy; identical prompts and token budgets. Floating and Q4_0 use separate pinned weights and independent expected trajectories; token IDs may differ across weight formats.",
                "statistics_policy": "Raw repeated samples retained; ordinary median, nearest-rank p95, sample standard deviation; no confidence interval or cross-machine claim",
                "diagnostics_policy": "Separate fresh-JVM diagnostic workers; owner-thread observed memory high-water marks, not driver-wide peak guarantees; transfers exclude mapped metadata writes and implicit staging/parameter traffic",
                "execution_order": order, "cases": summarize(reports, diagnostics)}
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-    columns = ["variant", "prompt_tokens", "forks", "samples", "prefill_tokens_per_second", "decode_tokens_per_second", "first_token_ms", "request_ms", "inter_token_p95_ms", "observed_gpu_pool_used_high_water_bytes"]
+    columns = ["variant", "prompt_tokens", "forks", "samples", "prefill_tokens_per_second", "decode_tokens_per_second", "first_token_ms", "request_ms", "inter_token_p95_ms", "observed_gpu_pool_used_high_water_bytes", "weight_format", "weight_storage_bytes"]
     with (args.output / "summary.csv").open("w", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n"); writer.writeheader()
         for item in summary["cases"]:
             row = {k: item[k] for k in columns[:4]}
+            row.update({"weight_format": item["weight_format"], "weight_storage_bytes": item["weight_storage_bytes"]})
             row.update({k: item[k]["median"] for k in columns[4:8]})
             row["inter_token_p95_ms"] = item["inter_token_ms"]["p95"]
             native = item["diagnostics"]["native"]

@@ -38,12 +38,16 @@ def main():
                                             dtype=torch.float32, attn_implementation="eager").cpu().eval()
     if max(lengths) + args.new_tokens - 1 > model.config.max_position_embeddings:
         parser.error("Prompt and decode exceed checkpoint context capacity")
-    args.output.mkdir(parents=True, exist_ok=True)
-    metadata_path = args.output / "benchmark-reference.json"
-    logits_path = args.output / "benchmark-logits.f32"
-    if metadata_path.exists() or logits_path.exists():
-        parser.error("Output already exists; choose a fresh reference directory")
     tokenizer = Tokenizer.from_file(str(args.directory / "tokenizer.json"))
+    write_reference(model, tokenizer, manifest, versions, args.output, lengths, args.new_tokens, torch)
+
+def write_reference(model, tokenizer, manifest, versions, output_directory, lengths, new_tokens, torch, weights=None):
+    """Write trajectories for the supplied independent model, including an explicitly quantized model."""
+    output_directory.mkdir(parents=True, exist_ok=True)
+    metadata_path = output_directory / "benchmark-reference.json"
+    logits_path = output_directory / "benchmark-logits.f32"
+    if metadata_path.exists() or logits_path.exists():
+        raise ValueError("Output already exists; choose a fresh reference directory")
     unit = tokenizer.encode(TEXT, add_special_tokens=False).ids
     cases, row_number = [], 0
     with torch.inference_mode(), logits_path.open("xb") as output:
@@ -51,7 +55,7 @@ def main():
             ids = (unit * ((length + len(unit) - 1) // len(unit)))[:length]
             result = model(torch.tensor([ids], dtype=torch.long), use_cache=True)
             generated, rows, margins = [], [], []
-            for step in range(args.new_tokens):
+            for step in range(new_tokens):
                 logits = result.logits[0, -1].float()
                 if not torch.isfinite(logits).all():
                     raise ValueError("Nonfinite reference logits")
@@ -62,7 +66,7 @@ def main():
                 generated.append(selected)
                 rows.append(row_number)
                 row_number += 1
-                if step + 1 < args.new_tokens:
+                if step + 1 < new_tokens:
                     result = model(torch.tensor([[selected]]), past_key_values=result.past_key_values, use_cache=True)
             cases.append({"prompt_tokens": length, "ids": ids, "generated_ids": generated,
                           "generated_text": tokenizer.decode(generated, skip_special_tokens=True),
@@ -75,7 +79,10 @@ def main():
                 "precision_gates": {"fp32": {"absolute": .003, "relative": .0003},
                                     "paged-fp16": {"absolute": .03, "relative": .003}},
                 "prompt_policy": {"text": TEXT, "construction": "Repeat tokenized text and truncate to each exact token length"},
-                "new_tokens": args.new_tokens, "cases": cases}
+                "new_tokens": new_tokens, "cases": cases}
+    if weights is not None:
+        document["weights"] = weights
+    document["generator_sha256"] = sha256(Path(__file__))
     metadata_path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
     print(f"Wrote {row_number} all-vocabulary rows: {metadata_path}", flush=True)
 

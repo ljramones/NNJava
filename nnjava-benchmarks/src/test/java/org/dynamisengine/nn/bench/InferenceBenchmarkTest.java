@@ -1,10 +1,15 @@
 package org.dynamisengine.nn.bench;
 
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.io.IOException;
+import java.util.List;
+import java.util.Arrays;
 import java.util.Map;
 import org.dynamisengine.nn.formats.JsonDocuments;
 import org.dynamisengine.nn.generation.GenerationSession;
 import org.dynamisengine.nn.pretrained.LlamaCheckpoint;
+import org.dynamisengine.nn.pretrained.GgufLlamaCheckpoint;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.transformer.InferenceOptions;
 import org.junit.jupiter.api.Test;
@@ -77,5 +82,47 @@ class InferenceBenchmarkTest {
         var parsed = JsonDocuments.read(path); assertEquals(123456789012L, parsed.get("ns"));
         assertArrayEquals(new int[]{3, 2}, BenchmarkReference.ints(parsed.get("ids")));
         assertTrue((Boolean) parsed.get("passed")); assertNull(BenchmarkReference.object(parsed, "metrics").get("unavailable"));
+    }
+
+    @Test void quantizedReferencePinsActualBytesAndRejectsAConfusedWeightContract(@TempDir Path directory) throws Exception {
+        Path weights = directory.resolve("model.gguf"); Files.write(weights, new byte[]{1, 2, 3});
+        String digest = BenchmarkReference.hash(weights);
+        var reference = BenchmarkReports.map("weights", BenchmarkReports.map("format", "gguf-q4_0", "sha256", digest,
+                "contract", "q4_0-fp16-input-fixed-block-sums-v1"));
+        assertEquals(digest, BenchmarkReference.verifyWeights(reference, weights));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(reference, null));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(Map.of("files", Map.of()), weights));
+        var wrong = BenchmarkReports.map("weights", BenchmarkReports.map("format", "gguf-q4_0", "sha256", digest, "contract", "ordinary-fp32-gemm"));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(wrong, weights));
+        Files.write(weights, new byte[]{1, 2, 4});
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(reference, weights));
+    }
+
+    @Test @EnabledIfSystemProperty(named = "nn.benchmark.metal", matches = "true")
+    void quantizedTimingAndDiagnosticsPreserveTokenFeedbackAndPackedWeightOwnership() throws Exception {
+        Path directory = Path.of(InferenceBenchmarkTest.class.getResource("/pretrained/gguf/q4").toURI());
+        var reference = JsonDocuments.read(directory.resolve("reference.json"));
+        int[] prompt = BenchmarkReference.ints(reference.get("prompt"));
+        int[] expected = Arrays.copyOf(BenchmarkReference.ints(reference.get("generated_ids")), 4);
+        for (String policy : List.of("fp32", "paged-fp16", "paged-fp16-replay")) {
+            var diagnostics = new BenchmarkDiagnostics();
+            try (var context = ExecutionContext.create(diagnostics.open("dynamis-gpu-throughput", ""))) {
+                try (var model = GgufLlamaCheckpoint.open(directory.resolve("model.gguf")).load(context, 16)) {
+                    assertEquals(11872, model.weightStorageBytes());
+                    for (int i = 0; i < 2; i++) {
+                        diagnostics.start();
+                        var sample = InferenceBenchmark.request(model, context, prompt, 4, InferenceBenchmark.options(policy), true);
+                        var report = diagnostics.stop();
+                        assertArrayEquals(expected, sample.ids());
+                        @SuppressWarnings("unchecked") var logical = (Map<String, Long>) report.get("logical");
+                        assertEquals(16, logical.get("logical_download_bytes_INT32"));
+                        assertFalse(logical.containsKey("logical_download_bytes_FP32"));
+                        assertFalse(logical.containsKey("logical_scalar_upload_bytes_INT32"));
+                        assertEquals(policy.equals("paged-fp16-replay") ? 3 : 0, sample.replayRuns());
+                    }
+                }
+                context.synchronize(); assertEquals(0, context.liveAllocations());
+            }
+        }
     }
 }

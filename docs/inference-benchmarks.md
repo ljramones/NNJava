@@ -115,8 +115,50 @@ and dependency versions. Every classpath artifact is hashed and must stay unchan
 during the run. Host load averages are captured around each worker. These are local measurements for the selected checkpoint,
 short decode budget and machine; p95 is descriptive, not a confidence interval.
 
-Shared pools, batching, quantized weights, maximum-context acceptance, Vulkan and
+Shared pools, batching, maximum-context acceptance, Vulkan and
 GPU training remain separate work.
+
+## Compare Q4_0 with floating weights
+
+Export a fresh verification GGUF and independent quantized trajectories using the
+pinned reference environment. The exporter installs the decoded embeddings and
+fixed-block Q4_0 projections in the reference model before generating logits;
+it does not compare quantized execution against the original floating weights.
+Its scratch buffers are bounded by output-column chunks with identical reduction
+order. This Python path prepares evidence only.
+
+```sh
+/tmp/nnjava-reference/bin/python tools/pretrained/generate_gguf_fixture.py \
+  --model /tmp/nnjava-smollm2-validation --output /tmp/nnjava-q4-reference \
+  --benchmark-reference
+python3 tools/benchmark_inference.py \
+  --model-dir /tmp/nnjava-smollm2-validation \
+  --reference /tmp/nnjava-benchmark-reference/benchmark-reference.json \
+  --gguf /tmp/nnjava-q4-reference/model.gguf \
+  --quantized-reference /tmp/nnjava-q4-reference/benchmark-reference.json \
+  --variants metal-throughput,metal-paged,metal-replay,metal-q4,metal-q4-paged,metal-q4-replay \
+  --output /tmp/nnjava-q4-comparison
+```
+
+Q4_0 variants are opt-in; the default floating matrix is unchanged. The launcher
+requires identical pinned source identity, ordered prompt IDs and generation
+budgets across references. GGUF bytes are hashed before/after the run and checked
+by every worker. Quantized and floating continuations may differ; every sample
+must match its own independent expected IDs. Such differences are not a runtime
+error or a model-quality assessment.
+
+All Q4_0 policies use the existing `0.03 + 0.003 * abs(reference)` runtime gate,
+including fixed FP32 KV, because quantized projections round activations to FP16.
+The worker also counts stricter FP32-gate violations. Floating gates stay unchanged;
+input metadata cannot widen them. Reports and CSV summaries identify the weight
+format, weight hash, reference hash and actual unique resident weight payload.
+Native pool observations include packed weights; logical tensor counts exclude
+provider-owned quantized storage. Neither is a total VRAM guarantee.
+
+The same two-fork rotation, separate diagnostic JVMs, timing definitions and
+minimum sample counts apply to both formats. Use `--prompt-lengths 512
+--new-tokens 40` in **both** reference generators to reproduce a separate longer
+decode cohort. Do not combine different cohorts into one distribution.
 
 ## Reproduce the longer decode case
 

@@ -9,6 +9,7 @@ import org.dynamisengine.nn.backend.*;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.ops.SamplingOptions;
 import org.dynamisengine.nn.pretrained.LlamaCheckpoint;
+import org.dynamisengine.nn.pretrained.GgufLlamaCheckpoint;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.*;
 import org.dynamisengine.nn.transformer.CausalLanguageModel;
@@ -34,6 +35,10 @@ public final class InferenceBenchmark {
             throw new IllegalArgumentException("Unknown phase");
         }
         InferenceOptions options = options(policy);
+        Path gguf = args.containsKey("gguf") ? Path.of(args.get("gguf")) : null;
+        if (gguf != null && !provider.equals("dynamis-gpu-throughput")) {
+            throw new IllegalArgumentException("Q4_0 requires the throughput GPU provider");
+        }
         if (!policy.equals("fp32") && !provider.equals("dynamis-gpu-throughput")) {
             throw new IllegalArgumentException("Paged policy requires throughput mode");
         }
@@ -42,7 +47,7 @@ public final class InferenceBenchmark {
             throw new IllegalArgumentException("At least one warm-up and three measured iterations required");
         }
         long verificationStarted = System.nanoTime();
-        var reference = new BenchmarkReference(directory, referencePath);
+        var reference = new BenchmarkReference(directory, referencePath, gguf);
         long verificationNanos = System.nanoTime() - verificationStarted;
         boolean gpu = !provider.equals("vectrix");
         String deviceId = provider.equals("vectrix") ? "cpu" : ServiceLoader.load(BackendProvider.class).stream().map(ServiceLoader.Provider::get).filter(p -> p.id().equals(provider))
@@ -54,7 +59,8 @@ public final class InferenceBenchmark {
         Map<String, Object> report;
         try (var context = ExecutionContext.create(backend)) {
             long openNanos = System.nanoTime() - opened, loadStart = System.nanoTime();
-            try (var model = LlamaCheckpoint.open(directory).load(context, reference.capacity)) {
+            try (var model = gguf == null ? LlamaCheckpoint.open(directory).load(context, reference.capacity)
+                    : GgufLlamaCheckpoint.open(gguf).load(context, reference.capacity)) {
                 context.synchronize();
                 long loadNanos = System.nanoTime() - loadStart;
                 model.training(false);
@@ -101,6 +107,8 @@ public final class InferenceBenchmark {
                         "provider", provider, "policy", policy, "device", context.device().toString(), "simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(),
                         "model", reference.document.get("model"), "model_revision", reference.document.get("revision"), "asset_hashes", reference.document.get("files"),
                         "reference_metadata_sha256", BenchmarkReference.hash(referencePath), "reference_logits_sha256", reference.digest,
+                        "weight_format", reference.quantized ? "gguf-q4_0" : "safetensors-fp32", "weight_sha256", reference.weightDigest,
+                        "weight_storage_bytes", model.weightStorageBytes(), "reference_weight_contract", reference.document.get("weights"),
                         "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.14.1" : null, "java", System.getProperty("java.runtime.version"),
                         "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(), "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"),
                         "available_processors", Runtime.getRuntime().availableProcessors(), "max_heap_bytes", Runtime.getRuntime().maxMemory(),
@@ -187,9 +195,10 @@ public final class InferenceBenchmark {
 
     private static Map<String, Object> validate(CausalLanguageModel model, ExecutionContext context, BenchmarkReference.Case test,
                                                 BenchmarkReference reference, InferenceOptions options) {
-        double absolute = options.cachePrecision() == InferenceOptions.CachePrecision.FP32_FIXED ? .003 : .03;
-        double relative = options.cachePrecision() == InferenceOptions.CachePrecision.FP32_FIXED ? .0003 : .003;
+        boolean half = reference.quantized || options.cachePrecision() != InferenceOptions.CachePrecision.FP32_FIXED;
+        double absolute = half ? .03 : .003, relative = half ? .003 : .0003;
         long compared = 0;
+        long fp32Violations = 0;
         double maximum = 0, squared = 0;
         int baseline = context.liveAllocations();
         try (var session = model.newSession(1, options); var prompt = context.tensor(test.prompt(), Shape.of(1, test.prompt().length))) {
@@ -211,6 +220,7 @@ public final class InferenceBenchmark {
                             throw new IllegalStateException("Reference mismatch: prompt=" + test.prompt().length + " step=" + step + " logit=" + i + " error=" + error);
                         }
                         maximum = Math.max(maximum, error);
+                        if (error > .003 + .0003 * Math.abs(expected[i])) { fp32Violations++; }
                         squared += error * error;
                         compared++;
                     }
@@ -240,7 +250,8 @@ public final class InferenceBenchmark {
             throw new IllegalStateException("Validation leaked allocations");
         }
         return BenchmarkReports.map("passed", true, "compared_logits", compared, "maximum_absolute_error", maximum,
-                "rms_error", Math.sqrt(squared / compared), "absolute_gate", absolute, "relative_gate", relative, "reset_verified", true);
+                "rms_error", Math.sqrt(squared / compared), "absolute_gate", absolute, "relative_gate", relative,
+                "fp32_gate_violations", fp32Violations, "reset_verified", true);
     }
 
     private static Tensor last(Tensor logits) {
@@ -262,7 +273,7 @@ public final class InferenceBenchmark {
                 throw new IllegalArgumentException("Expected unique --name value arguments");
             }
         }
-        if (!Set.of("model-dir", "reference", "output", "provider", "policy", "phase", "warmups", "iterations").containsAll(values.keySet())) {
+        if (!Set.of("model-dir", "reference", "output", "provider", "policy", "phase", "warmups", "iterations", "gguf").containsAll(values.keySet())) {
             throw new IllegalArgumentException("Unknown argument");
         }
         return values;

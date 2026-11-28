@@ -28,7 +28,7 @@ def q4_0(values, np):
     return packed.tobytes(), decoded, codes.astype(np.float32) - 8, scale.astype(np.float32)
 
 
-def project_q4(input, codes, scales, torch):
+def project_q4(input, codes, scales, torch, max_terms=4_194_304):
     """Independent Torch implementation of the published QuantizedGemm fixed 32-code accumulation.
 
     Half activations times four-bit integer codes are exact FP32 products. Preserve
@@ -38,6 +38,12 @@ def project_q4(input, codes, scales, torch):
     dimensions = input.shape
     a = input.half().float().reshape(-1, codes.shape[1], 32)
     m, n, blocks = len(a), codes.shape[0], codes.shape[1]
+    # Bound reference scratch for the large vocabulary projection. Each output
+    # column retains exactly the same product/reduction order as the unchunked form.
+    columns = max(1, max_terms // (m * blocks))
+    if n > columns:
+        return torch.cat([project_q4(input, codes[start:start + columns], scales[start:start + columns], torch, max_terms)
+                          for start in range(0, n, columns)], dim=-1)
     sums = torch.zeros((m, n, blocks), dtype=torch.float32)
     for column in range(32):
         sums += a[:, None, :, column] * codes[None, :, :, column]
@@ -87,7 +93,7 @@ def gguf(path, metadata, tensors):
             output.write(bytes((-len(payload)) % 32))
 
 
-def export(model, directory, profile, versions, np, torch, tokenizer=None, source_manifest=None):
+def export(model, directory, profile, versions, np, torch, tokenizer=None, source_manifest=None, benchmark_lengths=None, new_tokens=8):
     directory.mkdir(parents=True, exist_ok=True)
     cfg = model.config
     metadata = {'general.architecture': 'llama', 'general.name': 'NNJava verification fixture',
@@ -161,6 +167,12 @@ def export(model, directory, profile, versions, np, torch, tokenizer=None, sourc
             generated.append(token)
             if step < 4:
                 result = model(torch.tensor([[token]]), past_key_values=result.past_key_values, use_cache=True)
+    if benchmark_lengths is not None:
+        from generate_benchmark_reference import write_reference
+        write_reference(model, tokenizer, source_manifest, versions, directory, benchmark_lengths, new_tokens, torch,
+                        weights={'format': 'gguf-q4_0', 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                                 'exporter_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                                 'contract': 'q4_0-fp16-input-fixed-block-sums-v1'})
     for module, forward in originals:
         module.forward = forward
     reference = {'schema': 1, 'versions': versions, 'profile': profile, 'tied': cfg.tie_word_embeddings,
@@ -177,7 +189,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--model', type=Path, help='Pinned, already downloaded SmolLM2-135M directory; offline only')
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--benchmark-reference', action='store_true', help='Also write independent quantized benchmark trajectories; requires --model and fresh --output')
+    parser.add_argument('--prompt-lengths', default='32,128,512')
+    parser.add_argument('--new-tokens', type=int, default=8)
     args = parser.parse_args()
+    lengths = [int(value) for value in args.prompt_lengths.split(',')]
+    if args.benchmark_reference:
+        if not args.model or not args.output or not lengths or len(set(lengths)) != len(lengths) or min(lengths) < 1 or args.new_tokens < 2:
+            parser.error('Benchmark export needs --model, --output, unique positive prompt lengths and at least two new tokens')
+        if args.output.exists() and any(args.output.iterdir()):
+            parser.error('Choose an empty output directory; existing assets are never overwritten')
     versions = validate_versions()
     os.environ.setdefault('HF_HOME', str(Path(tempfile.gettempdir()) / 'nnjava-reference-cache'))
     os.environ['HF_HUB_OFFLINE'] = '1'
@@ -194,7 +215,10 @@ def main():
         from tokenizers import Tokenizer
         model = LlamaForCausalLM.from_pretrained(str(args.model), local_files_only=True, dtype=torch.float32,
                                                attn_implementation='eager').cpu().eval()
-        export(model, args.output, 'q4', versions, np, torch, Tokenizer.from_file(str(args.model / 'tokenizer.json')), source)
+        if args.benchmark_reference and max(lengths) + args.new_tokens - 1 > model.config.max_position_embeddings:
+            parser.error('Benchmark trajectory exceeds model context capacity')
+        export(model, args.output, 'q4', versions, np, torch, Tokenizer.from_file(str(args.model / 'tokenizer.json')), source,
+               lengths if args.benchmark_reference else None, args.new_tokens)
     else:
         root = args.output or Path(__file__).resolve().parents[2] / 'nnjava-integration-tests/src/test/resources/pretrained/gguf'
         for profile, tied in [('q4', True), ('mixed', False), ('float', False)]:

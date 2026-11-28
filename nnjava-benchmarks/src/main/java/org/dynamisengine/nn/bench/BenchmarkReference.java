@@ -18,8 +18,13 @@ final class BenchmarkReference {
     final List<Case> cases;
     final int vocabulary, capacity;
     final String digest;
+    final boolean quantized;
+    final String weightDigest;
     private final ByteBuffer logits;
     BenchmarkReference(Path model, Path reference) throws Exception {
+        this(model, reference, null);
+    }
+    BenchmarkReference(Path model, Path reference, Path gguf) throws Exception {
         document = JsonDocuments.read(reference);
         Map<String, Object> manifest;
         try (var input = BenchmarkReference.class.getResourceAsStream("/smollm2-135m.json")) {
@@ -35,6 +40,8 @@ final class BenchmarkReference {
         for (var entry : object(manifest, "files").entrySet()) {
             checkHash(model.resolve(entry.getKey()), (String) entry.getValue());
         }
+        weightDigest = verifyWeights(document, gguf);
+        quantized = gguf != null;
         var provenance = object(document, "reference");
         if (!"cpu".equals(provenance.get("device")) || !"float32".equals(provenance.get("dtype")) || !"eager".equals(provenance.get("attention"))) {
             throw new IOException("Expected independent FP32 eager CPU reference");
@@ -94,6 +101,21 @@ final class BenchmarkReference {
                 throw new IOException("Reference precision gate differs from benchmark policy");
             }
         }
+    }
+
+    static String verifyWeights(Map<String, Object> document, Path gguf) throws Exception {
+        if (gguf == null) {
+            if (document.containsKey("weights")) { throw new IOException("Quantized reference requires --gguf"); }
+            return (String) object(document, "files").get("model.safetensors");
+        }
+        var weights = object(document, "weights");
+        if (!"gguf-q4_0".equals(weights.get("format"))
+                || !"q4_0-fp16-input-fixed-block-sums-v1".equals(weights.get("contract"))) {
+            throw new IOException("Expected the independent Q4_0 activation/accumulation contract");
+        }
+        String digest = (String) weights.get("sha256");
+        checkHash(gguf, digest);
+        return digest;
     }
 
     static int number(Map<String, Object> map, String name) {
