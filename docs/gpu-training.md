@@ -102,4 +102,10 @@ measurements do not establish real-model training throughput or driver-wide peak
 memory. Vulkan, convolution/pooling, GPU random initialization, mixed precision,
 activation recomputation, SFT and LoRA remain separate qualification work.
 
+The [recorded validation and scaling baseline](gpu-training-validation-2026-11-28.md)
+includes two fixture sizes, both GPU modes, scalar/SIMD CPU controls, raw reports
+and separate memory/transfer diagnostics. The larger fixture reaches about
+7,685/6,858 valid tokens/s on exact/throughput Metal; the smaller remains faster
+on CPU. These results do not predict real-model training performance.
+
 The existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged.

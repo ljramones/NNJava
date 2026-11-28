@@ -40,7 +40,8 @@ Two rules hold in every tier:
 
 A GPU execution context therefore chooses its mode:
 
-- **Exact:** CPU-identical results, FP32 only. It is slower and is the debugging and reproducibility mode.
+- **Exact:** CPU-identical results, FP32 only. It prioritizes debugging/reproducibility;
+  speed relative to throughput mode depends on workload and dispatch costs.
 - **Throughput:** the fast kernels, with each bound stated by the kernel.
 
 Throughput kernels compute in a fixed order unless their contract says `DEVICE`. The choice can be made per

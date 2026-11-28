@@ -58,6 +58,12 @@ bundles and checks fresh consumers while preserving that final-release gate.
 The local [0.1.0-rc1 candidate](release-candidate-validation-2026-11-28.md) now
 passes artifact, fresh-repository and pinned real-model qualification.
 
+CPU corpus pretraining and FP32 Metal Transformer Trainer updates are now
+implemented. The [training baseline](gpu-training-validation-2026-11-28.md) checks
+loss/gradients/weights/moments and measures two fixture sizes against scalar/SIMD
+CPU, with independent diagnostic passes. Larger-model training, precision and
+fine-tuning retain separate milestones.
+
 ## Repository responsibilities
 
 | Component               | Owns                                                                                                                                                                                                         |
@@ -91,9 +97,10 @@ New numerical requirements become upstream kernel requests (IDs G-E* and G-T* in
 R4 and R5 can progress independently once their
 prerequisites are met. EXEC-01 comes before GPU dependencies because Vectrix 3.x
 and 4.x cannot share a build. The 4.1.0 migration and R1 provider SPI are now
-implemented; GPU operation coverage is the next integration gate. The first LLM GPU
-milestone is a real loaded model with distinct weights, an output head, sampling,
-and a growing cache. Training has its own correctness/performance milestone.
+implemented. The first real-model GPU inference milestone is verified on Metal,
+including distinct weights, an output head, sampling and growing caches. FP32
+packed-transformer training now has its own checked/measured baseline; broader
+workloads and precision modes retain separate acceptance.
 Neither LLM workstream waits for every classical architecture example. No delivery
 dates are assigned until scope and dependencies are confirmed.
 
@@ -187,7 +194,7 @@ its planned builder or orchestration API already exists.
 | LM-10                         | Causal-LM pretraining: shifted labels, token masks, packed document boundaries, token-normalized loss | CPU corpus pretraining and FP32 Metal packed-transformer Trainer steps implemented; broader GPU workload/precision qualification remains                                                            | P0 R5 L3              |
 | LM-11                         | Supervised fine-tuning with token loss masks and selected trainable parameters                        | Planned; recipes/data remain caller-defined                                                                       | P1 R5 L4              |
 | LM-12                         | QLoRA with frozen quantized base and trainable adapters                                               | Planned; quantized backward and precision prerequisites                                                           | P2 R5 L5              |
-| LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; CPU token-weighted perplexity implemented; measured real-model/GPU training benchmarks remain | P0 R5 L1/L3 |
+| LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; CPU token-weighted perplexity and controlled CPU/Metal training fixtures measured; real-model/corpus training benchmarks remain | P0 R5 L1/L3 |
 | LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Token-correct accumulation and optimizer-window resume implemented on CPU and FP32 Metal; recomputation/advanced memory policies remain                                                          | P1 R5 L3/L5           |
 | LM-15                         | MoE routing/expert blocks and auxiliary losses                                                        | Planned later expansion; distributed experts require DIST-01                                                      | P2 R5 L6              |
 | LM-16                         | Beam search, constrained-decoding hooks, speculative decoding                                         | Planned later expansion; strategy-specific validation required                                                    | P2 R5 L6              |
@@ -209,7 +216,7 @@ its planned builder or orchestration API already exists.
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
-| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model benchmarks and bounded exact GPU layout packing implemented; CPU GQA allocation, direct broadcasts, last-token readout and replay profiling remain | P2 R7 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model inference and small CPU/Metal training baselines implemented; CPU GQA allocation, broadcasts, readout/replay and training submission/scratch/finite-check batching remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 | REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
@@ -250,6 +257,6 @@ and caller-configured causal models as consumer API tests.
 
 The first CPU [LM pretraining workflow](lm-training.md) is implemented alongside
 the open inference precision gate. [FP32 GPU training](gpu-training.md) now has
-checked complete Metal steps and a correctness-gated benchmark runner. Measurement
-evidence, larger training workloads, activation recomputation and SFT/LoRA retain
-separate acceptance tasks.
+checked complete Metal steps and [measured scaling evidence](gpu-training-validation-2026-11-28.md).
+Larger training workloads, activation recomputation and SFT/LoRA retain separate
+acceptance tasks.

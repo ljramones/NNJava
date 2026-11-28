@@ -39,6 +39,6 @@ batching, more quantized formats, additional model families/tokenizers, advanced
 decoding and broader GPU platforms follow independently. The first CPU
 [LM training workflow](lm-training.md) now covers token data/packing, normalized
 loss/accumulation and evaluation/resume. [FP32 GPU training](gpu-training.md) now
-checks complete Metal updates in both modes and supplies a benchmark runner.
+checks complete Metal updates in both modes and has a recorded scaling baseline.
 Larger training workloads, then SFT and LoRA, follow independently. This inference release does not
 require completing that backlog.

@@ -168,8 +168,10 @@ general gather/scatter, concat/slice gradients, max/argmax and RoPE now support
 embedding and masked grouped-query attention compositions with gradients.
 Explicit zero-initialized construction supports supplied-weight dense networks and
 causal decoders. Full SmolLM2 FP32 inference and device-cache generation pass in both
-Metal modes. Trainer workflows need further kernel coverage. Vulkan execution is not yet verified
-here. See the [implemented capability limits](docs/module-migration.md#initial-gpu-capabilities).
+Metal modes. [FP32 packed-transformer Trainer steps](docs/gpu-training.md) now
+include cross-entropy, stateful optimizers, accumulation, clipping and exact resume.
+[Measured training baselines](docs/gpu-training-validation-2026-11-28.md) cover two
+fixture sizes; larger model/corpus training and Vulkan remain unverified here. See the [implemented capability limits](docs/module-migration.md#initial-gpu-capabilities).
 The [GPU neural-operation guide](docs/gpu-neural-operations.md) covers exact/throughput
 selection, layout handling, gradient checks and remaining model-execution gates.
 The [GPU tensor-operation guide](docs/gpu-tensor-operations.md) documents indexing,

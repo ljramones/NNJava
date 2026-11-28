@@ -141,7 +141,7 @@ module now supplies a standard Llama adapter and [SmolLM2 CPU acceptance](pretra
 
 CPU L3 workflow acceptance is implemented with the `lm-pretraining` example.
 [FP32 GPU training](gpu-training.md) now verifies complete Metal Trainer steps in
-both numerical modes and supplies an isolated benchmark runner. Larger-workload
+both numerical modes and has a [two-size scaling baseline](gpu-training-validation-2026-11-28.md). Larger-workload
 training and precision qualification remain open. Training remains an independent
 correctness and performance milestone. GPU inference throughput does not predict
 training-step throughput or memory use.

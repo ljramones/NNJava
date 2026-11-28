@@ -1,0 +1,301 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "source_commit": "e0d32d74db0cae0aeab81e158294825a71e4baa2",
+  "java": "25.0.4",
+  "vectrix": "4.1.0",
+  "dynamisgpu": "1.14.1",
+  "hardware": "Apple M4 Max / native Metal",
+  "scope": "FP32 packed causal-transformer training; finite deterministic fixtures, not pretrained-model training acceptance",
+  "checks": [
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal install",
+      "passed": true,
+      "results": {
+        "tests": 399,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal -pl nnjava-backend-vectrix-gpu,nnjava-benchmarks -am -Dtest=GpuTrainingHardwareTest,TrainingBenchmarkTest -Dsurefire.failIfNoSpecifiedTests=false install",
+      "passed": true,
+      "tests": 12
+    },
+    {
+      "command": "mvn -B -q -o -Psimd,gpu,benchmarks,metal test",
+      "passed": true,
+      "results": {
+        "tests": 399,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "passed": true,
+      "tests": 19
+    },
+    {
+      "command": "mvn -B -q -o -f examples/pom.xml -Pgpu verify",
+      "passed": true
+    },
+    {
+      "command": "python3 tools/verify_module_consumers.py --gpu-metal",
+      "passed": true,
+      "gpu_training": {
+        "modes": [
+          "vectrix-gpu-exact",
+          "dynamis-gpu-throughput"
+        ],
+        "cpu_backend_present": false,
+        "optimizer_steps": 16,
+        "perplexity_before": 11.58,
+        "perplexity_after": 4.909,
+        "byte_identical_resume": true
+      }
+    }
+  ],
+  "acceptance": [
+    "cross entropy NONE/SUM/MEAN forward and arbitrary upstream backward, strided views and ignored nonfinite seeds",
+    "device-side arbitrary ignore mapping/counts and invalid-target completion errors",
+    "empty/all-ignored losses and unsupported-width rejection",
+    "offset/strided AdamW and momentum/Nesterov SGD updates, independently checked upstream references",
+    "nonfinite-gradient rejection before parameter/state mutation",
+    "recording-scratch failures injected at three allocation boundaries in each mode; no buffer-handle leaks",
+    "complete packed two-block transformer steps: loss, all gradients/weights, scheduled/clipped accumulated updates",
+    "byte-identical model/optimizer/loader/dropout/metrics resume",
+    "fresh-JVM benchmark CPU reference gates before and after measurement; per-step losses; unchanged artifacts; separate memory/transfer passes"
+  ],
+  "benchmarks": {
+    "small": {
+      "configuration": {
+        "width": 32,
+        "vocabulary": 64,
+        "sequence": 16,
+        "batch": 2,
+        "accumulation": 2,
+        "blocks": 2
+      },
+      "results": [
+        {
+          "variant": "cpu-scalar",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 6.144958,
+            "median": 7.373187,
+            "mean": 7.2726416,
+            "p95": 8.24325,
+            "maximum": 8.24325,
+            "sample_stddev": 0.6189745534091401
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 7642.616686379765,
+            "median": 8544.487621155367,
+            "mean": 8721.531367280262,
+            "p95": 10252.307664267193,
+            "maximum": 10252.307664267193,
+            "sample_stddev": 772.6548580859923
+          },
+          "maximum_reference_error": 0.0
+        },
+        {
+          "variant": "cpu-simd",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 6.165834,
+            "median": 6.624833000000001,
+            "mean": 6.6166917000000005,
+            "p95": 6.971,
+            "maximum": 6.971,
+            "sample_stddev": 0.20413412860505328
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 9037.440826280304,
+            "median": 9509.673813726555,
+            "mean": 9529.704137432691,
+            "p95": 10217.59586780961,
+            "maximum": 10217.59586780961,
+            "sample_stddev": 300.3436228252075
+          },
+          "maximum_reference_error": 0.0
+        },
+        {
+          "variant": "metal-exact",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 25.490042,
+            "median": 28.1799995,
+            "mean": 28.8435709,
+            "p95": 34.13425,
+            "maximum": 34.13425,
+            "sample_stddev": 2.4662368108067203
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 1845.65355910852,
+            "median": 2235.686186115708,
+            "mean": 2197.7149043138684,
+            "p95": 2471.553401128174,
+            "maximum": 2471.553401128174,
+            "sample_stddev": 176.46449587384063
+          },
+          "maximum_reference_error": 0.0
+        },
+        {
+          "variant": "metal-throughput",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 29.117083,
+            "median": 30.617667,
+            "mean": 33.4070334,
+            "p95": 43.246542,
+            "maximum": 43.246542,
+            "sample_stddev": 5.213656424467107
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 1456.7638725889344,
+            "median": 2058.2760900453045,
+            "mean": 1923.0116750392403,
+            "p95": 2163.678277800012,
+            "maximum": 2163.678277800012,
+            "sample_stddev": 265.42093107060936
+          },
+          "maximum_reference_error": 4.76837158203125e-07
+        }
+      ],
+      "corpus_identity": "sha256:880d5befde698753e03eba6cd26699c45fabc5133e52c5bd5d9e272260eea685",
+      "initial_parameters_sha256": "f90180b74a891ffe2ed33dd721543fc0518ad1574c3c2ab639676b03e7df613c"
+    },
+    "wide": {
+      "configuration": {
+        "width": 128,
+        "vocabulary": 512,
+        "sequence": 64,
+        "batch": 2,
+        "accumulation": 2,
+        "blocks": 2
+      },
+      "results": [
+        {
+          "variant": "cpu-scalar",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 136.058334,
+            "median": 139.503896,
+            "mean": 139.393446,
+            "p95": 142.333167,
+            "maximum": 142.333167,
+            "sample_stddev": 2.8485738255259543
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 1791.5711803138618,
+            "median": 1828.2592832262485,
+            "mean": 1830.0427778749067,
+            "p95": 1874.1961076783434,
+            "maximum": 1874.1961076783434,
+            "sample_stddev": 37.4343771017773
+          },
+          "maximum_reference_error": 0.0
+        },
+        {
+          "variant": "cpu-simd",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 69.631875,
+            "median": 71.05668750000001,
+            "mean": 70.8157542,
+            "p95": 71.703791,
+            "maximum": 71.703791,
+            "sample_stddev": 0.7547165077774146
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 3556.2973232475256,
+            "median": 3588.6990948824523,
+            "mean": 3601.2633244233984,
+            "p95": 3662.1159490535047,
+            "maximum": 3662.1159490535047,
+            "sample_stddev": 38.54132658443978
+          },
+          "maximum_reference_error": 0.0
+        },
+        {
+          "variant": "metal-exact",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 30.215417,
+            "median": 33.1823755,
+            "mean": 33.2005293,
+            "p95": 35.508,
+            "maximum": 35.508,
+            "sample_stddev": 1.6712678373753704
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 7181.480229807367,
+            "median": 7684.8037854422455,
+            "mean": 7698.423706807932,
+            "p95": 8439.400323351487,
+            "maximum": 8439.400323351487,
+            "sample_stddev": 393.89953344596
+          },
+          "maximum_reference_error": 0.0
+        },
+        {
+          "variant": "metal-throughput",
+          "forks": 2,
+          "samples": 10,
+          "step_ms": {
+            "n": 10,
+            "minimum": 36.278,
+            "median": 37.1857085,
+            "mean": 37.5686126,
+            "p95": 40.992917,
+            "maximum": 40.992917,
+            "sample_stddev": 1.4262335589407196
+          },
+          "valid_tokens_per_second": {
+            "n": 10,
+            "minimum": 6220.58683942887,
+            "median": 6857.760267319208,
+            "mean": 6795.953091434125,
+            "p95": 7029.053420805998,
+            "maximum": 7029.053420805998,
+            "sample_stddev": 245.2003365663706
+          },
+          "maximum_reference_error": 9.5367431640625e-07
+        }
+      ],
+      "corpus_identity": "sha256:aa20ff816bb09be8283db9fa2217f30c34650fdd20dac16528cf0cd9fab32b6f",
+      "initial_parameters_sha256": "709803166dfb5ec483a0fa3faa9938817cddfa681934fb33bfc441361e4d73ac"
+    }
+  },
+  "limits": [
+    "FP32 training only; GPU default normal initialization unsupported; supply weights/checkpoint explicitly",
+    "host-orchestrated data/position validation, denominators, metrics, clipping scalars and finite checks",
+    "no complete real-model/large-corpus training benchmark; no Vulkan hardware training qualification",
+    "GPU convolution/pooling, mixed precision, activation recomputation and SFT/LoRA remain",
+    "longer Q4_0/FP16 inference gate remains open with unchanged production selection and tolerances"
+  ]
+}
