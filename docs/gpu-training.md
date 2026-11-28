@@ -108,6 +108,9 @@ memory. Vulkan, convolution/pooling, GPU random initialization, mixed precision,
 and offloading remain separate qualification work.
 [FP32 activation checkpointing](activation-checkpointing.md) now recomputes decoder
 segments with dropout/LoRA and exact resume in both Metal modes.
+The [matched eight-block comparison](activation-checkpointing-validation-2026-11-28.md)
+records 31–32% lower observed peak live tensor payload and the associated runtime
+cost; reserved native pool memory stays unchanged.
 [FP32 SFT and LoRA](fine-tuning.md) now have separate CPU/Metal gradient, frozen-base,
 adapter persistence and exact-resume checks, including a GPU-only JPMS consumer.
 They do not add a GPU random initializer or qualify QLoRA.

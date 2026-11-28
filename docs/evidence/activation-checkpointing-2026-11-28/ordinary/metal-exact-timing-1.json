@@ -1,0 +1,79 @@
+{
+  "schema" : 1,
+  "created_utc" : "2026-11-28T23:44:31.509928Z",
+  "provider" : "vectrix-gpu-exact",
+  "phase" : "timing",
+  "device" : "Device[backend=vectrix-gpu-exact, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "configuration" : {
+    "width" : 32,
+    "vocabulary" : 64,
+    "sequence" : 32,
+    "batch" : 1,
+    "accumulation" : 2,
+    "blocks" : 8
+  },
+  "corpus_identity" : "sha256:53e3a1c312f6e9328297f447a85a02c202077d2ff78c70682f0b27f0d7ec57df",
+  "initial_parameters_sha256" : "67fe85aa4125bc49c41b8fbdb8a8ad9c0cbadb4c2b09dca285e3212b2a28d283",
+  "unique_parameters" : 76320,
+  "optimizer_state_bytes" : 610560,
+  "optimizer" : "AdamW lr=.001, beta=.9/.999, eps=1e-4, decay=.01; warmup/cosine(2,100,.1); clip=1",
+  "precision" : "FP32 forward/backward/parameters/optimizer state; no quantization, FP16/BF16 training or inference caches",
+  "reference_steps" : 3,
+  "reference_execution" : "ordinary CPU without activation checkpointing",
+  "warmups" : 3,
+  "iterations" : 5,
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 610571,
+    "max_absolute_error" : 0.0,
+    "gate" : "CPU FP32 bits"
+  },
+  "samples" : [ {
+    "iteration" : 0,
+    "step_ns" : 80565084,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 781.9764701045927,
+    "loss" : 3.9981034256163097,
+    "optimizer_step" : 7
+  }, {
+    "iteration" : 1,
+    "step_ns" : 80205625,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 785.481068191913,
+    "loss" : 3.9710629402645052,
+    "optimizer_step" : 8
+  }, {
+    "iteration" : 2,
+    "step_ns" : 82572708,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 762.9639565654065,
+    "loss" : 3.991253425204565,
+    "optimizer_step" : 9
+  }, {
+    "iteration" : 3,
+    "step_ns" : 79989459,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 787.6037766426199,
+    "loss" : 3.924505180782742,
+    "optimizer_step" : 10
+  }, {
+    "iteration" : 4,
+    "step_ns" : 76901292,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 819.2320097820983,
+    "loss" : 3.9119902678898404,
+    "optimizer_step" : 11
+  } ],
+  "diagnostics" : null,
+  "context_open_ns" : 12956000,
+  "first_step_ns" : 247283125,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx2g", "--enable-native-access=ALL-UNNAMED" ],
+  "os" : "Mac OS X",
+  "arch" : "aarch64",
+  "processors" : 16,
+  "scope" : "Small deterministic library workload, not real-model pretraining throughput. One measured step includes host batch/mask creation, uploads, forward/backward, accumulation, clipping, metrics/readbacks, AdamW and synchronization. CPU reference, initial weight loading, snapshots/checkpoint IO and diagnostics are outside timing. Kernels may already be cached."
+}

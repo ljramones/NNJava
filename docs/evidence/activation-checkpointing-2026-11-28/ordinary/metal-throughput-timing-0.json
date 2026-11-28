@@ -1,0 +1,79 @@
+{
+  "schema" : 1,
+  "created_utc" : "2026-11-28T23:44:28.513330Z",
+  "provider" : "dynamis-gpu-throughput",
+  "phase" : "timing",
+  "device" : "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "configuration" : {
+    "width" : 32,
+    "vocabulary" : 64,
+    "sequence" : 32,
+    "batch" : 1,
+    "accumulation" : 2,
+    "blocks" : 8
+  },
+  "corpus_identity" : "sha256:53e3a1c312f6e9328297f447a85a02c202077d2ff78c70682f0b27f0d7ec57df",
+  "initial_parameters_sha256" : "67fe85aa4125bc49c41b8fbdb8a8ad9c0cbadb4c2b09dca285e3212b2a28d283",
+  "unique_parameters" : 76320,
+  "optimizer_state_bytes" : 610560,
+  "optimizer" : "AdamW lr=.001, beta=.9/.999, eps=1e-4, decay=.01; warmup/cosine(2,100,.1); clip=1",
+  "precision" : "FP32 forward/backward/parameters/optimizer state; no quantization, FP16/BF16 training or inference caches",
+  "reference_steps" : 3,
+  "reference_execution" : "ordinary CPU without activation checkpointing",
+  "warmups" : 3,
+  "iterations" : 5,
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 610571,
+    "max_absolute_error" : 1.0710209608078003E-6,
+    "gate" : "CPU FP32: abs error <= 3e-4 * max(1, abs(reference)); fixed before measurement"
+  },
+  "samples" : [ {
+    "iteration" : 0,
+    "step_ns" : 89100500,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 707.0667392438875,
+    "loss" : 3.9981034256163097,
+    "optimizer_step" : 7
+  }, {
+    "iteration" : 1,
+    "step_ns" : 85202583,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 739.4142029708183,
+    "loss" : 3.9710622287931896,
+    "optimizer_step" : 8
+  }, {
+    "iteration" : 2,
+    "step_ns" : 88537750,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 711.5608878698634,
+    "loss" : 3.991253065684485,
+    "optimizer_step" : 9
+  }, {
+    "iteration" : 3,
+    "step_ns" : 81886083,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 769.361504323024,
+    "loss" : 3.924504348209926,
+    "optimizer_step" : 10
+  }, {
+    "iteration" : 4,
+    "step_ns" : 81764500,
+    "valid_tokens" : 63,
+    "valid_tokens_per_second" : 770.5055372441585,
+    "loss" : 3.911990037040105,
+    "optimizer_step" : 11
+  } ],
+  "diagnostics" : null,
+  "context_open_ns" : 12794125,
+  "first_step_ns" : 235483042,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx2g", "--enable-native-access=ALL-UNNAMED" ],
+  "os" : "Mac OS X",
+  "arch" : "aarch64",
+  "processors" : 16,
+  "scope" : "Small deterministic library workload, not real-model pretraining throughput. One measured step includes host batch/mask creation, uploads, forward/backward, accumulation, clipping, metrics/readbacks, AdamW and synchronization. CPU reference, initial weight loading, snapshots/checkpoint IO and diagnostics are outside timing. Kernels may already be cached."
+}

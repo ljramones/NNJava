@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "source_commit": "c2b45dab66cb12433edb4815aed36c23c4aa89d8",
+  "source_dirty": false,
+  "scope": "FP32 activation recomputation for causal decoder segments and declared module regions; full/LoRA correctness and a controlled eight-block training memory/time comparison",
+  "java": "25.0.4",
+  "hardware": "Apple M4 Max",
+  "vectrix": "4.1.0",
+  "dynamisgpu": "1.14.1",
+  "verification": [
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal install",
+      "status": "passed",
+      "results": {
+        "tests": 441,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -Psimd,gpu,benchmarks,metal test",
+      "status": "passed",
+      "results": {
+        "tests": 441,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "status": "passed",
+      "tests": 20
+    },
+    {
+      "command": "mvn -B -q -o -f examples/pom.xml -Pgpu verify",
+      "status": "passed"
+    },
+    {
+      "command": "python3 tools/verify_module_consumers.py --gpu-metal",
+      "status": "passed",
+      "checks": [
+        "checkpointed SFT and LoRA on both Metal modes",
+        "CPU numerical backend absent from GPU runtime graph",
+        "unchanged frozen base and byte-identical resume",
+        "adapter-only reload and merge/unmerge parity",
+        "existing tokenizer/format/model/generation isolation and small independent Q4_0 checks"
+      ]
+    },
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal -DskipTests install",
+      "status": "passed",
+      "purpose": "Install exact committed source before measurements"
+    }
+  ],
+  "new_java_tests": {
+    "ActivationCheckpointingTest": 15,
+    "GpuActivationCheckpointingHardwareTest": 4,
+    "TrainingBenchmarkTest_memory_reduction": 1,
+    "example_smoke": 1
+  },
+  "acceptance": [
+    "independent VJP algebra with repeated boundary and parameter aliases",
+    "strided boundary views, boolean inputs and frozen dependencies",
+    "identity/constant regions and nested recomputation",
+    "forward exceptions preserve outer recording and restore module RNG state",
+    "recomputation errors do not commit inner partial gradients",
+    "deferred failure drains all context buffers",
+    "reused dropout module advances state once per original forward",
+    "segment sizes 1/2/beyond block count preserve decoder logits and gradients",
+    "LoRA trains when a frozen embedding boundary has no gradient",
+    "CPU/Metal full and LoRA training, accumulation, clipping and dropout parity",
+    "byte-identical optimizer/dropout/loader resume under the same policy",
+    "execution policy mismatches rejected before mutation",
+    "v1/v2/v3 legacy Trainer compatibility and default-execution restriction",
+    "model-only weights and architecture definitions remain policy-independent"
+  ],
+  "trainer_metadata": {
+    "version": 4,
+    "legacy": "v1/v2 require all parameters trainable; v1/v2/v3 migrate only to default execution configuration",
+    "model_only_weights_set_execution_policy": false
+  },
+  "numerical_gates": {
+    "exact": "FP32 bits against ordinary CPU execution; zero maximum error in measured scalar/SIMD/Metal exact reports",
+    "throughput": "abs(actual-reference) <= 3e-4 * max(1,abs(reference)); unchanged gate",
+    "throughput_max_observed_error": 1.0710209608078003e-06
+  },
+  "measurement": {
+    "configuration_ordinary": {
+      "width": 32,
+      "vocabulary": 64,
+      "sequence": 32,
+      "batch": 1,
+      "accumulation": 2,
+      "blocks": 8
+    },
+    "configuration_recomputed": {
+      "width": 32,
+      "vocabulary": 64,
+      "sequence": 32,
+      "batch": 1,
+      "accumulation": 2,
+      "blocks": 8,
+      "checkpoint_blocks": 2
+    },
+    "corpus_identity": "sha256:53e3a1c312f6e9328297f447a85a02c202077d2ff78c70682f0b27f0d7ec57df",
+    "initial_parameters_sha256": "67fe85aa4125bc49c41b8fbdb8a8ad9c0cbadb4c2b09dca285e3212b2a28d283",
+    "forks": 2,
+    "warmups_per_fork": 3,
+    "timed_steps_per_fork": 5,
+    "diagnostic_passes_per_variant_and_policy": 1,
+    "separate_diagnostic_jvms": true,
+    "clean_source_and_identical_artifacts": true,
+    "results": [
+      {
+        "variant": "cpu-scalar",
+        "ordinary_peak_logical_bytes": 2834604,
+        "recomputed_peak_logical_bytes": 1927124,
+        "peak_logical_reduction_percent": 32.01434838869909,
+        "ordinary_median_step_ms": 25.1902295,
+        "recomputed_median_step_ms": 33.9328335,
+        "median_step_cost_percent": 34.70632929326825,
+        "max_recomputed_reference_error": 0.0
+      },
+      {
+        "variant": "cpu-simd",
+        "ordinary_peak_logical_bytes": 2834604,
+        "recomputed_peak_logical_bytes": 1927124,
+        "peak_logical_reduction_percent": 32.01434838869909,
+        "ordinary_median_step_ms": 20.107458,
+        "recomputed_median_step_ms": 26.425458,
+        "median_step_cost_percent": 31.42117715725179,
+        "max_recomputed_reference_error": 0.0
+      },
+      {
+        "variant": "metal-exact",
+        "ordinary_peak_logical_bytes": 2850988,
+        "recomputed_peak_logical_bytes": 1959892,
+        "peak_logical_reduction_percent": 31.255691009572818,
+        "ordinary_median_step_ms": 79.4274585,
+        "recomputed_median_step_ms": 90.221417,
+        "median_step_cost_percent": 13.589706511885936,
+        "max_recomputed_reference_error": 0.0
+      },
+      {
+        "variant": "metal-throughput",
+        "ordinary_peak_logical_bytes": 2850988,
+        "recomputed_peak_logical_bytes": 1943508,
+        "peak_logical_reduction_percent": 31.83036898085857,
+        "ordinary_median_step_ms": 85.1894165,
+        "recomputed_median_step_ms": 96.6045205,
+        "median_step_cost_percent": 13.399673890242013,
+        "max_recomputed_reference_error": 1.0710209608078003e-06
+      }
+    ]
+  },
+  "preserved_rc1": {
+    "sha256": "b6ff7f92a29cc9b95d1ead9b0e3e91011dd1142588cf539655cc7b2aac8e3df5",
+    "regenerated_or_published": false
+  },
+  "limitations": [
+    "FP32 only; no QLoRA, mixed-precision backward, offloading, selective operator checkpointing or distributed execution",
+    "callbacks must declare dependencies, consume supplied handles and have no external side effects; random/mutable module state must be checkpointable",
+    "recomputation changes floating-point grouping for some shared parameters; exact continuation keeps the execution policy fixed",
+    "logical peak is observed tensor payload, excluding Java objects/provider padding/backend scratch",
+    "native high-water marks are owner-thread observations, not guaranteed driver-wide peaks; reserved Metal pool memory did not shrink",
+    "small eight-block fixture, not real-model training memory, quality or throughput qualification",
+    "each local backward currently synchronizes before returning contributions; command/finite-check batching remains optimization work",
+    "existing longer Q4_0/FP16 inference gate unchanged and open"
+  ]
+}

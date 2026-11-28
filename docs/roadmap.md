@@ -65,8 +65,9 @@ CPU, with independent diagnostic passes. [FP32 SFT and LoRA](fine-tuning.md) now
 response loss masks, alias-aware freezing, adapter persistence/merge and exact
 resume, verified on CPU and both native Metal modes. Larger-model training, QLoRA
 and mixed precision retain separate milestones. [Activation checkpointing](activation-checkpointing.md)
-now recomputes FP32 decoder segments/module regions with state-safe backward on
-CPU and Metal; larger-workload qualification remains independent.
+now recomputes FP32 decoder segments/module regions with module-state replay on
+CPU and Metal; the [eight-block measurements](activation-checkpointing-validation-2026-11-28.md)
+record the memory/time tradeoff. Larger-workload qualification remains independent.
 
 ## Repository responsibilities
 

@@ -147,3 +147,9 @@ tensor payload, excluding backend scratch, provider padding and Java object
 overhead. Native observations include the backend's visible workspace but are
 owner-thread samples, not a guaranteed driver-wide peak. Small fixtures do not
 establish large-model training memory or throughput.
+
+The [2026-11-28 validation and measurements](activation-checkpointing-validation-2026-11-28.md)
+record 441 passing Java tests per scalar/Metal and SIMD/Metal suite and matched
+eight-block measurements. Two-block segments reduce observed peak live tensor
+payload by 31–32%, with 13–14% more Metal step time on that fixture. Reserved native
+pool memory stays unchanged. Raw reports and limitations accompany the results.
