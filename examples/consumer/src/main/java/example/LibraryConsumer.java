@@ -1,10 +1,13 @@
 package example;
 
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Map;
 
 import org.dynamisengine.nn.data.DataLoader;
 import org.dynamisengine.nn.data.TensorDataset;
+import org.dynamisengine.nn.data.TokenCorpus;
+import org.dynamisengine.nn.data.PackedTokenDataset;
 import org.dynamisengine.nn.nn.*;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
@@ -41,6 +44,32 @@ public final class LibraryConsumer {
             }
         }
         verifyTrainer();
+        verifyPackedLanguageModel();
+    }
+
+    private static void verifyPackedLanguageModel() throws Exception {
+        var definition = CausalLanguageModel.builder().vocabularySize(5).modelWidth(8).blockCount(1).contextLength(4)
+                .attention(a -> a.queryHeads(2).keyValueHeads(1).rotaryPositions()).feedForward(f -> f.hiddenWidth(12)).seed(42).define();
+        var path = Files.createTempFile("nnjava-consumer-corpus-", ".nnjt");
+        try {
+            TokenCorpus.write(path,List.of(new int[]{1,2,3,1,2,3},new int[]{2,3,1,2}));
+            try (var context = ExecutionContext.cpu(); var corpus = TokenCorpus.open(path);
+                 var data = PackedTokenDataset.builder(corpus).sequenceLength(4).vocabularySize(5).build();
+                 var loader = DataLoader.builder(context,data).batchSize(1).build(); var model = definition.build(context);
+                 var trainer = Trainer.builder().model(model).fields("tokens","labels").accumulationSteps(2)
+                         .forward("packed-causal:v1",batch -> {
+                             try (var tokens = batch.get("tokens"); var allowed = batch.get("allowed"); var positions = batch.get("positions")) {
+                                 return model.forward(tokens,allowed,positions);
+                             }
+                         }).optimizer(Optimizers.adamW().learningRate(.025f).define()).build()) {
+                double before = trainer.evaluate(loader).perplexity(); trainer.fit(loader,15);
+                var after = trainer.evaluate(loader);
+                if (after.perplexity() >= before * .5 || after.weight() != 8 || trainer.progress().steps() != 15) {
+                    throw new AssertionError("Consumer packed LM training failed");
+                }
+                System.out.printf("Consumer packed LM perplexity: %.3f -> %.3f; valid tokens: %d%n",before,after.perplexity(),after.weight());
+            }
+        } finally { Files.deleteIfExists(path); }
     }
 
     private static void verifyTrainer() throws Exception {

@@ -7,6 +7,9 @@ explicit training loops remain supported. Computation currently targets FP32 CPU
 execution through Vectrix 4.1.0. The GPU adapter needs more operation coverage
 before it can train these models.
 
+For file-backed corpora, document packing/masks, explicit RoPE positions and
+token-normalized accumulation, see [LM pretraining](lm-training.md).
+
 ## Configure a run
 
 The example assumes a caller-owned `ExecutionContext`, `UnaryModule`, and
@@ -42,7 +45,8 @@ Imports come from `org.dynamisengine.nn.data`,
 `org.dynamisengine.nn.training`, and `java.nio.file.Path`. Both ordinary networks
 and `CausalLanguageModel` implement the same `UnaryModule` boundary. Language-model
 datasets supply already shifted INT32 inputs/targets shaped `[batch, time]`;
-the application chooses tokenization, document boundaries, and masking policy.
+the application chooses tokenization and boundary policy, or uses the
+`PackedTokenDataset` helpers described in the LM guide.
 `fields("tokens", "labels")` selects alternative batch names.
 
 Optimizer defaults are AdamW rate `.001`, betas `.9/.999`, epsilon `1e-8`,
@@ -82,12 +86,16 @@ restores its cursor. Training and evaluation restore caller-selected module mode
 including mixed child modes, on success or failure. Evaluation neither records
 gradients nor advances dropout streams.
 
-Callbacks run synchronously after a committed batch. Event order is STEP,
+Callbacks run synchronously after a committed optimizer window (one batch by
+default). `accumulationSteps(n)` accumulates objective-weighted gradient sums and
+normalizes by the complete window denominator before clipping/updating. Short
+epoch tails flush; all-zero-weight windows skip updates. Batch limits never split
+a window, and may stop before using their full allowance. Event order is STEP,
 then EPOCH and VALIDATION at epoch boundaries. Return `Decision.STOP` or call
-`requestStop()` to stop before another batch. Only `requestStop()` may be called
+`requestStop()` to stop before another window. Only `requestStop()` may be called
 from another thread. Callbacks must not mutate the borrowed model/loader or
 reenter/close the Trainer; callback state is application-owned and is not saved.
-An exception in a callback leaves the completed batch committed.
+An exception in a callback leaves the completed window committed.
 
 Early stopping requires validation and minimizes validation loss. Improvement
 must exceed `minimumDelta`; `patience` counts consecutive non-improving validation
@@ -112,14 +120,16 @@ metric totals, loop counters, and early-stopping state. Automatic checkpoints
 preserve caller modes rather than persisting the Trainer's temporary training
 mode. Model, optimizer, loop, and loader compatibility are checked before restore
 changes live state. Changing callback instances or checkpoint frequency/path is
-allowed. Dataset contents and validation data are application responsibilities;
-size/configuration checks do not fingerprint a corpus. Record corpus identity in
-application run metadata when reproducibility depends on it.
+allowed. Packed token corpora fingerprint their content/layout; Trainer checks
+that identity before applying a checkpoint. Other datasets can override
+`Dataset.checkpointIdentity()`; its empty default leaves data identity under
+application control. Validation corpus selection remains application-managed.
 
 The training loader must start at an epoch boundary or be restored through
 Trainer. Do not move its cursor outside Trainer between calls. A pre-update
-forward/loss/backward failure rolls back its cursor and module random state so a
-corrected batch can be retried. An optimizer failure may have changed parameters;
+forward/loss/backward failure rolls back the complete optimizer window cursor
+and module random state and clears partial gradients so the window can be retried.
+An optimizer failure may have changed parameters;
 Trainer rejects further training, evaluation, and save until a known checkpoint
 is restored. The same rule applies if epoch bookkeeping/validation fails after
 an update, so incomplete stopping/metric state cannot be silently continued.

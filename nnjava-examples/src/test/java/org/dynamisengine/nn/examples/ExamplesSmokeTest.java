@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Test;
  */
 class ExamplesSmokeTest {
     @Test
+    void corpusPretrainingEvaluatesAndResumesExactly() throws Exception {
+        Examples.main(new String[]{"lm-pretraining"});
+    }
+
+    @Test
     void textGenerationTrainsSamplesAndStreamsUnicode() throws Exception {
         Examples.main(new String[]{"text-generation"});
     }

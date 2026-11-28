@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.dynamisengine.nn.data.DataLoader;
+import org.dynamisengine.nn.data.Batch;
 import org.dynamisengine.nn.nn.Module;
 import org.dynamisengine.nn.nn.UnaryModule;
 import org.dynamisengine.nn.runtime.ExecutionContext;
@@ -24,6 +25,9 @@ public final class Trainer implements AutoCloseable {
     private final UnaryModule model;
     private final Optimizer optimizer;
     private final TrainingObjective objective;
+    private final BatchForward forward;
+    private final String forwardId;
+    private final int accumulationSteps;
     private final String inputField, targetField;
     private final double clipNorm, minimumDelta;
     private final int patience;
@@ -44,6 +48,8 @@ public final class Trainer implements AutoCloseable {
             throw new IllegalArgumentException("Objective needs a stable configuration identity");
         }
         inputField = field(builder.inputField); targetField = field(builder.targetField);
+        forward = builder.forward; forwardId = field(builder.forwardId); accumulationSteps = builder.accumulationSteps;
+        if (accumulationSteps < 1) { throw new IllegalArgumentException("Positive accumulation steps required"); }
         clipNorm = builder.clipNorm; patience = builder.patience; minimumDelta = builder.minimumDelta;
         if (!Double.isFinite(clipNorm) || clipNorm < 0 || patience < 0 || !Double.isFinite(minimumDelta) || minimumDelta < 0
                 || builder.checkpointInterval < 0 || builder.checkpointInterval > 0 && builder.checkpointPath == null) {
@@ -85,7 +91,10 @@ public final class Trainer implements AutoCloseable {
         return fit(training, validation, additionalEpochs, Long.MAX_VALUE);
     }
 
-    /** A partially completed epoch counts as the first requested epoch when resuming. */
+    /**
+     * A partial epoch counts as the first requested epoch. Accumulation windows are atomic: a batch
+     * limit never splits a window and a stop request is observed before the next window.
+     */
     public Result fit(DataLoader training, DataLoader validation, int additionalEpochs, long maximumBatches) throws IOException {
         ensureIdle();
         if (requiresRestore) { throw new IllegalStateException("Training state is incomplete; restore a checkpoint before training"); }
@@ -111,10 +120,14 @@ public final class Trainer implements AutoCloseable {
             while (epochs < endEpoch && batches < endBatch) {
                 if (stop.get()) { reason = StopReason.REQUESTED; break; }
                 var before = training.state();
+                long remaining = before.size() - (long) before.cursor();
+                long available = before.dropLast() ? remaining / before.batchSize() : (remaining + before.batchSize() - 1) / before.batchSize();
+                int window = (int) Math.min(accumulationSteps, available);
+                if (window > endBatch - batches) { reason = StopReason.BATCH_LIMIT; break; }
                 var randomState = model.trainingState();
-                Sample sample;
-                try (var batch = training.next(); var input = batch.get(inputField); var target = batch.get(targetField)) {
-                    sample = trainBatch(input, target);
+                Evaluation sample;
+                try {
+                    sample = trainWindow(training, window);
                 } catch (RuntimeException error) {
                     if (!requiresRestore) {
                         training.restore(before);
@@ -124,7 +137,7 @@ public final class Trainer implements AutoCloseable {
                     throw error;
                 }
                 requiresRestore = true;
-                batches = Math.addExact(batches, 1);
+                batches = Math.addExact(batches, window);
                 epochTotals.add(sample);
                 boolean finishedEpoch = !training.hasNext();
                 if (finishedEpoch) {
@@ -142,12 +155,12 @@ public final class Trainer implements AutoCloseable {
                 } else { trainingResult = epochTotals.result(); }
                 expectedLoader = training.state();
                 requiresRestore = false;
-                emit(EventKind.STEP, new Evaluation(sample.loss, sample.score, sample.weight, 1));
+                emit(EventKind.STEP, sample);
                 if (finishedEpoch) {
                     emit(EventKind.EPOCH, trainingResult);
                     if (validationResult != null) { emit(EventKind.VALIDATION, validationResult); }
                 }
-                if (checkpointInterval > 0 && batches % checkpointInterval == 0) {
+                if (checkpointInterval > 0 && batches / checkpointInterval > (batches - window) / checkpointInterval) {
                     var trainingModes = modes();
                     try { restoreModes(modes); saveInternal(checkpointPath, training); }
                     finally { restoreModes(trainingModes); }
@@ -162,22 +175,41 @@ public final class Trainer implements AutoCloseable {
         }
     }
 
-    private Sample trainBatch(Tensor input, Tensor target) {
-        context.requireContext(input); context.requireContext(target);
+    private Evaluation trainWindow(DataLoader loader, int count) {
         optimizer.zeroGrad();
-        long weight = weight(target);
-        if (weight == 0) { return new Sample(0, Double.NaN, 0); }
-        Sample sample;
-        try (var tape = context.gradientTape(); var prediction = model.forward(input); var loss = objective.loss(prediction, target)) {
-            sample = sample(prediction, target, loss, weight);
-            tape.backward(loss);
+        var totals = new Totals();
+        for (int i = 0; i < count; i++) {
+            try (var batch = loader.next(); var target = batch.get(targetField)) {
+                context.requireContext(target);
+                long weight = weight(target);
+                if (weight == 0) { totals.add(new Sample(0, Double.NaN, 0)); continue; }
+                try (var tape = context.gradientTape(); var prediction = predict(batch); var loss = objective.loss(prediction, target)) {
+                    totals.add(sample(prediction, target, loss, weight));
+                    if (accumulationSteps == 1) { tape.backward(loss); }
+                    else {
+                        // Accumulate sums, then divide once by all contributing targets in this window.
+                        try (var seed = context.full(org.dynamisengine.nn.tensor.Shape.of(), (float) weight)) { tape.backward(loss, seed); }
+                    }
+                }
+            }
         }
+        if (totals.weight == 0) { return totals.result(); }
+        if (accumulationSteps > 1) { Gradients.scale(model.namedParameters().values(), (float) (1.0 / totals.weight)); }
         if (clipNorm > 0) { Gradients.clipGlobalNorm(model.namedParameters().values(), clipNorm); }
         requiresRestore = true;
         optimizer.step();
         steps = Math.addExact(steps, 1);
         requiresRestore = false;
-        return sample;
+        return totals.result();
+    }
+
+    private Tensor predict(Batch batch) {
+        Tensor result;
+        if (forward == null) {
+            try (var input = batch.get(inputField)) { context.requireContext(input); result = model.forward(input); }
+        } else { result = Objects.requireNonNull(forward.forward(batch), "Batch forward result"); }
+        try { context.requireContext(result); return result; }
+        catch (RuntimeException error) { result.close(); throw error; }
     }
 
     /** Evaluates the complete loader epoch without consuming its cursor or RNG state. */
@@ -197,11 +229,11 @@ public final class Trainer implements AutoCloseable {
             model.training(false);
             loader.restore(new DataLoader.State(state.seed(), state.epoch(), 0, state.batchSize(), state.shuffle(), state.dropLast(), state.size()));
             while (loader.hasNext()) {
-                try (var batch = loader.next(); var input = batch.get(inputField); var target = batch.get(targetField)) {
-                    context.requireContext(input); context.requireContext(target);
+                try (var batch = loader.next(); var target = batch.get(targetField)) {
+                    context.requireContext(target);
                     long weight = weight(target);
                     if (weight == 0) { totals.add(new Sample(0, Double.NaN, 0)); continue; }
-                    try (var prediction = model.forward(input); var loss = objective.loss(prediction, target)) {
+                    try (var prediction = predict(batch); var loss = objective.loss(prediction, target)) {
                         totals.add(sample(prediction, target, loss, weight));
                     }
                 }
@@ -249,6 +281,7 @@ public final class Trainer implements AutoCloseable {
         }
         var metadata = new LinkedHashMap<>(configuration());
         metadata.putAll(state.metadata());
+        metadata.put("loader.datasetIdentity", training.datasetIdentity());
         metadata.put("trainer.epochs", Long.toString(epochs)); metadata.put("trainer.steps", Long.toString(steps));
         metadata.put("trainer.batches", Long.toString(batches)); metadata.put("trainer.bestLoss", Double.toHexString(bestLoss));
         metadata.put("trainer.badEpochs", Long.toString(badEpochs));
@@ -262,24 +295,32 @@ public final class Trainer implements AutoCloseable {
     public void restore(Path path, DataLoader training) throws IOException {
         ensureIdle(); checkLoader(training);
         var loaded = Checkpoint.read(path);
-        var metadata = loaded.metadata();
+        var metadata = new LinkedHashMap<>(loaded.metadata());
+        if ("1".equals(metadata.get("trainer.version"))) {
+            metadata.put("trainer.version", "2"); metadata.putIfAbsent("trainer.forward", "unary"); metadata.putIfAbsent("trainer.accumulationSteps", "1");
+        }
         configuration().forEach((key, value) -> {
             if (!value.equals(metadata.get(key))) { throw new IllegalArgumentException("Trainer configuration mismatch: " + key); }
         });
+        if (!training.datasetIdentity().equals(metadata.getOrDefault("loader.datasetIdentity", ""))) {
+            throw new IllegalArgumentException("Training corpus/dataset identity mismatch");
+        }
         var state = DataLoader.State.fromMetadata(metadata);
         training.validateState(state);
         long restoredEpochs = counter(metadata, "epochs"), restoredSteps = counter(metadata, "steps"), restoredBatches = counter(metadata, "batches");
         long restoredBad = counter(metadata, "badEpochs"), weight = counter(metadata, "weight"), epochBatches = counter(metadata, "epochBatches");
         double restoredBest = Double.parseDouble(metadata.get("trainer.bestLoss"));
         double loss = Double.parseDouble(metadata.get("trainer.lossSum")), score = Double.parseDouble(metadata.get("trainer.scoreSum"));
+        long consumedBatches = state.cursor() / state.batchSize();
         if (!Double.isFinite(loss) || !Double.isNaN(score) && !Double.isFinite(score) || Double.isNaN(restoredBest)
                 || restoredBest == Double.NEGATIVE_INFINITY || restoredSteps > restoredBatches || restoredEpochs > restoredBatches
                 || epochBatches > restoredBatches || epochBatches == 0 && (weight != 0 || loss != 0 || score != 0)
-                || epochBatches != state.cursor() / state.batchSize()
+                || epochBatches != consumedBatches || consumedBatches % accumulationSteps != 0
                 || loaded.optimizer() == null || !Objects.equals(loaded.optimizer().counters().get("steps"), restoredSteps)) {
             throw new IllegalArgumentException("Invalid Trainer checkpoint counters or totals");
         }
         loaded.restore(model, optimizer);
+        optimizer.zeroGrad();
         training.restore(state);
         epochs = restoredEpochs; steps = restoredSteps; batches = restoredBatches; badEpochs = restoredBad; bestLoss = restoredBest;
         epochTotals.loss = loss; epochTotals.score = score; epochTotals.weight = weight; epochTotals.batches = epochBatches;
@@ -293,8 +334,9 @@ public final class Trainer implements AutoCloseable {
     }
 
     private Map<String, String> configuration() {
-        return Map.of("trainer.version", "1", "trainer.objective", objective.id(), "trainer.input", inputField, "trainer.target", targetField,
-                "trainer.clipNorm", Double.toHexString(clipNorm), "trainer.patience", Integer.toString(patience), "trainer.minimumDelta", Double.toHexString(minimumDelta));
+        return Map.of("trainer.version", "2", "trainer.objective", objective.id(), "trainer.input", inputField, "trainer.target", targetField,
+                "trainer.clipNorm", Double.toHexString(clipNorm), "trainer.patience", Integer.toString(patience), "trainer.minimumDelta", Double.toHexString(minimumDelta),
+                "trainer.forward", forwardId, "trainer.accumulationSteps", Integer.toString(accumulationSteps));
     }
 
     private void checkLoader(DataLoader loader) {
@@ -339,7 +381,10 @@ public final class Trainer implements AutoCloseable {
     public enum StopReason { EPOCH_LIMIT, BATCH_LIMIT, REQUESTED, EARLY_STOPPING }
     public record Progress(long completedEpochs, long steps, long batches) { }
     /** Score is accuracy for cross entropy and NaN when an objective supplies no score. */
-    public record Evaluation(double loss, double score, long weight, long batches) { }
+    public record Evaluation(double loss, double score, long weight, long batches) {
+        /** Token-level perplexity when the objective is cross entropy; NaN for no contributing tokens. */
+        public double perplexity() { return weight == 0 ? Double.NaN : Math.exp(loss); }
+    }
     public record Event(EventKind kind, Progress progress, Evaluation evaluation) { }
     public record Result(Progress progress, Evaluation training, Evaluation validation, StopReason reason) { }
     private record Mode(Module module, boolean training) { }
@@ -354,6 +399,12 @@ public final class Trainer implements AutoCloseable {
             loss += sample.loss * sample.weight; score += sample.score * sample.weight;
             weight = Math.addExact(weight, sample.weight);
         }
+        void add(Evaluation value) {
+            batches = Math.addExact(batches, value.batches);
+            if (value.weight == 0) { return; }
+            loss += value.loss * value.weight; score += value.score * value.weight;
+            weight = Math.addExact(weight, value.weight);
+        }
         Evaluation result() { return new Evaluation(weight == 0 ? 0 : loss / weight, weight == 0 ? Double.NaN : score / weight, weight, batches); }
         void clear() { loss = 0; score = 0; weight = 0; batches = 0; }
     }
@@ -362,6 +413,9 @@ public final class Trainer implements AutoCloseable {
         private UnaryModule model;
         private OptimizerFactory optimizer = Optimizers.adamW().define();
         private TrainingObjective objective = Objectives.crossEntropy();
+        private BatchForward forward;
+        private String forwardId = "unary";
+        private int accumulationSteps = 1;
         private String inputField = "input", targetField = "target";
         private double clipNorm, minimumDelta;
         private int patience;
@@ -373,6 +427,15 @@ public final class Trainer implements AutoCloseable {
         public Builder optimizer(OptimizerFactory value) { optimizer = value; return this; }
         public Builder objective(TrainingObjective value) { objective = value; return this; }
         public Builder fields(String input, String target) { inputField = input; targetField = target; return this; }
+        /** Stable identity must cover the model input binding; the callback borrows the model and batch. */
+        public Builder forward(String identity, BatchForward value) {
+            if ("unary".equals(identity)) { throw new IllegalArgumentException("Reserved forward identity"); }
+            forwardId = field(identity); forward = Objects.requireNonNull(value); return this;
+        }
+        public Builder accumulationSteps(int value) {
+            if (value < 1) { throw new IllegalArgumentException("Positive accumulation steps required"); }
+            accumulationSteps = value; return this;
+        }
         public Builder clipGlobalNorm(double maximum) {
             if (!Double.isFinite(maximum) || maximum <= 0) { throw new IllegalArgumentException("Positive finite clipping norm required"); }
             clipNorm = maximum; return this;

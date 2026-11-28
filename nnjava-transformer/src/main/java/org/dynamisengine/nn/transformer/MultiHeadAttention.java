@@ -52,7 +52,12 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
     }
 
     public Tensor forward(Tensor input, Tensor allowed, boolean causal) {
-        return compute(input, allowed, causal, null);
+        return forward(input, allowed, causal, null);
+    }
+
+    /** Explicit INT32 positions broadcast to [batch,heads,time], for packed document training. */
+    public Tensor forward(Tensor input, Tensor allowed, boolean causal, Tensor positions) {
+        return compute(input, allowed, causal, null, positions);
     }
 
     public Tensor decode(Tensor input, KvCache cache, Tensor allowed) {
@@ -64,10 +69,10 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
         if (context.activeTape() != null) {
             throw new IllegalStateException("Cached attention is inference-only");
         }
-        return compute(input, allowed, true, cache);
+        return compute(input, allowed, true, cache, null);
     }
 
-    private Tensor compute(Tensor input, Tensor allowed, boolean causal, CachedAttention cache) {
+    private Tensor compute(Tensor input, Tensor allowed, boolean causal, CachedAttention cache, Tensor positions) {
         ensureOpen();
         context.requireContext(input);
         if (input.shape().rank() != 3 || input.shape().dimension(2) != config.features || input.shape().dimension(1) == 0) {
@@ -78,8 +83,8 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
         try (Tensor q = project(query, input, batch, time, config.heads);
              Tensor k = project(key, input, batch, time, config.kvHeads);
              Tensor v = project(value, input, batch, time, config.kvHeads);
-             Tensor rq = rotary == null ? q.retain() : rotary.forward(q, position);
-             Tensor rk = rotary == null ? k.retain() : rotary.forward(k, position)) {
+             Tensor rq = rotate(q, positions, position);
+             Tensor rk = rotate(k, positions, position)) {
             try (Tensor attended = cache == null ? Attention.scaledDotProduct(rq, rk, v, allowed, causal, position, dropout)
                     : cache instanceof KvCache fixed ? fixed.attend(rq, rk, v, allowed, dropout) : cache.attend(rq, rk, v, allowed);
                  Tensor ordered = Ops.permute(attended, 0, 2, 1, 3); Tensor packed = Ops.contiguous(ordered);
@@ -87,6 +92,10 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
                 return output.forward(merged);
             }
         }
+    }
+
+    private Tensor rotate(Tensor value, Tensor positions, long offset) {
+        return rotary == null ? value.retain() : positions == null ? rotary.forward(value, offset) : rotary.forward(value, positions);
     }
 
     private Tensor project(Linear projection, Tensor input, long batch, long time, int heads) {

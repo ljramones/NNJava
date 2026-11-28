@@ -106,6 +106,11 @@ public final class DataLoader implements AutoCloseable {
         return context;
     }
 
+    public String datasetIdentity() {
+        ensureOpen();
+        return Objects.requireNonNull(dataset.checkpointIdentity(), "Dataset checkpoint identity");
+    }
+
     public static Builder builder(ExecutionContext context, Dataset dataset) {
         return new Builder(context, dataset);
     }

@@ -18,6 +18,21 @@ public final class Gradients {
         }
     }
 
+    /** Scales each unique accumulated leaf gradient once, outside a tape. */
+    public static void scale(Collection<Parameter> parameters, float factor) {
+        if (!Float.isFinite(factor) || factor <= 0) { throw new IllegalArgumentException("Positive finite gradient scale required"); }
+        Set<Long> seen = new HashSet<>();
+        for (Parameter parameter : parameters) {
+            try (Tensor value = parameter.value()) {
+                if (seen.add(value.id()) && value.hasGradient()) {
+                    try (Tensor gradient = value.gradient(); Tensor scaled = Ops.scale(gradient, factor)) {
+                        value.context().assign(gradient, scaled);
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Return the unclipped global norm and scale each unique gradient once.
      */

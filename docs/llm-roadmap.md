@@ -12,8 +12,9 @@ see the [generation guide](generation-guide.md). The main stack pins Vectrix 4.1
 and DynamisGPU 1.14.1. General weight/tokenizer readers and the first optional Llama
 adapter are implemented; SmolLM2-135M passes scalar/SIMD CPU and both native Metal
 GPU modes against independent reference tokens/logits, with cached generation.
-Further checkpoint compatibility, corpus workflows, adaptation,
-shared-cache orchestration and scale features remain separate milestones. Explicit
+CPU [corpus pretraining](lm-training.md), document packing, token-weighted
+accumulation and exact resume are implemented. Further checkpoint compatibility,
+adaptation, shared-cache orchestration and scale features remain separate milestones. Explicit
 [device sampling](gpu-sampling.md) is implemented with tensor logits/token feedback. The standalone
 GGUF/Metal experiment retains its own dependency and accuracy limits.
 
@@ -90,6 +91,10 @@ unsupported device capabilities must be reported explicitly.
   and incremental text boundaries. A chat template is caller-supplied data or a
   formatting adapter; it is not hard-coded into the model or generation engine.
 
+The first CPU LM-10 workflow uses file-backed finite corpora, document-local
+labels/masks/reset positions, deterministic row shuffling and corpus-checked resume.
+Token-budget batching and unbounded streams remain extensions.
+
 ### Weights, formats, and quantized inference
 
 - **IO-04 / IO-05:** GGUF and safetensors readers, including tensor descriptors,
@@ -134,8 +139,10 @@ module now supplies a standard Llama adapter and [SmolLM2 CPU acceptance](pretra
   and reference-model handling. A reward-model/RL training platform needs a
   separate proposal.
 
-Training remains an independent correctness and performance milestone. GPU
-inference throughput does not predict training-step throughput or memory use.
+CPU L3 workflow acceptance is implemented with the `lm-pretraining` example.
+GPU training and its measurements remain open. Training remains an independent
+correctness and performance milestone. GPU inference throughput does not predict
+training-step throughput or memory use.
 Multi-device sharding and distributed training stay under DIST-01.
 
 ### Evaluation and diagnostics

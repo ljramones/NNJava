@@ -10,6 +10,9 @@ public interface Dataset extends AutoCloseable {
 
     Batch batch(ExecutionContext context, int[] indices);
 
+    /** Stable content/configuration identity for checkpoints; empty means application-managed. */
+    default String checkpointIdentity() { return ""; }
+
     @Override
     default void close() {
     }

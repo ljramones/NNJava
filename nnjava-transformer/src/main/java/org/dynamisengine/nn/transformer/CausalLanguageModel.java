@@ -77,9 +77,23 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
     public ExecutionContext executionContext() { ensureOpen(); return context; }
     @Override public Tensor forward(Tensor tokens) { return forward(tokens, null); }
     public Tensor forward(Tensor tokens, Tensor allowed) {
+        return forward(tokens, allowed, null);
+    }
+
+    /** Training/full-sequence positions are INT32 [batch,1,time]; inference sessions retain their own offsets. */
+    public Tensor forward(Tensor tokens, Tensor allowed, Tensor positions) {
         validateTokens(tokens);
         validateMask(allowed, tokens.shape().dimension(0), tokens.shape().dimension(1), tokens.shape().dimension(1));
-        return compute(tokens, allowed, null);
+        if (positions != null) {
+            context.requireContext(positions);
+            if (positions.dtype() != DType.INT32 || !positions.shape().equals(Shape.of(tokens.shape().dimension(0), 1, tokens.shape().dimension(1)))) {
+                throw new IllegalArgumentException("Positions must be INT32 [batch,1,time]");
+            }
+            for (int value : positions.toIntArray()) {
+                if (value < 0 || value >= definition.contextLength) { throw new IllegalArgumentException("Position outside model context"); }
+            }
+        }
+        return compute(tokens, allowed, null, positions);
     }
 
     /** The caller explicitly selects evaluation mode; this method never changes shared model mode. */
@@ -106,11 +120,15 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
     }
 
     private Tensor compute(Tensor tokens, Tensor allowed, CachedAttention[] caches) {
+        return compute(tokens, allowed, caches, null);
+    }
+
+    private Tensor compute(Tensor tokens, Tensor allowed, CachedAttention[] caches, Tensor positions) {
         try (Tensor embedded = embedding.forward(tokens)) {
             Tensor hidden = embeddingDropout.forward(embedded);
             try {
                 for (int i = 0; i < blocks.size(); i++) {
-                    Tensor next = caches == null ? blocks.get(i).forward(hidden, allowed) : blocks.get(i).decode(hidden, caches[i], allowed);
+                    Tensor next = caches == null ? blocks.get(i).forward(hidden, allowed, positions) : blocks.get(i).decode(hidden, caches[i], allowed);
                     hidden.close(); hidden = next;
                 }
                 try (Tensor normalized = finalNorm == null ? hidden.retain() : finalNorm.forward(hidden)) { return output.forward(normalized); }

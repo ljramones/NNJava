@@ -36,7 +36,8 @@ their separate numerical gates. Metal is the hardware validation platform so far
 
 Shared KV pools, prefix sharing/fork/truncate, admission control, continuous
 batching, more quantized formats, additional model families/tokenizers, advanced
-decoding and broader GPU platforms follow independently. LM training v1 comes
-next: token data/packing, normalized loss/accumulation, evaluation/resume and a
-measured GPU training step, then SFT and LoRA. This inference release does not
+decoding and broader GPU platforms follow independently. The first CPU
+[LM training workflow](lm-training.md) now covers token data/packing, normalized
+loss/accumulation and evaluation/resume. A checked, measured GPU training step
+comes next, then SFT and LoRA. This inference release does not
 require completing that backlog.

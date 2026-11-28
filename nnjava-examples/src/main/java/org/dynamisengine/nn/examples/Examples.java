@@ -13,6 +13,7 @@ public final class Examples {
             System.out.println("transformer        Train a small caller-defined decoder");
             System.out.println("mlp-xor            Fluent MLP, training, definition and weight restore");
             System.out.println("causal-lm          Fluent decoder, training, restore and cached inference");
+            System.out.println("lm-pretraining     File-backed packed documents, token accumulation, perplexity and exact resume");
             System.out.println("autoencoder        Trainer, shuffled data, evaluation and checkpoint resume");
             System.out.println("cnn                Convolution/pooling image classifier, validation and resume");
             System.out.println("rnn                Vanilla recurrent short-sequence recall, validation and resume");
@@ -27,6 +28,7 @@ public final class Examples {
             case "transformer" -> TransformerTrainingExample.main(new String[0]);
             case "mlp-xor" -> XorTrainingExample.main(new String[0]);
             case "causal-lm" -> CausalLanguageModelExample.main(new String[0]);
+            case "lm-pretraining" -> LanguageModelPretrainingExample.main(new String[0]);
             case "autoencoder" -> AutoencoderTrainingExample.main(new String[0]);
             case "cnn" -> CnnTrainingExample.main(new String[0]);
             case "rnn" -> RecurrentTrainingExample.run(org.dynamisengine.nn.nn.RecurrentCell.Kind.RNN);

@@ -50,20 +50,21 @@ public final class TransformerBlock extends AbstractModule implements UnaryModul
     }
 
     @Override public Tensor forward(Tensor input) { return forward(input, null); }
-    public Tensor forward(Tensor input, Tensor allowed) { return compute(input, allowed, null); }
+    public Tensor forward(Tensor input, Tensor allowed) { return forward(input, allowed, null); }
+    public Tensor forward(Tensor input, Tensor allowed, Tensor positions) { return compute(input, allowed, null, positions); }
     public Tensor decode(Tensor input, KvCache cache, Tensor allowed) {
         return decode(input, (CachedAttention) cache, allowed);
     }
     public Tensor decode(Tensor input, CachedAttention cache, Tensor allowed) {
         ensureOpen();
         if (isTraining() || context.activeTape() != null) { throw new IllegalStateException("Cached decoding requires evaluation mode without a gradient tape"); }
-        return compute(input, allowed, java.util.Objects.requireNonNull(cache));
+        return compute(input, allowed, java.util.Objects.requireNonNull(cache), null);
     }
 
-    private Tensor compute(Tensor input, Tensor allowed, CachedAttention cache) {
+    private Tensor compute(Tensor input, Tensor allowed, CachedAttention cache, Tensor positions) {
         ensureOpen(); context.requireContext(input);
         try (Tensor normalized = attentionNorm.forward(input);
-                Tensor attended = cache == null ? attention.forward(normalized, allowed, true) : attention.decode(normalized, cache, allowed);
+                Tensor attended = cache == null ? attention.forward(normalized, allowed, true, positions) : attention.decode(normalized, cache, allowed);
                 Tensor droppedAttention = attentionDropout.forward(attended); Tensor residual = Ops.add(input, droppedAttention);
                 Tensor feedInput = feedForwardNorm.forward(residual); Tensor feed = feedForward.forward(feedInput);
                 Tensor droppedFeed = feedForwardDropout.forward(feed)) {

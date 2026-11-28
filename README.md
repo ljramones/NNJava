@@ -8,9 +8,10 @@ cache sessions, fluent training, token generation, and optional byte-level BPE
 are implemented, alongside general GGUF/safetensors readers, explicit weight mappings,
 and GPT-2/selected ByteLevel tokenizer-file loading. An optional Llama adapter now
 runs SmolLM2-135M against independent tokenizer/logit references on scalar/SIMD CPU
-and both native Metal GPU modes, including cached generation. Pretraining data
-workflows, fine-tuning and optimized GPU serving remain on the roadmap. A separate experimental GGUF/Metal path is
-described below.
+and both native Metal GPU modes, including cached generation. CPU corpus
+pretraining now includes packed documents, token-normalized accumulation, held-out
+perplexity and exact resume. GPU training, fine-tuning and optimized GPU serving
+remain on the roadmap. A separate experimental GGUF/Metal path is described below.
 
 The current completion target is [LLM inference v1](docs/inference-v1.md).
 [Q4_0 GGUF inference](docs/quantized-inference.md) now uses frozen GPU weights
@@ -35,6 +36,7 @@ mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=--list
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=linear-regression
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=mlp-xor
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=causal-lm
+mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lm-pretraining
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=autoencoder
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=cnn
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=rnn
@@ -72,7 +74,7 @@ examples module, integration tests, and optional benchmarks/GPU adapters. The
 | Differentiation | First-order reverse mode, shared-input accumulation, broadcast/index gradients, saved-storage mutation checks, and explicit lifetime handling. |
 | Fluent construction | Immutable sequential/Linear and causal-decoder definitions, versioned definition files, named components, inferred sample shapes, reproducible seeds, and pre-allocation validation. |
 | Networks | Recursive modules, Linear, grouped/depthwise Conv2d, pooling, RNN/LSTM/GRU cells and sequences, explicit recurrent state/masks, activations, embeddings, dropout, norms, residuals, and tied weights. |
-| Training | Fluent Trainer/optimizer/loader APIs, MSE/cross-entropy, SGD/AdamW, groups/schedules, clipping, weighted evaluation, callbacks, stopping/cancellation, and deterministic batching. |
+| Training | Fluent Trainer/optimizer/loader APIs, MSE/cross-entropy, SGD/AdamW, groups/schedules, clipping, weighted evaluation, callbacks, stopping/cancellation, deterministic batching, packed token corpora, token-weighted accumulation and perplexity. |
 | Persistence | Named state, aliases, module configuration/modes, optimizer slots/counters, random counters, loader metadata, CRC validation, and atomic replacement. |
 | Pretrained IO | Independent mapped GGUF v3/safetensors readers, checked local shard indexes, explicit weight names/transposes/ties, bounded tensor staging, and optional F16/BF16 storage expansion. |
 | Transformers | Configurable multi-layer causal decoders, MHA/MQA/GQA, masks/RoPE, feed-forward variants, norms/tied readouts, and independent prefill/decode cache sessions. |
@@ -89,7 +91,8 @@ See the [implemented NN/LM builder guide](docs/model-builders.md) for reusable
 definitions, layer settings, definition/weight save-load, and cache sessions.
 The [training guide](docs/training-guide.md) covers Trainer configuration, data,
 evaluation, callbacks, and reproducible mid-epoch checkpoint resume. Explicit
-training loops remain supported.
+training loops remain supported. The [LM pretraining guide](docs/lm-training.md)
+covers file-backed corpora, document masks/positions and optimizer-window resume.
 The [CNN guide](docs/cnn-guide.md) covers convolution/pooling geometry, gradients,
 fluent builders, and the runnable image-classification example.
 The [recurrent guide](docs/recurrent-guide.md) covers RNN/LSTM/GRU construction,
@@ -201,6 +204,7 @@ backend or imply complete GPU coverage through the tensor API.
 - [CPU API guide](docs/cpu-guide.md)
 - [Implemented NN/LM builders and cache sessions](docs/model-builders.md)
 - [Fluent Trainer, evaluation, and checkpoint resume](docs/training-guide.md)
+- [Corpus LM pretraining, packing, and gradient accumulation](docs/lm-training.md)
 - [Convolution, pooling, and CNN examples](docs/cnn-guide.md)
 - [RNN, LSTM, GRU, and recurrent state](docs/recurrent-guide.md)
 - [Generation and optional byte-level tokenizers](docs/generation-guide.md)

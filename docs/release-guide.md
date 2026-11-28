@@ -33,6 +33,10 @@ bundles as described in [module migration](module-migration.md). Commit the
 packaging changes first: the builder uses `git archive` of the selected commit,
 not uncommitted working-tree files.
 
+Outputs under `target/` are disposable build artifacts and a later root
+`mvn clean` removes them. Copy a qualified ZIP to a retained location before
+cleaning, or choose an output directory outside the build tree.
+
 ```sh
 python3 tools/package_release.py --version 0.1.0-rc1 \
   --output target/release-rc1 --metal --offline

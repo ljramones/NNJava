@@ -169,7 +169,7 @@ its planned builder or orchestration API already exists.
 | TRAIN-01 | Optimizers, groups, schedules, clipping, and losses | CPU primitives and immutable fluent AdamW/SGD settings implemented; advanced groups use factories | P0 R3 |
 | TRAIN-02 | Trainer, callbacks, validation, early stopping, cancellation | Implemented supervised CPU orchestration for NN/LM modules with weighted evaluation and cooperative stopping | P1 R3 |
 | DATA-01 | Deterministic batching and loader state | Implemented fluent loaders, configuration checks, and reproducible cursor/epoch restore | P0 R3 |
-| DATA-02                       | Sequence padding/packing, length-aware batches, stream adapters                                       | Partial mask support; document-boundary packing and resumable token streams planned                               | P1 R3/R5 L3           |
+| DATA-02                       | Sequence padding/packing, length-aware batches, stream adapters                                       | File-backed token corpora, document-aware packing/masks/positions and deterministic resume implemented; unbounded streams/token-budget batching remain                               | P1 R3/R5 L3           |
 | IO-01                         | Definition/model save/load and schema migration                                                       | Definition codec and model archives implemented; automatic schema migration remains planned                                                         | P0 R2/R3              |
 | IO-02 | Full reproducible training resume | Trainer checkpoints include partial metrics, loop/stopping state and loaders; interrupted/resumed final archives match byte for byte | P0 R3 |
 | IO-03 | Extensible external tensor archive codecs | Codec extension points planned; optional explicit family adapters live in pretrained | P2 R5 |
@@ -180,15 +180,15 @@ its planned builder or orchestration API already exists.
 | LM-03 | Prefill/decode sessions and cache lifecycle | CPU/FP32 Metal sessions, device sampling and opt-in FP16 paged/recorded decoding verified; reset and stale-weight checks retained | P0 R5 L2 |
 | LM-04                         | Encoder/encoder-decoder, cross-attention, pooling/readout composition                                 | Planned architecture expansion                                                                                    | P2 R5 L6              |
 | LM-05                         | LoRA selection/configuration, adapter save/load, merge/unmerge                                        | Planned; frozen-base and gradient checks required                                                                 | P1 R5 L4              |
-| LM-06                         | Position schemes, rotary scaling, sliding windows, context validation                                 | RoPE/base and causal/explicit masks exposed; scaling/window policies planned                                                 | P1 R5 L1/L5           |
+| LM-06                         | Position schemes, rotary scaling, sliding windows, context validation                                 | RoPE/base, explicit packed positions and causal/document masks implemented; scaling/window policies planned                                                 | P1 R5 L1/L5           |
 | LM-07 | Greedy/sampled generation, logits processors, stops, streaming, cancellation | Host path implements penalties/processors/log probabilities; explicit device path adds GPU greedy/temperature/top-k/top-p, stops and tensor feedback | P0 R5 L2 |
 | LM-08 | Batched/paged inference, prefix sharing, continuous batching, memory limits | Single-sequence paged FP16 inference and page-boundary replay implemented; shared pools, batching and prefix orchestration pending | P1 R5 L2/L5 |
 | LM-09 | Tokenizer SPI, incremental decoding, optional BPE/SentencePiece providers | Implemented SPI/BPE/UTF-8 streaming, GPT-2/ByteLevel JSON, individual-Digits sequence and sparse alphabets; SentencePiece/further pipelines pending | P1 R5 L2 |
-| LM-10                         | Causal-LM pretraining: shifted labels, token masks, packed document boundaries, token-normalized loss | Generic training primitives exist; LM workflow planned                                                            | P0 R5 L3              |
+| LM-10                         | Causal-LM pretraining: shifted labels, token masks, packed document boundaries, token-normalized loss | CPU corpus pretraining implemented: shifted labels, packed boundaries, token-normalized accumulation and exact resume; GPU training remains                                                            | P0 R5 L3              |
 | LM-11                         | Supervised fine-tuning with token loss masks and selected trainable parameters                        | Planned; recipes/data remain caller-defined                                                                       | P1 R5 L4              |
 | LM-12                         | QLoRA with frozen quantized base and trainable adapters                                               | Planned; quantized backward and precision prerequisites                                                           | P2 R5 L5              |
-| LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; corpus metrics and training benchmarks pending | P0 R5 L1/L3 |
-| LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Planned above existing explicit training/checkpoint APIs                                                          | P1 R5 L3/L5           |
+| LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; CPU token-weighted perplexity implemented; measured real-model/GPU training benchmarks remain | P0 R5 L1/L3 |
+| LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Token-correct accumulation and optimizer-window resume implemented on CPU; recomputation/advanced memory policies remain                                                          | P1 R5 L3/L5           |
 | LM-15                         | MoE routing/expert blocks and auxiliary losses                                                        | Planned later expansion; distributed experts require DIST-01                                                      | P2 R5 L6              |
 | LM-16                         | Beam search, constrained-decoding hooks, speculative decoding                                         | Planned later expansion; strategy-specific validation required                                                    | P2 R5 L6              |
 | LM-17 | Weight-name/layout adapters, aliases, quantized placement and loading policies | Explicit mappings/ties/bounded imports, standard Llama safetensors and Q4_0 GGUF inference implemented; broader formats/families remain | P1 R5 L2 |
@@ -202,7 +202,7 @@ its planned builder or orchestration API already exists.
 | EX-09 | Small causal transformer example | Implemented direct and fluent decoder examples with training, restore and cache checks | P0 R5 |
 | EX-10                         | Encoder/decoder sequence example                                                                      | Planned later architecture expansion                                                                              | P2 R5 L6              |
 | EX-11 | Real pretrained-model inference consumer | SmolLM2 acceptance and isolated six-path CPU/Metal benchmark implemented, with repeated samples, longer references and separate allocation/transfer diagnostics | P0 R5 L2 |
-| EX-12 | Small LM pretraining and reproducible resume | Small token-ID training/resume implemented; corpus/packing workflow remains planned | P0 R5 L3 |
+| EX-12 | Small LM pretraining and reproducible resume | Implemented file-backed packed corpus example with held-out perplexity, accumulation and byte-identical resume | P0 R5 L3 |
 | EX-13                         | Supervised and LoRA fine-tuning examples                                                              | Planned; reload adapters and compare output                                                                       | P1 R5 L4              |
 | EXEC-01                       | Vectrix CPU migration (`vectrix-core` and `vectrix-ml`)                                               | Implemented on 4.1.0; scalar/SIMD CPU checks pass                                                                 | P0 before R1/GPU      |
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference and SmolLM2 acceptance verified on Metal; broader GPU training pending | P1 R6 |
@@ -243,6 +243,11 @@ The text workflow, scoped memory contract and controlled floating/Q4_0 benchmark
 are implemented. Next resolve the longer Q4_0/FP16 numerical rejection and finish
 bounded [inference v1](inference-v1.md) release acceptance and packaging.
 Shared-cache orchestration, additional formats/families,
-branched/residual builders and sequence-data packing/streaming follow independently. Preserve separate correctness and performance
-milestones for real-model inference and LM training. Keep nonlinear classifiers
+branched/residual builders, token-budget batching and unbounded token streams
+follow independently. Preserve separate correctness and performance milestones
+for real-model inference and LM training. Keep nonlinear classifiers
 and caller-configured causal models as consumer API tests.
+
+The first CPU [LM pretraining workflow](lm-training.md) is implemented alongside
+the open inference precision gate. The next training gate is a checked, measured
+GPU training step; activation recomputation and SFT/LoRA remain separate batches.

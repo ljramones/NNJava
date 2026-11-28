@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "scope": "CPU LM pretraining workflow; native tests are existing GPU inference regressions, not GPU training qualification",
+  "java": "25.0.4",
+  "vectrix": "4.1.0",
+  "dynamisgpu": "1.14.1",
+  "verification": [
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal clean install",
+      "status": "passed",
+      "results": {
+        "tests": 387,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -Psimd test",
+      "status": "passed",
+      "results": {
+        "tests": 302,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -f examples/pom.xml -Pgpu clean verify",
+      "status": "passed",
+      "packed_lm": {
+        "perplexity_before": 5.089,
+        "perplexity_after": 1.372,
+        "valid_tokens": 8,
+        "optimizer_steps": 15
+      }
+    },
+    {
+      "command": "python3 tools/verify_module_consumers.py --gpu-metal",
+      "status": "passed",
+      "checks": [
+        "public training corpus/packing/accumulation APIs",
+        "format/tokenizer/inference dependency isolation",
+        "exact and throughput Metal providers",
+        "tiny Q4_0 independent logits: 1152 values, four paths"
+      ]
+    },
+    {
+      "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "status": "passed",
+      "tests": 16
+    }
+  ],
+  "new_tests": {
+    "TokenCorpusTest": 5,
+    "LanguageModelTrainingTest": 9,
+    "corpus_example_smoke": 1
+  },
+  "acceptance": [
+    "file and heap corpus identity/parity",
+    "malformed/truncated corpus and atomic failed-write protection",
+    "shifted targets preserve all within-document pairs",
+    "packed masks/positions match separate-document logits and gradients",
+    "unequal valid-token accumulation, clipping and short-tail parity",
+    "all-zero windows skip optimizer updates",
+    "window-atomic stopping and periodic checkpoints",
+    "later-microbatch failure restores loader/dropout state and clears gradients",
+    "corpus/binding/accumulation mismatch rejected before restore mutation",
+    "legacy unary Trainer checkpoints readable",
+    "resumed packed/dropout training yields byte-identical final archives"
+  ],
+  "example": {
+    "name": "lm-pretraining",
+    "cpu_and_simd_passed": true,
+    "held_out_loss_before": 2.304444,
+    "held_out_loss_after": 0.285365,
+    "held_out_perplexity_before": 10.019,
+    "held_out_perplexity_after": 1.33,
+    "held_out_valid_tokens": 11,
+    "optimizer_steps": 36,
+    "byte_identical_resume": true,
+    "performance_benchmark": false
+  },
+  "installed_snapshot_jar_sha256": {
+    "nnjava-data": "dd452c76b92a3cf4c68dc3460459a802c7baa3c4f84377133ed48e5372ca90a8",
+    "nnjava-transformer": "a4d88f2c1cc1762b67589c0256e7e4fa56c131f8530bcad1495400d0fb77ea04",
+    "nnjava-training": "08e6b6552c1c77104cb2b35c49d6bb13e2c55d48e2e076c65bbc240e00c7513d",
+    "nnjava-examples": "cd6446bf9f2dd54c9fbdb3a0b5f307a75d6380d77f6cedefc608d8a94c662100"
+  },
+  "limitations": [
+    "finite corpus with host document/fragment index",
+    "explicit O(batch*time*time) CPU attention mask",
+    "stop/checkpoint boundaries are complete optimizer windows",
+    "GPU training, activation recomputation, SFT and LoRA unqualified",
+    "existing longer Q4_0/FP16 inference gate remains open"
+  ]
+}
