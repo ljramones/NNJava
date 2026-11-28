@@ -5,6 +5,7 @@ import java.lang.foreign.ValueLayout;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
@@ -14,36 +15,52 @@ import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.QuantizedWeightState;
 import org.dynamisengine.nn.tensor.DType;
 
-/** Upstream GGML repacking, FP16 activation casts, quantized GEMM and embedding. */
+/**
+ * Upstream GGML repacking, FP16 activation casts, quantized GEMM and embedding.
+ */
 final class GpuQuantizedKernels implements AutoCloseable {
+    // 1.14.1 Embedding.contract(FP32) passes an empty reference to an EXACT contract and throws.
+    // Preserve its published semantics, naming the documented reference. Numerical execution is unchanged.
+    private static final AccuracyContract EMBEDDING_CONTRACT = new AccuracyContract("Embedding, FP32 out",
+            java.util.List.of("quantized"), "none", "FP32", AccuracyContract.Order.FIXED,
+            new AccuracyContract.Bound(AccuracyContract.Bound.Kind.EXACT, 0, "the table's value"), "QuantizedMatrix.value");
     private final GpuBackend backend;
     private final GpuDevice device;
     private final Cast cast;
     private final QuantizedGemm gemm;
     private final Embedding embedding;
     private final Map<String, AccuracyContract> contracts = new LinkedHashMap<>();
-    // 1.14.1 Embedding.contract(FP32) passes an empty reference to an EXACT contract and throws.
-    // Preserve its published semantics, naming the documented reference. Numerical execution is unchanged.
-    private static final AccuracyContract EMBEDDING_CONTRACT = new AccuracyContract("Embedding, FP32 out",
-            java.util.List.of("quantized"), "none", "FP32", AccuracyContract.Order.FIXED,
-            new AccuracyContract.Bound(AccuracyContract.Bound.Kind.EXACT, 0, "the table's value"), "QuantizedMatrix.value");
 
     GpuQuantizedKernels(GpuBackend backend, GpuDevice device) {
-        this.backend = backend; this.device = device;
-        Cast conversion = null; QuantizedGemm projection = null; Embedding lookup = null;
+        this.backend = backend;
+        this.device = device;
+        Cast conversion = null;
+        QuantizedGemm projection = null;
+        Embedding lookup = null;
         try {
             conversion = Cast.create(device);
             projection = QuantizedGemm.create(device, GemmF16.Input.FP16, Precision.FP32);
             lookup = Embedding.create(device, Precision.FP32);
-            cast = conversion; gemm = projection; embedding = lookup;
+            cast = conversion;
+            gemm = projection;
+            embedding = lookup;
         } catch (RuntimeException | Error error) {
-            if (lookup != null) { lookup.close(); }
-            if (projection != null) { projection.close(); }
-            if (conversion != null) { conversion.close(); }
+            if (lookup != null) {
+                lookup.close();
+            }
+            if (projection != null) {
+                projection.close();
+            }
+            if (conversion != null) {
+                conversion.close();
+            }
             throw error;
         }
     }
-    Map<String, AccuracyContract> contracts() { return Map.copyOf(contracts); }
+
+    Map<String, AccuracyContract> contracts() {
+        return Map.copyOf(contracts);
+    }
 
     QuantizedWeightState load(QuantizedWeightState.Spec spec, MemorySegment source) {
         var packed = GgufBlocks.fromGgml(GgufBlocks.Type.Q4_0, source.toArray(ValueLayout.JAVA_BYTE), 0, spec.rows(), spec.columns());
@@ -51,17 +68,46 @@ final class GpuQuantizedKernels implements AutoCloseable {
                 Set.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE, "nnjava-q4_0-weights"));
         try {
             backend.submitCommands(e -> e.upload(buffer, packed.bytes())).await();
-            var state = new Weight(packed.matrix(), buffer); backend.ownInferenceResource(state); return state;
-        } catch (RuntimeException | Error error) { buffer.close(); throw error; }
+            var state = new Weight(packed.matrix(), buffer);
+            backend.ownInferenceResource(state);
+            return state;
+        } catch (RuntimeException | Error error) {
+            buffer.close();
+            throw error;
+        }
+    }
+
+    @Override
+    public void close() {
+        try {
+            embedding.close();
+        } finally {
+            try {
+                gemm.close();
+            } finally {
+                cast.close();
+            }
+        }
     }
 
     private final class Weight implements QuantizedWeightState {
         private final QuantizedMatrix matrix;
         private final GpuBuffer buffer;
         private boolean closed;
-        Weight(QuantizedMatrix matrix, GpuBuffer buffer) { this.matrix = matrix; this.buffer = buffer; }
-        @Override public long residentBytes() { open(); return matrix.bytes(); }
-        @Override public Completion project(KernelTensor input, KernelTensor output) {
+
+        Weight(QuantizedMatrix matrix, GpuBuffer buffer) {
+            this.matrix = matrix;
+            this.buffer = buffer;
+        }
+
+        @Override
+        public long residentBytes() {
+            open();
+            return matrix.bytes();
+        }
+
+        @Override
+        public Completion project(KernelTensor input, KernelTensor output) {
             open();
             int rows = Math.toIntExact(input.layout().shape().elements() / matrix.cols());
             var shape = new GemmF16.Shape(rows, matrix.rows(), matrix.cols(), matrix.cols(), matrix.cols(), matrix.rows(),
@@ -78,8 +124,11 @@ final class GpuQuantizedKernels implements AutoCloseable {
                 }
             });
         }
-        @Override public Completion gather(KernelTensor indices, KernelTensor output) {
-            open(); contracts.put("embedding", EMBEDDING_CONTRACT);
+
+        @Override
+        public Completion gather(KernelTensor indices, KernelTensor output) {
+            open();
+            contracts.put("embedding", EMBEDDING_CONTRACT);
             return backend.submitCommands(e -> {
                 try (var scratch = new GpuScratch(backend)) {
                     var ids = scratch.packed(e, indices, true);
@@ -88,10 +137,23 @@ final class GpuQuantizedKernels implements AutoCloseable {
                 }
             });
         }
-        private void open() { if (closed) { throw new IllegalStateException("Quantized GPU weight is closed"); } }
-        @Override public void close() {
-            if (!closed) { closed = true; try { buffer.close(); } finally { backend.releaseInferenceResource(this); } }
+
+        private void open() {
+            if (closed) {
+                throw new IllegalStateException("Quantized GPU weight is closed");
+            }
+        }
+
+        @Override
+        public void close() {
+            if (!closed) {
+                closed = true;
+                try {
+                    buffer.close();
+                } finally {
+                    backend.releaseInferenceResource(this);
+                }
+            }
         }
     }
-    @Override public void close() { try { embedding.close(); } finally { try { gemm.close(); } finally { cast.close(); } } }
 }

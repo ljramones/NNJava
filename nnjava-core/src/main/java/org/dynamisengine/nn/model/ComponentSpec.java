@@ -5,7 +5,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** Immutable, versioned configuration tree. Contains no tensors or runtime handles. */
+/**
+ * Immutable, versioned configuration tree. Contains no tensors or runtime handles.
+ */
 public record ComponentSpec(String type, int version, String name,
                             Map<String, String> attributes, List<ComponentSpec> children) {
     public ComponentSpec {
@@ -30,22 +32,37 @@ public record ComponentSpec(String type, int version, String name,
     }
 
     public long longValue(String key) {
-        try { return Long.parseLong(attribute(key)); }
-        catch (NumberFormatException error) { throw new IllegalArgumentException(name + ": invalid integer " + key, error); }
+        try {
+            return Long.parseLong(attribute(key));
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException(name + ": invalid integer " + key, error);
+        }
     }
 
     public int intValue(String key) {
-        try { return Math.toIntExact(longValue(key)); }
-        catch (ArithmeticException error) { throw new IllegalArgumentException(name + ": integer out of range " + key, error); }
+        try {
+            return Math.toIntExact(longValue(key));
+        } catch (ArithmeticException error) {
+            throw new IllegalArgumentException(name + ": integer out of range " + key, error);
+        }
     }
+
     public float floatValue(String key) {
-        try { return Float.parseFloat(attribute(key)); }
-        catch (NumberFormatException error) { throw new IllegalArgumentException(name + ": invalid float " + key, error); }
+        try {
+            return Float.parseFloat(attribute(key));
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException(name + ": invalid float " + key, error);
+        }
     }
+
     public double doubleValue(String key) {
-        try { return Double.parseDouble(attribute(key)); }
-        catch (NumberFormatException error) { throw new IllegalArgumentException(name + ": invalid number " + key, error); }
+        try {
+            return Double.parseDouble(attribute(key));
+        } catch (NumberFormatException error) {
+            throw new IllegalArgumentException(name + ": invalid number " + key, error);
+        }
     }
+
     public boolean booleanValue(String key) {
         return switch (attribute(key)) {
             case "true" -> true;

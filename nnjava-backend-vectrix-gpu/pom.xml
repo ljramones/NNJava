@@ -13,7 +13,11 @@
         <nn.native.args></nn.native.args>
     </properties>
     <dependencies>
-        <dependency><groupId>org.dynamisengine</groupId><artifactId>nnjava-inference</artifactId><scope>test</scope></dependency>
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
+            <artifactId>nnjava-inference</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
             <artifactId>nnjava-core</artifactId>
@@ -105,10 +109,14 @@
     </dependencies>
     <build>
         <testResources>
-            <testResource><directory>src/test/resources</directory></testResource>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
             <testResource>
                 <directory>${project.basedir}/../nnjava-integration-tests/src/test/resources</directory>
-                <includes><include>pretrained/**</include></includes>
+                <includes>
+                    <include>pretrained/**</include>
+                </includes>
             </testResource>
         </testResources>
         <plugins>

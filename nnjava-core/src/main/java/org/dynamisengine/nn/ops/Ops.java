@@ -223,18 +223,30 @@ public final class Ops {
         return MoreOps.divide(a, b);
     }
 
-    /** Channel-first cross-correlation with weights [outputs,inputs/groups,kernelHeight,kernelWidth]. */
+    /**
+     * Channel-first cross-correlation with weights [outputs,inputs/groups,kernelHeight,kernelWidth].
+     */
     public static Tensor conv2d(Tensor input, Tensor weights, Tensor bias, Conv2dConfig config) {
-        return SpatialOps.conv2d(input,weights,bias,config);
+        return SpatialOps.conv2d(input, weights, bias, config);
     }
 
-    public static Tensor conv2d(Tensor input, Tensor weights, Conv2dConfig config) { return conv2d(input,weights,null,config); }
+    public static Tensor conv2d(Tensor input, Tensor weights, Conv2dConfig config) {
+        return conv2d(input, weights, null, config);
+    }
 
-    /** Padding never wins; equal maxima route gradients to the first row-major value. */
-    public static Tensor maxPool2d(Tensor input, Pool2dConfig config) { return SpatialOps.pool2d(input,config,false); }
+    /**
+     * Padding never wins; equal maxima route gradients to the first row-major value.
+     */
+    public static Tensor maxPool2d(Tensor input, Pool2dConfig config) {
+        return SpatialOps.pool2d(input, config, false);
+    }
 
-    /** Averages only in-bounds cells; padding is excluded from the denominator. */
-    public static Tensor avgPool2d(Tensor input, Pool2dConfig config) { return SpatialOps.pool2d(input,config,true); }
+    /**
+     * Averages only in-bounds cells; padding is excluded from the denominator.
+     */
+    public static Tensor avgPool2d(Tensor input, Pool2dConfig config) {
+        return SpatialOps.pool2d(input, config, true);
+    }
 
     public static Tensor exp(Tensor x) {
         return MoreOps.unary(x, Operation.EXP);
@@ -272,12 +284,19 @@ public final class Ops {
         return MoreOps.reduce(x, new int[]{axis}, keep, Operation.ARGMAX);
     }
 
-    /** Provider-side inference sampling over the last axis; returns one INT32 token per row. */
+    /**
+     * Provider-side inference sampling over the last axis; returns one INT32 token per row.
+     */
     public static Tensor sample(Tensor logits, SamplingOptions options, long step) {
-        requireFloat(logits); java.util.Objects.requireNonNull(options);
-        if (logits.context().activeTape() != null) { throw new IllegalStateException("Sampling requires no active gradient tape"); }
+        requireFloat(logits);
+        java.util.Objects.requireNonNull(options);
+        if (logits.context().activeTape() != null) {
+            throw new IllegalStateException("Sampling requires no active gradient tape");
+        }
         Shape shape = logits.shape();
-        if (shape.rank() == 0 || shape.dimension(shape.rank() - 1) == 0 || step < 0) { throw new IllegalArgumentException("Invalid sampling shape or step"); }
+        if (shape.rank() == 0 || shape.dimension(shape.rank() - 1) == 0 || step < 0) {
+            throw new IllegalArgumentException("Invalid sampling shape or step");
+        }
         Shape rows = shape.prefix(shape.rank() - 1);
         if (!logits.context().supportsSampling(options, rows.elements(), shape.dimension(shape.rank() - 1))) {
             throw new UnsupportedOperationException("Provider does not support these sampling settings and dimensions");

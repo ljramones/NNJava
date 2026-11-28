@@ -1,8 +1,28 @@
 package org.dynamisengine.nn.backend;
 
-/** Optional frozen matrix storage. Import bytes are original little-endian GGML blocks. */
+/**
+ * Optional frozen matrix storage. Import bytes are original little-endian GGML blocks.
+ */
 public interface QuantizedWeightState extends AutoCloseable {
-    enum Format { Q4_0 }
+    /**
+     * Contiguous FP32 [m,columns] to FP32 [m,rows]; provider owns activation rounding policy.
+     */
+    Completion project(KernelTensor input, KernelTensor output);
+
+    /**
+     * Contiguous INT32 indices to FP32 rows, with invalid IDs reported through completion.
+     */
+    Completion gather(KernelTensor indices, KernelTensor output);
+
+    /**
+     * Physical packed weight bytes, excluding pipelines and temporary activations.
+     */
+    long residentBytes();
+
+    @Override
+    void close();
+
+    enum Format {Q4_0}
 
     record Spec(Format format, int rows, int columns) {
         public Spec {
@@ -12,14 +32,9 @@ public interface QuantizedWeightState extends AutoCloseable {
             }
             Math.multiplyExact((long) rows, columns);
         }
-        public long sourceBytes() { return Math.multiplyExact((long) rows * (columns / 32), 18); }
-    }
 
-    /** Contiguous FP32 [m,columns] to FP32 [m,rows]; provider owns activation rounding policy. */
-    Completion project(KernelTensor input, KernelTensor output);
-    /** Contiguous INT32 indices to FP32 rows, with invalid IDs reported through completion. */
-    Completion gather(KernelTensor indices, KernelTensor output);
-    /** Physical packed weight bytes, excluding pipelines and temporary activations. */
-    long residentBytes();
-    @Override void close();
+        public long sourceBytes() {
+            return Math.multiplyExact((long) rows * (columns / 32), 18);
+        }
+    }
 }
