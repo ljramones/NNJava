@@ -5,7 +5,8 @@
 perplexity and corpus-checked resume. This guide demonstrates FP32 CPU through
 Vectrix 4.1.0. The same workflow now supports [FP32 GPU training](gpu-training.md)
 on Metal in both modes with explicit supplied weights. Activation recomputation,
-mixed precision, SFT and LoRA remain separate work.
+mixed precision remain separate work. [SFT and LoRA](fine-tuning.md) reuse this
+workflow with response masks and explicit parameter selection.
 
 ## Token corpora and packing
 

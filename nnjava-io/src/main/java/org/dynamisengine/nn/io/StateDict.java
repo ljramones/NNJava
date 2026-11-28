@@ -95,6 +95,7 @@ public record StateDict(Map<String, TensorSnapshot> tensors, Map<String, String>
     }
 
     private static void requireParameterStorage(Module module) {
+        module.validatePersistentState();
         if (module.hasFrozenWeights()) {
             throw new UnsupportedOperationException("StateDict cannot serialize or replace frozen quantized weights; reload the source GGUF checkpoint");
         }

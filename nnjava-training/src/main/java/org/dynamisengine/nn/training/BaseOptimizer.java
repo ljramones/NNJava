@@ -16,6 +16,7 @@ public abstract class BaseOptimizer implements Optimizer {
     protected final ExecutionContext context;
     protected final List<ParameterGroup> groups;
     private final List<Entry> entries = new ArrayList<>();
+    private final Map<Parameter, Boolean> trainability = new IdentityHashMap<>();
     private final LearningRateSchedule schedule;
     private final String kind;
     private final Map<String, String> configuration;
@@ -45,6 +46,8 @@ public abstract class BaseOptimizer implements Optimizer {
                             selected = value.context();
                         }
                         selected.requireContext(value);
+                        boolean trainable = named.getValue().isTrainable();
+                        trainability.put(named.getValue(), trainable);
                         Integer previous = seen.putIfAbsent(value.id(), group);
                         if (previous != null) {
                             if (previous != group) {
@@ -53,6 +56,10 @@ public abstract class BaseOptimizer implements Optimizer {
                             continue;
                         }
                         String key = "group." + group + "." + named.getKey();
+                        if (!trainable) {
+                            config.put("frozen." + key, value.dtype() + ":" + value.shape());
+                            continue;
+                        }
                         config.put("parameter." + key, value.dtype() + ":" + value.shape());
                         Entry entry = new Entry(key, named.getValue(), group);
                         entries.add(entry);
@@ -196,6 +203,11 @@ public abstract class BaseOptimizer implements Optimizer {
         if (closed) {
             throw new IllegalStateException("Optimizer is closed");
         }
+        trainability.forEach((parameter, expected) -> {
+            if (parameter.isTrainable() != expected) {
+                throw new IllegalStateException("Trainability changed; rebuild the optimizer");
+            }
+        });
     }
 
     @Override

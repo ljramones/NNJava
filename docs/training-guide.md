@@ -10,6 +10,11 @@ retain their capability gates.
 
 For file-backed corpora, document packing/masks, explicit RoPE positions and
 token-normalized accumulation, see [LM pretraining](lm-training.md).
+[Fine-tuning and LoRA](fine-tuning.md) add response masks, alias-aware freezing,
+adapter builders/persistence and merge/unmerge. Set trainability or attach adapters
+before constructing a Trainer; rebuild it after changing the parameter selection.
+Trainer v3 checkpoints validate that selection; ordinary model state does not set
+trainability flags. Legacy v1/v2 Trainer metadata migrates for all-trainable models.
 
 ## Configure a run
 

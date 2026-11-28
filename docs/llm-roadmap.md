@@ -14,7 +14,9 @@ adapter are implemented; SmolLM2-135M passes scalar/SIMD CPU and both native Met
 GPU modes against independent reference tokens/logits, with cached generation.
 CPU [corpus pretraining](lm-training.md), document packing, token-weighted
 accumulation and exact resume are implemented. Further checkpoint compatibility,
-adaptation, shared-cache orchestration and scale features remain separate milestones. Explicit
+shared-cache orchestration and scale features remain separate milestones.
+[FP32 SFT/LoRA](fine-tuning.md) now implement response masks, alias-aware trainability,
+adapter-only files, merge/unmerge and exact resume on CPU and both Metal modes. Explicit
 [device sampling](gpu-sampling.md) is implemented with tensor logits/token feedback. The standalone
 GGUF/Metal experiment retains its own dependency and accuracy limits.
 
@@ -140,6 +142,9 @@ module now supplies a standard Llama adapter and [SmolLM2 CPU acceptance](pretra
   separate proposal.
 
 CPU L3 workflow acceptance is implemented with the `lm-pretraining` example.
+L4 FP32 acceptance is implemented with the `sft`/`lora` examples, independent factor
+gradient checks, unchanged frozen-base checks and native Metal/external JPMS tests.
+QLoRA, real-model adaptation quality and large-model training remain independent.
 [FP32 GPU training](gpu-training.md) now verifies complete Metal Trainer steps in
 both numerical modes and has a [two-size scaling baseline](gpu-training-validation-2026-11-28.md). Larger-workload
 training and precision qualification remain open. Training remains an independent

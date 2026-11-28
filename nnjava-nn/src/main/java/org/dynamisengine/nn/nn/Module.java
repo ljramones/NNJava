@@ -8,12 +8,34 @@ import java.util.Map;
 public interface Module extends AutoCloseable {
     Map<String, Parameter> namedParameters();
 
+    /**
+     * Monotonic module-tree generation, used by cached sessions.
+     */
+    default long structureVersion() {
+        return children().values().stream().mapToLong(Module::structureVersion).sum();
+    }
+
+    default Map<String, Parameter> trainableParameters() {
+        return Parameters.trainable(this);
+    }
+
+    /**
+     * Check that named parameter/state archives represent the current execution state.
+     */
+    default void validatePersistentState() {
+        children().values().forEach(Module::validatePersistentState);
+    }
+
     default Map<String, Module> children() {
         return Map.of();
     }
 
-    /** Whether inference storage exists outside namedParameters; ordinary StateDict cannot represent it. */
-    default boolean hasFrozenWeights() { return children().values().stream().anyMatch(Module::hasFrozenWeights); }
+    /**
+     * Whether inference storage exists outside namedParameters; ordinary StateDict cannot represent it.
+     */
+    default boolean hasFrozenWeights() {
+        return children().values().stream().anyMatch(Module::hasFrozenWeights);
+    }
 
     default Map<String, String> configuration() {
         return Map.of("$type", getClass().getName());

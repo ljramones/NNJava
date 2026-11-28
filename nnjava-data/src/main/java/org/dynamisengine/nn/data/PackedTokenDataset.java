@@ -1,13 +1,10 @@
 package org.dynamisengine.nn.data;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Objects;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.Shape;
 import org.dynamisengine.nn.tensor.Tensor;
+
+import java.util.*;
 
 /**
  * Deterministic document-local next-token pairs, optionally packed into fixed-width rows.
@@ -15,57 +12,122 @@ import org.dynamisengine.nn.tensor.Tensor;
  */
 public final class PackedTokenDataset implements Dataset {
     private final TokenCorpus corpus;
+    private final TokenCorpus lossMask;
     private final int width, vocabulary, padding, ignore;
     private final List<List<Fragment>> rows;
     private final String identity;
     private boolean closed;
 
     private PackedTokenDataset(Builder builder) {
-        corpus = builder.corpus; width = builder.width; vocabulary = builder.vocabulary;
-        padding = builder.padding; ignore = builder.ignore;
+        corpus = builder.corpus;
+        width = builder.width;
+        vocabulary = builder.vocabulary;
+        padding = builder.padding;
+        ignore = builder.ignore;
+        lossMask = builder.lossMask;
         if (width < 1 || vocabulary < 1 || padding < 0 || padding >= vocabulary || ignore >= 0 && ignore < vocabulary) {
             throw new IllegalArgumentException("Invalid token dataset width, vocabulary, padding, or ignore index");
         }
         var result = new ArrayList<List<Fragment>>();
-        var row = new ArrayList<Fragment>(); int used = 0;
+        var row = new ArrayList<Fragment>();
+        int used = 0;
+        if (lossMask != null && lossMask.documentCount() != corpus.documentCount()) {
+            throw new IllegalArgumentException("Loss mask document count mismatch");
+        }
         for (int document = 0; document < corpus.documentCount(); document++) {
+            if (lossMask != null && lossMask.documentLength(document) != corpus.documentLength(document)) {
+                throw new IllegalArgumentException("Loss mask document length mismatch");
+            }
             int pairs = Math.max(0, corpus.documentLength(document) - 1), offset = 0;
             while (offset < pairs) {
                 int count = Math.min(width - used, pairs - offset);
-                row.add(new Fragment(document, offset, used, count)); used += count; offset += count;
-                if (used == width) { result.add(List.copyOf(row)); row.clear(); used = 0; }
+                row.add(new Fragment(document, offset, used, count));
+                used += count;
+                offset += count;
+                if (used == width) {
+                    result.add(List.copyOf(row));
+                    row.clear();
+                    used = 0;
+                }
             }
-            if (!builder.pack && used > 0) { result.add(List.copyOf(row)); row.clear(); used = 0; }
+            if (!builder.pack && used > 0) {
+                result.add(List.copyOf(row));
+                row.clear();
+                used = 0;
+            }
         }
-        if (used > 0) { result.add(List.copyOf(row)); }
+        if (used > 0) {
+            result.add(List.copyOf(row));
+        }
         rows = List.copyOf(result);
-        identity = "packed-tokens:v1:" + corpus.identity() + ":" + width + ":" + vocabulary + ":" + padding + ":" + ignore + ":" + builder.pack;
+        identity = "packed-tokens:v1:" + corpus.identity() + ":" + width + ":" + vocabulary + ":" + padding + ":" + ignore + ":" + builder.pack
+                + (lossMask == null ? "" : ":loss-mask:" + lossMask.identity());
     }
 
-    public static Builder builder(TokenCorpus corpus) { return new Builder(corpus); }
-    @Override public long size() { ensureOpen(); return rows.size(); }
-    @Override public String checkpointIdentity() { ensureOpen(); corpus.identity(); return identity; }
+    public static Builder builder(TokenCorpus corpus) {
+        return new Builder(corpus);
+    }
 
-    /** Fields: tokens/labels [B,T], positions [B,1,T], allowed [B,1,T,T]. True means allowed. */
-    @Override public Batch batch(ExecutionContext context, int[] indices) {
-        ensureOpen(); context.ensureOpen(); Objects.requireNonNull(indices);
-        for (int index : indices) { Objects.checkIndex(index, rows.size()); }
+    @Override
+    public long size() {
+        ensureOpen();
+        return rows.size();
+    }
+
+    @Override
+    public String checkpointIdentity() {
+        ensureOpen();
+        corpus.identity();
+        if (lossMask != null) {
+            lossMask.identity();
+        }
+        return identity;
+    }
+
+    /**
+     * Fields: tokens/labels [B,T], positions [B,1,T], allowed [B,1,T,T]. True means allowed.
+     */
+    @Override
+    public Batch batch(ExecutionContext context, int[] indices) {
+        ensureOpen();
+        context.ensureOpen();
+        Objects.requireNonNull(indices);
+        for (int index : indices) {
+            Objects.checkIndex(index, rows.size());
+        }
         int elements = Math.multiplyExact(indices.length, width);
         int[] tokens = new int[elements], labels = new int[elements], positions = new int[elements];
         boolean[] allowed = new boolean[Math.multiplyExact(elements, width)];
-        Arrays.fill(tokens, padding); Arrays.fill(labels, ignore);
+        Arrays.fill(tokens, padding);
+        Arrays.fill(labels, ignore);
         for (int b = 0; b < indices.length; b++) {
             // Padding queries attend only to themselves, avoiding fully masked softmax rows.
-            for (int q = 0; q < width; q++) { allowed[(b * width + q) * width + q] = true; }
+            for (int q = 0; q < width; q++) {
+                allowed[(b * width + q) * width + q] = true;
+            }
             for (Fragment fragment : rows.get(indices[b])) {
                 int[] data = corpus.read(fragment.document, fragment.offset, fragment.count + 1);
+                int[] mask = lossMask == null ? null : lossMask.read(fragment.document, fragment.offset, fragment.count + 1);
+                if (mask != null) {
+                    for (int flag : mask) {
+                        if (flag != 0 && flag != 1) {
+                            throw new IllegalArgumentException("Loss mask values must be 0 or 1");
+                        }
+                    }
+                }
                 for (int token : data) {
-                    if (token < 0 || token >= vocabulary) { throw new IllegalArgumentException("Corpus token outside dataset vocabulary"); }
+                    if (token < 0 || token >= vocabulary) {
+                        throw new IllegalArgumentException("Corpus token outside dataset vocabulary");
+                    }
                 }
                 for (int i = 0; i < fragment.count; i++) {
                     int q = fragment.column + i, index = b * width + q;
-                    tokens[index] = data[i]; labels[index] = data[i + 1]; positions[index] = i;
-                    for (int k = fragment.column; k <= q; k++) { allowed[index * width + k] = true; }
+                    tokens[index] = data[i];
+                    labels[index] = mask == null || mask[i + 1] == 1 ? data[i + 1] : ignore;
+                    positions[index] = i;
+                    for (int k = fragment.column; k <= q; k++) {
+                        allowed[index * width + k] = true;
+                    }
                 }
             }
         }
@@ -76,23 +138,71 @@ public final class PackedTokenDataset implements Dataset {
             fields.put("positions", context.tensor(positions, Shape.of(indices.length, 1, width)));
             fields.put("allowed", context.tensor(allowed, Shape.of(indices.length, 1, width, width)));
             return new Batch(fields);
-        } catch (RuntimeException | Error error) { fields.values().forEach(Tensor::close); throw error; }
+        } catch (RuntimeException | Error error) {
+            fields.values().forEach(Tensor::close);
+            throw error;
+        }
     }
 
-    private void ensureOpen() { if (closed) { throw new IllegalStateException("Token dataset is closed"); } }
-    @Override public void close() { closed = true; }
-    private record Fragment(int document, int offset, int column, int count) { }
+    private void ensureOpen() {
+        if (closed) {
+            throw new IllegalStateException("Token dataset is closed");
+        }
+    }
+
+    @Override
+    public void close() {
+        closed = true;
+    }
+
+    private record Fragment(int document, int offset, int column, int count) {
+    }
 
     public static final class Builder {
         private final TokenCorpus corpus;
+        private TokenCorpus lossMask;
         private int width = 128, vocabulary, padding, ignore = -100;
         private boolean pack = true;
-        private Builder(TokenCorpus corpus) { this.corpus = Objects.requireNonNull(corpus); }
-        public Builder sequenceLength(int value) { width = value; return this; }
-        public Builder vocabularySize(int value) { vocabulary = value; return this; }
-        public Builder paddingToken(int value) { padding = value; return this; }
-        public Builder ignoreIndex(int value) { ignore = value; return this; }
-        public Builder packDocuments(boolean value) { pack = value; return this; }
-        public PackedTokenDataset build() { return new PackedTokenDataset(this); }
+
+        private Builder(TokenCorpus corpus) {
+            this.corpus = Objects.requireNonNull(corpus);
+        }
+
+        public Builder sequenceLength(int value) {
+            width = value;
+            return this;
+        }
+
+        public Builder vocabularySize(int value) {
+            vocabulary = value;
+            return this;
+        }
+
+        public Builder paddingToken(int value) {
+            padding = value;
+            return this;
+        }
+
+        public Builder ignoreIndex(int value) {
+            ignore = value;
+            return this;
+        }
+
+        public Builder packDocuments(boolean value) {
+            pack = value;
+            return this;
+        }
+
+        /**
+         * Borrows matching 0/1 flags selecting original tokens as prediction targets, before shifting.
+         */
+        public Builder lossMask(TokenCorpus value) {
+            lossMask = Objects.requireNonNull(value);
+            return this;
+        }
+
+        public PackedTokenDataset build() {
+            return new PackedTokenDataset(this);
+        }
     }
 }

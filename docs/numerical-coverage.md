@@ -18,7 +18,9 @@ and [GPU tensor operations](gpu-tensor-operations.md) for layouts and semantic s
 [GPU sampling](gpu-sampling.md) adds provider sampling and tensor-token feedback;
 [paged inference](gpu-paged-inference.md) adds explicit FP16 cache/attention and
 whole-decoder replay. [GPU training](gpu-training.md) adds cross-entropy,
-SGD/AdamW and full packed-transformer Trainer steps in both Metal modes. This
+SGD/AdamW and full packed-transformer Trainer steps in both Metal modes.
+[FP32 fine-tuning](fine-tuning.md) composes existing kernels for masked SFT and
+LoRA; it adds no NNJava numerical kernels or implicit CPU fallback. This
 coverage table describes upstream availability; it is not a claim that every row
 is already wired through NNJava.
 

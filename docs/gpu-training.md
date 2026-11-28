@@ -100,7 +100,10 @@ inside timing workers. Reports retain source identity, artifact hashes, corpus a
 initial-weight identity, raw samples and numerical gates. These small-model
 measurements do not establish real-model training throughput or driver-wide peak
 memory. Vulkan, convolution/pooling, GPU random initialization, mixed precision,
-activation recomputation, SFT and LoRA remain separate qualification work.
+and activation recomputation remain separate qualification work.
+[FP32 SFT and LoRA](fine-tuning.md) now have separate CPU/Metal gradient, frozen-base,
+adapter persistence and exact-resume checks, including a GPU-only JPMS consumer.
+They do not add a GPU random initializer or qualify QLoRA.
 
 The [recorded validation and scaling baseline](gpu-training-validation-2026-11-28.md)
 includes two fixture sizes, both GPU modes, scalar/SIMD CPU controls, raw reports

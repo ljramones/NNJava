@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "scope": "FP32 response-masked SFT and Linear LoRA library workflow; correctness fixtures, not real-model adaptation or performance qualification",
+  "java": "25.0.4",
+  "hardware": "Apple M4 Max",
+  "vectrix": "4.1.0",
+  "dynamisgpu": "1.14.1",
+  "source_base": "4addec6",
+  "source_identity": "Implementation committed alongside this evidence; audited formatting preserved separately in c5eabdd",
+  "verification": [
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal install",
+      "status": "passed",
+      "results": {
+        "tests": 420,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -Psimd,gpu,benchmarks,metal test",
+      "status": "passed",
+      "results": {
+        "tests": 420,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -f examples/pom.xml -Pgpu verify",
+      "status": "passed"
+    },
+    {
+      "command": "python3 tools/verify_module_consumers.py --gpu-metal",
+      "status": "passed",
+      "checks": [
+        "public masked SFT and LoRA on exact and throughput Metal",
+        "CPU numerical backend and JPMS CPU module absent from GPU consumer",
+        "unchanged frozen base and no base gradients",
+        "adapter-only reload, merge parity and bit-exact unmerge",
+        "byte-identical full training resume, including dropout/optimizer/loader/metrics",
+        "existing format/tokenizer/model/generation isolation and small Q4_0 references"
+      ]
+    },
+    {
+      "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "status": "passed",
+      "tests": 19
+    },
+    {
+      "command": "mvn -B -q -o -pl nnjava-integration-tests -am -Dtest=LanguageModelTrainingTest -Dsurefire.failIfNoSpecifiedTests=false test",
+      "status": "passed",
+      "checks": [
+        "enhanced existing test strips trainability metadata from v1/v2 archives",
+        "all-trainable migration accepted; frozen selections rejected before model/loader mutation"
+      ]
+    },
+    {
+      "command": "mvn -B -q -o -Psimd -pl nnjava-integration-tests -am -Dtest=LanguageModelTrainingTest -Dsurefire.failIfNoSpecifiedTests=false test",
+      "status": "passed"
+    }
+  ],
+  "test_count_scope": "420 tests in the main reactor including GPU and benchmark modules; excludes 7 stale reports from the separate experimental nnjava-gguf-metal project",
+  "new_tests": {
+    "FineTuningTest": 6,
+    "LoraTest": 9,
+    "GpuFineTuningHardwareTest": 4,
+    "example_smoke": 2
+  },
+  "acceptance": [
+    "original-token binary masks shift with targets across packing/fragment lookahead",
+    "file-backed mask lengths/flags/content identity and all-zero windows",
+    "alias-aware freezing clears stale gradients and preserves input-gradient propagation",
+    "optimizer slots/decay only for selected trainable leaves",
+    "independent double-precision A/B/input-gradient algebra for a linear projection",
+    "strict target/capability validation before allocation",
+    "vector/batched projection parity and mixed-mode merge rejection",
+    "base weights remain bit-identical and have no leaf gradients",
+    "adapter CRC/names/shapes/base-fingerprint rejection before normal mutation",
+    "tied readout can adapt unmerged but cannot merge into shared weights",
+    "old sessions reject graph attachment; new sessions retain cached/full parity",
+    "merged archives/training and stale base/factor use rejected",
+    "full dropout/optimizer/loader checkpoint continuation is byte-identical"
+  ],
+  "numerical_gates": {
+    "exact_cpu_gpu": "bit-identical selected FP32 loss/gradients/weights/optimizer moments",
+    "throughput_cpu_gpu": "abs(actual-reference) <= 3e-4 * max(1,abs(reference))",
+    "merged_logits": "absolute tolerance up to 3e-5 on the fixture; operation order differs",
+    "unmerge": "original base FP32 bits restored"
+  },
+  "cpu_examples": {
+    "sft": {
+      "perplexity_before": 26.543,
+      "perplexity_after": 1.753,
+      "trainable_values": 80
+    },
+    "lora": {
+      "perplexity_before": 26.543,
+      "perplexity_after": 1.443,
+      "trainable_values": 148
+    },
+    "supervised_tokens": 8,
+    "architecture": "2 blocks, width 8, vocabulary 10, untied output, length-4 packed rows; LoRA rank 2, alpha 4, dropout 0.1",
+    "quality_or_performance_benchmark": false
+  },
+  "gpu_only_consumer": {
+    "modes": [
+      "vectrix-gpu-exact",
+      "dynamis-gpu-throughput"
+    ],
+    "sft_perplexity": [
+      9.923,
+      5.198
+    ],
+    "lora_perplexity": [
+      9.923,
+      6.97
+    ],
+    "supervised_tokens": 8,
+    "cpu_backend_present": false,
+    "initialization": "explicit application-supplied base weights and nonzero A; B zero; no numerical provider fallback"
+  },
+  "installed_snapshot_jar_sha256": {
+    "nnjava-core": "cc62ef808ee69f3fc39c87ec7bada9770ae3f3108d78a4217cecdd1bca782b59",
+    "nnjava-nn": "28ce081e66a200703c353099c0ffd1d503993078580b3d49498b94c34b42f654",
+    "nnjava-data": "f6cf99b10e1054dbdc8ac795a0d06219014324299ee5e1a5d548cfef1ec4067c",
+    "nnjava-training": "f57df2af8b1b0992e58c6dfc9d66c7634a048badf0c1f760633d70bdde89497c",
+    "nnjava-io": "b768e07367e906cae0b1c6bbf1a69cafe8c19d111a35be21541e5d58f76c751c",
+    "nnjava-transformer": "740ef118759719e7d639882ab05a1591ff69f5b7157f22e4d0d8dc78c3f57392",
+    "nnjava-examples": "56be90d4a3d3f71026c5a99f610eff29dd93ec4290a8f034d4fecec1caa5a2f4",
+    "nnjava-backend-vectrix-gpu": "46f4395f9c9e272842266a0e25e93bd9ba3e0dd51eb53d67dfb851df7276e0b5"
+  },
+  "preserved_release_candidate": {
+    "path": "target/release-rc1-verified/nnjava-0.1.0-rc1-maven.zip",
+    "sha256": "b6ff7f92a29cc9b95d1ead9b0e3e91011dd1142588cf539655cc7b2aac8e3df5",
+    "regenerated_or_published": false
+  },
+  "limitations": [
+    "FP32 Linear adapters; QLoRA and mixed-precision training unqualified",
+    "GPU random initialization unsupported; zero A and B must be replaced before training",
+    "adapter-only persistence intentionally reads base parameters to the host for fingerprinting",
+    "adapter-only files omit optimizer/RNG/loader state; exact continuation requires Trainer checkpoint",
+    "model-only state does not change trainability; configure selection/LoRA before restoring Trainer",
+    "merge requires evaluation mode and frozen untied weights; device backups consume base-matrix storage",
+    "finite indexed masked corpora; no unbounded streams or token-budget batching",
+    "real-model adaptation quality, larger-model training and Vulkan are unqualified",
+    "existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged"
+  ]
+}

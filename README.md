@@ -11,8 +11,9 @@ runs SmolLM2-135M against independent tokenizer/logit references on scalar/SIMD 
 and both native Metal GPU modes, including cached generation. CPU corpus
 pretraining now includes packed documents, token-normalized accumulation, held-out
 perplexity and exact resume. FP32 packed-transformer training now also runs on
-native Metal in both GPU modes. Fine-tuning, mixed precision and optimized serving
-remain on the roadmap. A separate experimental GGUF/Metal path is described below.
+native Metal in both GPU modes. Response-masked SFT, alias-aware freezing and FP32
+LoRA with adapter persistence/merge and exact training resume are implemented on
+CPU and Metal. Mixed precision and optimized serving remain on the roadmap. A separate experimental GGUF/Metal path is described below.
 
 The current completion target is [LLM inference v1](docs/inference-v1.md).
 [Q4_0 GGUF inference](docs/quantized-inference.md) now uses frozen GPU weights
@@ -38,6 +39,8 @@ mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=linear-regression
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=mlp-xor
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=causal-lm
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lm-pretraining
+mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=sft
+mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lora
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=autoencoder
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=cnn
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=rnn
@@ -75,7 +78,7 @@ examples module, integration tests, and optional benchmarks/GPU adapters. The
 | Differentiation | First-order reverse mode, shared-input accumulation, broadcast/index gradients, saved-storage mutation checks, and explicit lifetime handling. |
 | Fluent construction | Immutable sequential/Linear and causal-decoder definitions, versioned definition files, named components, inferred sample shapes, reproducible seeds, and pre-allocation validation. |
 | Networks | Recursive modules, Linear, grouped/depthwise Conv2d, pooling, RNN/LSTM/GRU cells and sequences, explicit recurrent state/masks, activations, embeddings, dropout, norms, residuals, and tied weights. |
-| Training | Fluent Trainer/optimizer/loader APIs, MSE/cross-entropy, SGD/AdamW, groups/schedules, clipping, weighted evaluation, callbacks, stopping/cancellation, deterministic batching, packed token corpora, token-weighted accumulation and perplexity. |
+| Training | Fluent Trainer/optimizer/loader APIs, MSE/cross-entropy, SGD/AdamW, groups/schedules, clipping, weighted evaluation, callbacks, stopping/cancellation, deterministic batching, packed token corpora, token-weighted accumulation, perplexity, response loss masks, parameter freezing and FP32 LoRA. |
 | Persistence | Named state, aliases, module configuration/modes, optimizer slots/counters, random counters, loader metadata, CRC validation, and atomic replacement. |
 | Pretrained IO | Independent mapped GGUF v3/safetensors readers, checked local shard indexes, explicit weight names/transposes/ties, bounded tensor staging, and optional F16/BF16 storage expansion. |
 | Transformers | Configurable multi-layer causal decoders, MHA/MQA/GQA, masks/RoPE, feed-forward variants, norms/tied readouts, and independent prefill/decode cache sessions. |
@@ -94,6 +97,8 @@ The [training guide](docs/training-guide.md) covers Trainer configuration, data,
 evaluation, callbacks, and reproducible mid-epoch checkpoint resume. Explicit
 training loops remain supported. The [LM pretraining guide](docs/lm-training.md)
 covers file-backed corpora, document masks/positions and optimizer-window resume.
+The [fine-tuning guide](docs/fine-tuning.md) covers selected-parameter SFT, LoRA
+builders, adapter-only files, full resume and merge/session rules.
 The [CNN guide](docs/cnn-guide.md) covers convolution/pooling geometry, gradients,
 fluent builders, and the runnable image-classification example.
 The [recurrent guide](docs/recurrent-guide.md) covers RNN/LSTM/GRU construction,

@@ -105,10 +105,13 @@ It rejects unsupported operations/layouts before submission and never
 performs implicit CPU numerical fallback. Explicit host readbacks may unpack a
 view from its allocation on the host.
 
-Stateful optimizers, cross-entropy, normal initialization and general FP16/BF16 Ops
-remain unsupported through this adapter. These gates must pass before claiming
-complete Trainer workflows. Supplied-weight model construction and FP32 transformer
-inference now pass on Metal through the explicit loading policy; see
+FP32 cross-entropy, SGD/AdamW and complete packed-transformer Trainer workflows
+now pass on Metal in both modes; see [GPU training](gpu-training.md).
+[SFT and LoRA](fine-tuning.md) also verify response masks, freezing, factor
+gradients, adapter portability and exact resume. Random normal initialization and
+general FP16/BF16 Ops remain unsupported through this adapter; applications supply
+initial weights explicitly. Supplied-weight model construction and FP32 transformer
+inference pass on Metal through the explicit loading policy; see
 [GPU model inference](gpu-model-inference.md). See [GPU neural operations](gpu-neural-operations.md)
 for the tested compositions, row limits and tier choices.
 The [tensor-operation guide](gpu-tensor-operations.md) adds embedding/rotary/masked
@@ -117,7 +120,9 @@ The [GPU sampling guide](gpu-sampling.md) covers tensor-token generation with no
 logit downloads. The optional [paged inference policy](gpu-paged-inference.md)
 integrates FP16 Q/K/V attention/cache storage and whole-decoder replay in throughput
 mode without adding native dependencies to transformer or generation. Shared
-pools, per-step arenas and controlled performance measurements remain subsequent work.
+pools and per-step arenas remain subsequent work. Controlled CPU/Metal measurements
+are recorded in the [inference baseline](inference-benchmark-results-2026-11-28.md)
+and [training baseline](gpu-training-validation-2026-11-28.md).
 
 Native runtimes are supplied by the application. DynamisGPU 1.14.1's native jars
 export provider constructors but do not register `GpuProvider` services; the adapter

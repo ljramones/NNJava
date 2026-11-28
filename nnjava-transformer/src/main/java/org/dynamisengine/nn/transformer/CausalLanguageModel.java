@@ -327,12 +327,14 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         private int recordingTokens, recordings, runs;
         private final Parameter[] parameters;
         private final long[] versions;
+        private final long structureVersion;
         private long length;
         private boolean closed, failed;
 
         private InferenceSession(CausalLanguageModel model, int batchSize, InferenceOptions options) {
             this.model = model;
             model.ensureOpen();
+            structureVersion = model.structureVersion();
             if (batchSize <= 0) { throw new IllegalArgumentException("Session batch size must be positive"); }
             this.batchSize = batchSize;
             this.options = java.util.Objects.requireNonNull(options);
@@ -439,6 +441,7 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         }
         private void ensureOpen() {
             model.ensureOpen();
+            if (structureVersion != model.structureVersion()) { throw new IllegalStateException("Model structure changed; create a new inference session"); }
             if (closed || failed) { throw new IllegalStateException(failed ? "Inference session failed; close it and create another" : "Inference session is closed"); }
         }
         @Override public void close() {

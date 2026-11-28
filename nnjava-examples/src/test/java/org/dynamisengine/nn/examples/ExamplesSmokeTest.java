@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
  * These small fixtures exercise the runnable public-API workflows, including temporary-file cleanup.
  */
 class ExamplesSmokeTest {
+    @Test void supervisedFineTuningMasksResponsesAndResumes() throws Exception { Examples.main(new String[]{"sft"}); }
+    @Test void loraTrainsReloadsMergesAndResumes() throws Exception { Examples.main(new String[]{"lora"}); }
     @Test
     void corpusPretrainingEvaluatesAndResumesExactly() throws Exception {
         Examples.main(new String[]{"lm-pretraining"});

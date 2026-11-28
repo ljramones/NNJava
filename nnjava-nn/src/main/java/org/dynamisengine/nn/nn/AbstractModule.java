@@ -17,6 +17,7 @@ public abstract class AbstractModule implements Module {
     private final Map<String, Module> children = new LinkedHashMap<>();
     private boolean training = true;
     private boolean closed;
+    private long structureVersion;
 
     protected AbstractModule(ExecutionContext context) {
         this.context = java.util.Objects.requireNonNull(context);
@@ -44,6 +45,7 @@ public abstract class AbstractModule implements Module {
             context.requireContext(value);
         }
         own.put(name, parameter);
+        structureVersion++;
         return parameter;
     }
 
@@ -58,6 +60,7 @@ public abstract class AbstractModule implements Module {
             }
         }
         children.put(name, child);
+        structureVersion++;
         child.training(training);
         return child;
     }
@@ -67,6 +70,25 @@ public abstract class AbstractModule implements Module {
         if (name == null || name.isBlank() || name.contains(".") || name.startsWith("$")) {
             throw new IllegalArgumentException("Invalid registration name");
         }
+    }
+
+    final void removeChild(String name, Module expected) {
+        ensureOpen();
+        if (children.get(name) != expected) {
+            throw new IllegalStateException("Module child changed");
+        }
+        children.remove(name);
+        structureVersion++;
+    }
+
+    @Override
+    public final long structureVersion() {
+        ensureOpen();
+        long result = structureVersion;
+        for (var child : children.values()) {
+            result = Math.addExact(result, child.structureVersion());
+        }
+        return result;
     }
 
     protected final Parameter constantParameter(String name, Shape shape, float value) {
@@ -175,16 +197,30 @@ public abstract class AbstractModule implements Module {
             closed = true;
             RuntimeException failure = null;
             for (var child : children.values()) {
-                try { child.close(); } catch (RuntimeException error) {
-                    if (failure == null) { failure = error; } else if (failure != error) { failure.addSuppressed(error); }
+                try {
+                    child.close();
+                } catch (RuntimeException error) {
+                    if (failure == null) {
+                        failure = error;
+                    } else if (failure != error) {
+                        failure.addSuppressed(error);
+                    }
                 }
             }
             for (var parameter : own.values()) {
-                try { parameter.close(); } catch (RuntimeException error) {
-                    if (failure == null) { failure = error; } else if (failure != error) { failure.addSuppressed(error); }
+                try {
+                    parameter.close();
+                } catch (RuntimeException error) {
+                    if (failure == null) {
+                        failure = error;
+                    } else if (failure != error) {
+                        failure.addSuppressed(error);
+                    }
                 }
             }
-            if (failure != null) { throw failure; }
+            if (failure != null) {
+                throw failure;
+            }
         }
     }
 }

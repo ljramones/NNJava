@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.dynamisengine.nn.data.*;
 import org.dynamisengine.nn.io.StateDict;
 import org.dynamisengine.nn.nn.Linear;
+import org.dynamisengine.nn.nn.Parameters;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.Shape;
@@ -108,12 +109,22 @@ class LanguageModelTrainingTest {
              var data = new TensorDataset(Map.of("input",input,"target",target)); var loader = DataLoader.builder(context,data).batchSize(1).build();
              var trainer = Trainer.builder().model(model).build(); var accumulated = Trainer.builder().model(model).accumulationSteps(2).build()) {
             trainer.fit(loader,null,1,1); trainer.save(path,loader); var current = Checkpoint.read(path);
-            var metadata = new LinkedHashMap<>(current.metadata()); metadata.put("trainer.version","1");
-            metadata.remove("trainer.forward"); metadata.remove("trainer.accumulationSteps"); metadata.remove("loader.datasetIdentity");
-            Checkpoint.write(path,new Checkpoint.Loaded(current.model(),current.optimizer(),metadata));
-            trainer.restore(path,loader); assertEquals(new Trainer.Progress(0,1,1),trainer.progress());
-            assertThrows(IllegalArgumentException.class, () -> accumulated.restore(path,loader));
-            assertEquals(1,loader.state().cursor());
+            for (String version:List.of("1","2")) {
+                var metadata = new LinkedHashMap<>(current.metadata()); metadata.put("trainer.version",version); metadata.remove("trainer.trainability");
+                if (version.equals("1")) { metadata.remove("trainer.forward"); metadata.remove("trainer.accumulationSteps"); metadata.remove("loader.datasetIdentity"); }
+                Checkpoint.write(path,new Checkpoint.Loaded(current.model(),current.optimizer(),metadata));
+                trainer.restore(path,loader); assertEquals(new Trainer.Progress(0,1,1),trainer.progress());
+                assertThrows(IllegalArgumentException.class, () -> accumulated.restore(path,loader));
+                assertEquals(1,loader.state().cursor());
+                try (var frozen=new Linear(context,1,2,99); var fresh=DataLoader.builder(context,data).batchSize(1).build()) {
+                    Parameters.trainOnly(frozen,"bias"); var before=StateDict.capture(frozen);
+                    try (var selected=Trainer.builder().model(frozen).build()) {
+                        var error=assertThrows(IllegalArgumentException.class, () -> selected.restore(path,fresh));
+                        assertTrue(error.getMessage().contains("Legacy Trainer")); assertEquals(0,fresh.state().cursor());
+                        before.tensors().forEach((name,value) -> { try (var actual=frozen.namedParameters().get(name).value()) { assertArrayEquals(value.floats(),actual.toFloatArray()); } });
+                    }
+                }
+            }
         }
     }
 

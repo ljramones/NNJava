@@ -59,6 +59,28 @@ public final class TensorAccess {
         return tensor.state.tapeId;
     }
 
+    public static void validateParameter(Tensor tensor) {
+        tensor.checkOpen();
+        if (tensor.dtype() != DType.FP32 || tensor.state.tapeId != 0 || tensor.state.readOnly
+                || !tensor.layout().isContiguous() || tensor.layout().offset() != 0
+                || tensor.shape().elements() != tensor.state.storage.buffer.elements()) {
+            throw new IllegalArgumentException("Parameters require a complete writable FP32 leaf allocation");
+        }
+    }
+
+    public static void validateTrainability(Tensor tensor) {
+        validateParameter(tensor);
+        if (tensor.context().activeTape() != null || tensor.state.storage.savedValues != 0) {
+            throw new IllegalStateException("Change trainability outside gradient recording/backward");
+        }
+    }
+
+    public static void trainable(Tensor tensor, boolean value) {
+        validateTrainability(tensor);
+        if (!value) { tensor.clearGradient(); }
+        tensor.state.requiresGrad = value;
+    }
+
     /**
      * Internal mutation generation, also used to reject stale inference caches.
      */
