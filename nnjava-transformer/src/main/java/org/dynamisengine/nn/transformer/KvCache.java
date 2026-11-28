@@ -75,11 +75,14 @@ public final class KvCache implements AutoCloseable, org.dynamisengine.nn.runtim
         return view(values);
     }
 
-    @Override public Tensor attend(Tensor query, Tensor key, Tensor value, Tensor allowed) {
+    @Override
+    public Tensor attend(Tensor query, Tensor key, Tensor value, Tensor allowed) {
         return attend(query, key, value, allowed, null);
     }
+
     Tensor attend(Tensor query, Tensor key, Tensor value, Tensor allowed, org.dynamisengine.nn.nn.Dropout dropout) {
-        long position = length(); append(key, value);
+        long position = length();
+        append(key, value);
         try (Tensor keys = keys(); Tensor values = values()) {
             return Attention.scaledDotProduct(query, keys, values, allowed, true, position, dropout);
         }

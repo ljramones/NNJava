@@ -71,6 +71,7 @@ public final class GpuBackend implements Backend {
     private GpuQuantizedKernels quantized;
     private boolean closed;
     private long tensorLimit = Long.MAX_VALUE;
+
     public GpuBackend(GpuDevice gpu, GpuMode mode) {
         this.gpu = Objects.requireNonNull(gpu, "gpu");
         this.mode = Objects.requireNonNull(mode, "mode");
@@ -200,8 +201,13 @@ public final class GpuBackend implements Backend {
         return Map.copyOf(contracts);
     }
 
-    public Map<OptimizerCall.Kind, AccuracyContract> optimizerAccuracyContracts() { return training.optimizerContracts(); }
-    public Map<OptimizerCall.Kind, String> optimizerTiers() { return training.optimizerTiers(); }
+    public Map<OptimizerCall.Kind, AccuracyContract> optimizerAccuracyContracts() {
+        return training.optimizerContracts();
+    }
+
+    public Map<OptimizerCall.Kind, String> optimizerTiers() {
+        return training.optimizerTiers();
+    }
 
     void selected(Operation operation, String tier, AccuracyContract contract) {
         tiers.put(operation, tier);
@@ -312,7 +318,9 @@ public final class GpuBackend implements Backend {
         if (dtype != DType.FP32) {
             return false;
         }
-        if (GpuTrainingKernels.handles(operation)) { return true; }
+        if (GpuTrainingKernels.handles(operation)) {
+            return true;
+        }
         if (GpuNeuralKernels.handles(operation)) {
             return operation != Operation.GELU && operation != Operation.GELU_BACKWARD
                     || gpu.capabilities().dataTypes().contains(GpuCapabilities.INT64);
@@ -346,7 +354,9 @@ public final class GpuBackend implements Backend {
         if (GpuNeuralKernels.handles(call.operation())) {
             return GpuNeuralKernels.supports(call);
         }
-        if (GpuTrainingKernels.handles(call.operation())) { return GpuTrainingKernels.supports(call); }
+        if (GpuTrainingKernels.handles(call.operation())) {
+            return GpuTrainingKernels.supports(call);
+        }
         if (GpuTensorKernels.handles(call.operation())) {
             return GpuTensorKernels.supports(call);
         }
@@ -401,7 +411,10 @@ public final class GpuBackend implements Backend {
             sampling.encode(encoder, call);
             return;
         }
-        if (GpuTrainingKernels.handles(op)) { training.loss(encoder, call); return; }
+        if (GpuTrainingKernels.handles(op)) {
+            training.loss(encoder, call);
+            return;
+        }
         if (GpuNeuralKernels.handles(op)) {
             neural.encode(encoder, call);
             return;
@@ -504,9 +517,15 @@ public final class GpuBackend implements Backend {
     @Override
     public Completion update(OptimizerCall call) {
         ensureOpen();
-        own(call.parameter().buffer()); own(call.gradient().buffer()); call.slots().forEach(slot -> own(slot.buffer()));
-        if (capture != null) { throw new UnsupportedOperationException("Optimizer updates cannot be captured as inference recordings"); }
-        if (call.parameter().layout().shape().elements() == 0) { return Completion.completed(); }
+        own(call.parameter().buffer());
+        own(call.gradient().buffer());
+        call.slots().forEach(slot -> own(slot.buffer()));
+        if (capture != null) {
+            throw new UnsupportedOperationException("Optimizer updates cannot be captured as inference recordings");
+        }
+        if (call.parameter().layout().shape().elements() == 0) {
+            return Completion.completed();
+        }
         return submitCommands(encoder -> training.update(encoder, call));
     }
 

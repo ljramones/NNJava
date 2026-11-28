@@ -26,6 +26,7 @@ final class GpuDecodeCapture implements CommandCapture, GpuCommandEncoder {
     private int dispatches;
     private int positionLimit = Integer.MAX_VALUE;
     private boolean finished, closed;
+
     GpuDecodeCapture(GpuBackend backend, GpuDevice device) {
         this.backend = backend;
         this.device = device;

@@ -1,14 +1,9 @@
 package org.dynamisengine.nn.transformer;
 
-import org.dynamisengine.nn.nn.AbstractModule;
-import org.dynamisengine.nn.nn.Dropout;
-import org.dynamisengine.nn.nn.Linear;
-import org.dynamisengine.nn.nn.ParameterInitialization;
-import org.dynamisengine.nn.nn.InferenceWeights;
-import org.dynamisengine.nn.nn.UnaryModule;
+import org.dynamisengine.nn.nn.*;
 import org.dynamisengine.nn.ops.Ops;
-import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.runtime.CachedAttention;
+import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.Shape;
 import org.dynamisengine.nn.tensor.Tensor;
 
@@ -20,6 +15,7 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
     private final Linear query, key, value, output;
     private final Dropout dropout;
     private final RotaryEmbedding rotary;
+
     public MultiHeadAttention(ExecutionContext context, int features, int heads, int kvHeads, long seed) {
         this(context, new Config(features, heads, kvHeads, false, true, 10000, 0), seed);
     }
@@ -43,7 +39,10 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
             output = register("output", weights.linear(context, "output", config.features, config.features, seed + 3, config.bias, initialization));
             dropout = register("dropout", new Dropout(context, config.dropout, seed + 4));
             rotary = config.rotary ? register("rotary", new RotaryEmbedding(context, config.rotaryBase, true)) : null;
-        } catch (RuntimeException | Error error) { close(); throw error; }
+        } catch (RuntimeException | Error error) {
+            close();
+            throw error;
+        }
     }
 
     @Override
@@ -55,7 +54,9 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
         return forward(input, allowed, causal, null);
     }
 
-    /** Explicit INT32 positions broadcast to [batch,heads,time], for packed document training. */
+    /**
+     * Explicit INT32 positions broadcast to [batch,heads,time], for packed document training.
+     */
     public Tensor forward(Tensor input, Tensor allowed, boolean causal, Tensor positions) {
         return compute(input, allowed, causal, null, positions);
     }

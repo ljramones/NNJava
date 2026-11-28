@@ -37,9 +37,9 @@ final class LoraAdapter extends AbstractModule implements UnaryModule {
     public Tensor forward(Tensor input) {
         ensureOpen();
         try (var dropped = dropout.forward(input); var a = down.value(); var b = up.value(); var at = Ops.transpose(a); var bt = Ops.transpose(b);
-             var packed = Ops.contiguous(dropped); var matrix = Ops.reshape(packed,Shape.of(input.shape().elements()/a.shape().dimension(1),a.shape().dimension(1)));
-             var low = Ops.matmul(matrix,at); var projected = Ops.matmul(low,bt); var scaled = Ops.scale(projected,scale)) {
-            return Ops.reshape(scaled,input.shape().prefix(input.shape().rank()-1).append(b.shape().dimension(0)));
+             var packed = Ops.contiguous(dropped); var matrix = Ops.reshape(packed, Shape.of(input.shape().elements() / a.shape().dimension(1), a.shape().dimension(1)));
+             var low = Ops.matmul(matrix, at); var projected = Ops.matmul(low, bt); var scaled = Ops.scale(projected, scale)) {
+            return Ops.reshape(scaled, input.shape().prefix(input.shape().rank() - 1).append(b.shape().dimension(0)));
         }
     }
 
@@ -49,7 +49,9 @@ final class LoraAdapter extends AbstractModule implements UnaryModule {
         }
     }
 
-    boolean evaluationMode() { return !isTraining() && !dropout.isTraining(); }
+    boolean evaluationMode() {
+        return !isTraining() && !dropout.isTraining();
+    }
 
     @Override
     protected Map<String, String> localConfiguration() {
