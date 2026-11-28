@@ -132,10 +132,10 @@ final class BenchmarkDiagnostics {
                     sample();
                 }
                 if (method.getName().equals("encoder")) {
-                    return wrapEncoder(result);
+                    return active ? wrapEncoder(result) : result;
                 }
                 if (method.getName().equals("queue")) {
-                    return wrapQueue(result);
+                    return active ? wrapQueue(result) : result;
                 }
                 return result;
             });
@@ -185,6 +185,7 @@ final class BenchmarkDiagnostics {
                     case "record" -> {
                         if (active) {
                             add(totals, "recording_builds", 1);
+                            sample();
                         }
                         return wrapRecording(result, Map.copyOf(encoded));
                     }
@@ -195,7 +196,7 @@ final class BenchmarkDiagnostics {
                     default -> {
                     }
                 }
-                if (active) {
+                if (active && method.getName().equals("close")) {
                     sample();
                 }
                 return result == target ? self : result;
@@ -212,7 +213,7 @@ final class BenchmarkDiagnostics {
                     delegates.remove(self);
                     commands.remove(self);
                 }
-                if (active) {
+                if (active && method.getName().equals("close")) {
                     sample();
                 }
                 return result == target ? self : result;

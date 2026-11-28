@@ -97,9 +97,10 @@ def main():
     parser.add_argument("--iterations", type=int, default=3)
     parser.add_argument("--repository", type=Path, default=Path.home() / ".m2/repository")
     parser.add_argument("--max-heap", default="4g")
+    parser.add_argument("--worker-timeout-seconds", type=int, default=900)
     args = parser.parse_args()
     variants = args.variants.split(",")
-    if any(v not in VARIANTS for v in variants) or len(set(variants)) != len(variants) or args.forks < 1 or args.warmups < 1 or args.iterations < 3:
+    if any(v not in VARIANTS for v in variants) or len(set(variants)) != len(variants) or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.worker_timeout_seconds < 1:
         parser.error("Choose unique known variants, positive forks/warm-ups and at least three iterations")
     paths = {v: classpath(args.repository, v) for v in variants}
     args.output.mkdir(parents=True, exist_ok=True)
@@ -127,7 +128,7 @@ def main():
         order.append(entry)
         print(f"Starting {variant}, {phase}, fork {fork}", flush=True)
         with output.with_suffix(".log").open("w") as log:
-            subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
+            subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=args.worker_timeout_seconds)
         entry["host_load_after"] = os.getloadavg() if hasattr(os, "getloadavg") else None
         data = json.loads(output.read_text())
         expected = (provider, policy, simd, phase, args.warmups, args.iterations)
@@ -147,7 +148,7 @@ def main():
         raise ValueError("A benchmark/dependency artifact changed during measurement")
     if hashlib.sha256(args.reference.read_bytes()).hexdigest() != reference_digest:
         raise ValueError("Reference metadata changed during measurement")
-    summary = {"schema": 1, "source_commit": source_commit, "working_tree_dirty": dirty,
+    summary = {"schema": 1, "source_commit": source_commit, "working_tree_dirty": dirty, "worker_timeout_seconds": args.worker_timeout_seconds,
                "benchmark_jar_sha256": artifact_hashes[str(paths[variants[0]][0])], "classpath_sha256": artifact_hashes,
                "host": platform.platform(), "reference_sha256": reference_digest,
                "sampling": "Greedy; identical prompt/token budget and pinned weights for every variant",

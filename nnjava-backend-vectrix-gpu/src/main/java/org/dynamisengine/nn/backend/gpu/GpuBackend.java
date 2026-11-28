@@ -21,6 +21,7 @@ import org.dynamisengine.gpu.api.compute.Placement;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
 import org.dynamisengine.gpu.primitives.Elementwise;
+import org.dynamisengine.gpu.primitives.Cast;
 import org.dynamisengine.gpu.primitives.GemmF16;
 import org.dynamisengine.gpu.primitives.Precision;
 import org.dynamisengine.nn.backend.Backend;
@@ -64,6 +65,7 @@ public final class GpuBackend implements Backend {
     private GpuGemmf exactGemm;
     private Elementwise elementwise;
     private GemmF16 throughputGemm;
+    private Cast layoutCopies;
     private boolean closed;
 
     public GpuBackend(GpuDevice gpu, GpuMode mode) {
@@ -464,6 +466,12 @@ public final class GpuBackend implements Backend {
             try (var av = range(source); var bv = range(target)) {
                 encoder.copy(av, bv);
             }
+        } else if (target.layout().isContiguous() && source.layout().shape().rank() <= StridedView.MAX_RANK
+                && target.layout().shape().rank() <= StridedView.MAX_RANK) {
+            // Reindex 32-bit storage as integer words. This preserves FP32 payloads and BOOL words exactly,
+            // and turns a scalar broadcast into one dispatch instead of one tiny blit per element.
+            if (layoutCopies == null) { layoutCopies = Cast.create(gpu); }
+            layoutCopies.cast(encoder, Cast.Type.INT32, Cast.Type.INT32, a.buffer, view(source.layout()), b.buffer, view(target.layout()));
         } else {
             int bytes = width(a.dtype);
             long count = target.layout().shape().elements();
@@ -646,7 +654,7 @@ public final class GpuBackend implements Backend {
         for (var allocation : Set.copyOf(allocations)) {
             allocation.close();
         }
-        for (AutoCloseable resource : new AutoCloseable[]{sampling, tensors, neural, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
+        for (AutoCloseable resource : new AutoCloseable[]{sampling, tensors, neural, layoutCopies, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
             if (resource != null) {
                 try {
                     resource.close();

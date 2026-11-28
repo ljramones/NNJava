@@ -48,6 +48,8 @@ between forks, and uses two fresh JVM forks, one warm-up request per prompt size
 three measured requests and a common 4 GiB maximum heap by default. Override with
 `--forks`, `--warmups`, `--iterations` and `--max-heap`; at least one warm-up and
 three samples per fork are required. Choose an empty output directory.
+Workers have a 900-second timeout by default; change it with
+`--worker-timeout-seconds` for deliberately larger workloads.
 
 Each timing worker loads its own model and uses the same maximum context capacity
 for every prompt size. Its first request at each shape is reported separately.
@@ -96,7 +98,7 @@ workers repeat verified requests and collect:
 Native kernel-error readbacks are reported separately from numerical downloads.
 Mapped metadata writes and implicit parameter/staging traffic are excluded from
 encoded transfer totals. Logical buffers exclude native scratch. Memory high-water
-marks are sampled on the GPU owner thread at allocation/encoding/submission
+marks are sampled on the GPU owner thread at allocation, pipeline and submission
 boundaries; they include resident weights and may miss internal transient peaks.
 They are not guaranteed process-wide driver peaks. Heap observations come from
 the instrumented diagnostic pass and must not be used as timed allocation costs.
