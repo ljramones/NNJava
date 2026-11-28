@@ -10,7 +10,8 @@ and GPT-2/selected ByteLevel tokenizer-file loading. An optional Llama adapter n
 runs SmolLM2-135M against independent tokenizer/logit references on scalar/SIMD CPU
 and both native Metal GPU modes, including cached generation. CPU corpus
 pretraining now includes packed documents, token-normalized accumulation, held-out
-perplexity and exact resume. GPU training, fine-tuning and optimized GPU serving
+perplexity and exact resume. FP32 packed-transformer training now also runs on
+native Metal in both GPU modes. Fine-tuning, mixed precision and optimized serving
 remain on the roadmap. A separate experimental GGUF/Metal path is described below.
 
 The current completion target is [LLM inference v1](docs/inference-v1.md).
@@ -205,6 +206,7 @@ backend or imply complete GPU coverage through the tensor API.
 - [Implemented NN/LM builders and cache sessions](docs/model-builders.md)
 - [Fluent Trainer, evaluation, and checkpoint resume](docs/training-guide.md)
 - [Corpus LM pretraining, packing, and gradient accumulation](docs/lm-training.md)
+- [FP32 GPU transformer training and benchmark](docs/gpu-training.md)
 - [Convolution, pooling, and CNN examples](docs/cnn-guide.md)
 - [RNN, LSTM, GRU, and recurrent state](docs/recurrent-guide.md)
 - [Generation and optional byte-level tokenizers](docs/generation-guide.md)

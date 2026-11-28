@@ -30,6 +30,7 @@ import org.dynamisengine.nn.backend.Completion;
 import org.dynamisengine.nn.backend.KernelCall;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
+import org.dynamisengine.nn.backend.OptimizerCall;
 import org.dynamisengine.nn.backend.CommandCapture;
 import org.dynamisengine.nn.backend.PagedAttentionState;
 import org.dynamisengine.nn.runtime.Device;
@@ -42,8 +43,8 @@ import org.dynamisengine.vectrix.compute.GpuPointwise;
 
 /**
  * GPU storage, arithmetic and neural-operation adapter. Owns the supplied device. Coverage
- * is deliberately capability-gated: this is not yet a complete NN inference or
- * training backend. All numerical kernels come from the released upstream stack.
+ * is deliberately capability-gated, including FP32 transformer training and selected
+ * inference policies. All numerical kernels come from the released upstream stack.
  */
 public final class GpuBackend implements Backend {
     private static final long QUANTIZED_SHARED_BYTES = org.dynamisengine.gpu.api.compute.KernelLibrary
@@ -59,6 +60,7 @@ public final class GpuBackend implements Backend {
     private final GpuNeuralKernels neural;
     private final GpuTensorKernels tensors;
     private final GpuSamplingKernels sampling;
+    private final GpuTrainingKernels training;
     private GpuDecodeCapture capture;
     private GpuPointwise pointwise;
     private GpuBlasf blas;
@@ -76,6 +78,7 @@ public final class GpuBackend implements Backend {
         neural = new GpuNeuralKernels(this, gpu, mode);
         tensors = new GpuTensorKernels(this, gpu);
         sampling = new GpuSamplingKernels(this, gpu);
+        training = new GpuTrainingKernels(this, gpu, mode, tensors);
     }
 
     private static boolean whole(KernelTensor tensor) {
@@ -197,6 +200,9 @@ public final class GpuBackend implements Backend {
         return Map.copyOf(contracts);
     }
 
+    public Map<OptimizerCall.Kind, AccuracyContract> optimizerAccuracyContracts() { return training.optimizerContracts(); }
+    public Map<OptimizerCall.Kind, String> optimizerTiers() { return training.optimizerTiers(); }
+
     void selected(Operation operation, String tier, AccuracyContract contract) {
         tiers.put(operation, tier);
         contracts.put(operation, contract);
@@ -306,6 +312,7 @@ public final class GpuBackend implements Backend {
         if (dtype != DType.FP32) {
             return false;
         }
+        if (GpuTrainingKernels.handles(operation)) { return true; }
         if (GpuNeuralKernels.handles(operation)) {
             return operation != Operation.GELU && operation != Operation.GELU_BACKWARD
                     || gpu.capabilities().dataTypes().contains(GpuCapabilities.INT64);
@@ -339,6 +346,7 @@ public final class GpuBackend implements Backend {
         if (GpuNeuralKernels.handles(call.operation())) {
             return GpuNeuralKernels.supports(call);
         }
+        if (GpuTrainingKernels.handles(call.operation())) { return GpuTrainingKernels.supports(call); }
         if (GpuTensorKernels.handles(call.operation())) {
             return GpuTensorKernels.supports(call);
         }
@@ -386,13 +394,14 @@ public final class GpuBackend implements Backend {
         });
     }
 
-    private void encode(GpuCommandEncoder encoder, KernelCall call) {
+    void encode(GpuCommandEncoder encoder, KernelCall call) {
         Operation op = call.operation();
         KernelTensor out = call.output();
         if (op == Operation.SAMPLE) {
             sampling.encode(encoder, call);
             return;
         }
+        if (GpuTrainingKernels.handles(op)) { training.loss(encoder, call); return; }
         if (GpuNeuralKernels.handles(op)) {
             neural.encode(encoder, call);
             return;
@@ -490,6 +499,15 @@ public final class GpuBackend implements Backend {
             }
             selected(op, "vectrix-gpu", GpuNeuralKernels.exactContract(op));
         }
+    }
+
+    @Override
+    public Completion update(OptimizerCall call) {
+        ensureOpen();
+        own(call.parameter().buffer()); own(call.gradient().buffer()); call.slots().forEach(slot -> own(slot.buffer()));
+        if (capture != null) { throw new UnsupportedOperationException("Optimizer updates cannot be captured as inference recordings"); }
+        if (call.parameter().layout().shape().elements() == 0) { return Completion.completed(); }
+        return submitCommands(encoder -> training.update(encoder, call));
     }
 
     private void matrixProduct(GpuCommandEncoder encoder, KernelCall call) {
@@ -841,7 +859,7 @@ public final class GpuBackend implements Backend {
         for (var allocation : Set.copyOf(allocations)) {
             allocation.close();
         }
-        for (AutoCloseable resource : new AutoCloseable[]{sampling, tensors, neural, quantized, layoutCopies, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
+        for (AutoCloseable resource : new AutoCloseable[]{training, sampling, tensors, neural, quantized, layoutCopies, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
             if (resource != null) {
                 try {
                     resource.close();

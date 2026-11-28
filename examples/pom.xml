@@ -20,6 +20,7 @@
             <id>gpu</id>
             <modules>
                 <module>gpu-consumer</module>
+                <module>gpu-training-consumer</module>
             </modules>
         </profile>
     </profiles>

@@ -3,9 +3,10 @@
 The `nnjava-training` and `nnjava-data` modules provide a supervised `Trainer`,
 optimizer definitions, deterministic loaders, evaluation, callbacks, and complete
 loop checkpoints. These APIs use the existing public tensor/autograd operations;
-explicit training loops remain supported. Computation currently targets FP32 CPU
-execution through Vectrix 4.1.0. The GPU adapter needs more operation coverage
-before it can train these models.
+explicit training loops remain supported. FP32 CPU uses Vectrix 4.1.0. The
+optional [GPU training path](gpu-training.md) now supports complete packed causal
+transformer steps on Metal in both modes; unsupported layer/precision families
+retain their capability gates.
 
 For file-backed corpora, document packing/masks, explicit RoPE positions and
 token-normalized accumulation, see [LM pretraining](lm-training.md).

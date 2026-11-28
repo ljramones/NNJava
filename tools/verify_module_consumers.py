@@ -104,6 +104,10 @@ if args.gpu_metal:
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)
+        training_modules = [artifact(name, nnjava_version) for name in
+                            ("nnjava-nn", "nnjava-transformer", "nnjava-data", "nnjava-io", "nnjava-training")]
+        run("example.nnjava.gpu.training/example.GpuTrainingConsumer",
+            [root / "examples/gpu-training-consumer/target/classes", *training_modules, *formats, *gpu], provider, native=True)
     model_modules = [path for path in generation if path.name != f"nnjava-backend-vectrix-{nnjava_version}.jar"]
     paths = list(dict.fromkeys([root / "examples/pretrained-consumer/target/classes", *pretrained, *model_modules, *formats, *gpu]))
     gguf_directory = args.gguf_dir or root / "nnjava-integration-tests/src/test/resources/pretrained/gguf/q4"

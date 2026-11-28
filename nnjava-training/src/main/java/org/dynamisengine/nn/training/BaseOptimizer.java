@@ -10,7 +10,7 @@ import org.dynamisengine.nn.tensor.Tensor;
 import java.util.*;
 
 /**
- * Ordered, deduplicated groups and checkpointable slots for CPU optimizers.
+ * Ordered, deduplicated groups and checkpointable slots for provider optimizer kernels.
  */
 public abstract class BaseOptimizer implements Optimizer {
     protected final ExecutionContext context;

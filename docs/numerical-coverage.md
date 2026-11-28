@@ -17,7 +17,8 @@ RoPE and supported gradients in both modes. See [GPU neural operations](gpu-neur
 and [GPU tensor operations](gpu-tensor-operations.md) for layouts and semantic selections.
 [GPU sampling](gpu-sampling.md) adds provider sampling and tensor-token feedback;
 [paged inference](gpu-paged-inference.md) adds explicit FP16 cache/attention and
-whole-decoder replay. This
+whole-decoder replay. [GPU training](gpu-training.md) adds cross-entropy,
+SGD/AdamW and full packed-transformer Trainer steps in both Metal modes. This
 coverage table describes upstream availability; it is not a claim that every row
 is already wired through NNJava.
 
@@ -82,7 +83,7 @@ Key:
 | ROPE                                                   | `Rope`                                                        | `GpuRope` (4.1, through binary64 emulation; needs `INT64`)                                              | `Rope` (both layouts, partial rotary dimensions)                                                                                                                                                                                                 |
 | ROPE_BACKWARD                                          | `Rope.applyBackward`                                          | `GpuRope.applyBackward` (4.1)                                                                           | `Rope.encodeBackward` (1.14)                                                                                                                                                                                                                     |
 | Attention forward/backward (NNJava composes it today)  | `Attention` (additive mask, GQA)                              | `GpuAttention` (causal, GQA)                                                                            | `AttentionF16`: FP16 Q/K/V, causal, GQA. Since 1.14.1 the fused forward, backward and paged decode take GPU-resident valid key lengths, one per group of query heads (an empty row gives zero O, `-∞` LSE and zero gradients). No additive masks |
-| SGD (momentum, Nesterov), AdamW                        | `Optim`                                                       | `GpuOptim`                                                                                              | `Optimizer` (SGD momentum, AdamW). Nesterov: check                                                                                                                                                                                               |
+| SGD (momentum, Nesterov), AdamW                        | `Optim`                                                       | `GpuOptim`                                                                                              | `Optimizer` (SGD momentum/Nesterov and AdamW); wired and reference-checked in NNJava                                                                                                                                                                                               |
 | Gradient clipping factor                               | `Optim.clipFactor`                                            | stays on the host (a scalar in double); read back the per-tensor norms                                  | `GradientClip.clip` (1.14: scales in place, the norm read on the GPU; within 9 ULP)                                                                                                                                                              |
 | CONV2D, MAX_POOL2D, AVG_POOL2D and backward (R4, CPU implemented) | `Conv2d`, `Pool2d`: batched strided FP32 adapter, groups/depthwise, deterministic gradients | GAP (G-E4) | GAP (G-T8) |
 | RNN/LSTM/GRU cells and sequences (CPU implemented; composition, no new Operation) | Existing GEMM, tanh/sigmoid, selection, views and tensor Ops; autograd unrolling | Compose upstream primitives; NNJava GPU adapter coverage pending | Compose upstream primitives; NNJava GPU adapter coverage pending |
@@ -105,8 +106,10 @@ DynamisGPU 1.14.1:
   `[sequence][query head] / lengthGroup`: with the batch folded into the heads, `lengthGroup` = heads per sequence.
 - **Max and argmax ties and NaN:** DynamisGPU 1.14's `Reduce.maxBackward` routes to the first max or the first NaN,
   as NNJava's contract says. Test `Reduce.argmaxAxis` and the samplers against the same rule.
-- **Cross-entropy mean:** throughput `CrossEntropy` leaves averaging to the caller (it reports the counted rows), so
-  the adapter divides by the number of valid targets.
+- **Cross-entropy mean:** upstream `CrossEntropy` supplies per-row values. NNJava
+  counts valid targets on the device, scales each row, and then reduces it. Exact
+  mode preserves the CPU serial fold; throughput uses a fixed tree. Arbitrary
+  ignore indices map explicitly, and nonignored invalid IDs fail through completion.
 - **GELU form:** NNJava uses the exact (erf) GELU. The exact tier has it since Vectrix 4.1; the throughput tier has
   only the tanh form, so throughput mode needs NNJava's GELU-variant setting (or the deferred erf form).
 - **Sigmoid and tanh gradients:** DynamisGPU's `SIGMOID_BACKWARD` and `TANH_BACKWARD` take the forward input `x`,

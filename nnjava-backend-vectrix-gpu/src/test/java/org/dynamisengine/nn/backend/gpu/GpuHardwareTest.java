@@ -79,7 +79,7 @@ class GpuHardwareTest {
                     try (var max = Ops.max(result, 0, false)) {
                         assertArrayEquals(new float[]{16, 25, 36}, max.toFloatArray());
                     }
-                    assertFalse(context.supports(org.dynamisengine.nn.backend.Operation.CROSS_ENTROPY, DType.FP32));
+                    assertTrue(context.supports(org.dynamisengine.nn.backend.Operation.CROSS_ENTROPY, DType.FP32));
                     assertArrayEquals(new float[]{1, 4, 9, 16, 25, 36}, result.toFloatArray());
                 }
                 assertEquals(0, context.liveAllocations());

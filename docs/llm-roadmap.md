@@ -140,7 +140,9 @@ module now supplies a standard Llama adapter and [SmolLM2 CPU acceptance](pretra
   separate proposal.
 
 CPU L3 workflow acceptance is implemented with the `lm-pretraining` example.
-GPU training and its measurements remain open. Training remains an independent
+[FP32 GPU training](gpu-training.md) now verifies complete Metal Trainer steps in
+both numerical modes and supplies an isolated benchmark runner. Larger-workload
+training and precision qualification remain open. Training remains an independent
 correctness and performance milestone. GPU inference throughput does not predict
 training-step throughput or memory use.
 Multi-device sharding and distributed training stay under DIST-01.

@@ -2,8 +2,10 @@
 
 `nnjava-data` supplies immutable token corpora and document-aware packing.
 `nnjava-training` supplies batch input bindings, token-weighted accumulation,
-perplexity and corpus-checked resume. Execution uses FP32 CPU through Vectrix
-4.1.0. GPU training, activation recomputation, SFT and LoRA remain separate work.
+perplexity and corpus-checked resume. This guide demonstrates FP32 CPU through
+Vectrix 4.1.0. The same workflow now supports [FP32 GPU training](gpu-training.md)
+on Metal in both modes with explicit supplied weights. Activation recomputation,
+mixed precision, SFT and LoRA remain separate work.
 
 ## Token corpora and packing
 

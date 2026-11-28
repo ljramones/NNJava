@@ -48,6 +48,7 @@ final class BenchmarkDiagnostics {
                         add("logical_allocated_bytes", ((Buffer) result).elements() * ((Buffer) result).dtype().bytes());
                     }
                     case "execute" -> add("operation_" + ((KernelCall) arguments[0]).operation(), 1);
+                    case "update" -> add("optimizer_update_" + ((OptimizerCall) arguments[0]).settings().kind(), 1);
                     case "upload" -> {
                         var buffer = (Buffer) arguments[0];
                         add("logical_upload_bytes_" + buffer.dtype(), buffer.elements() * buffer.dtype().bytes());

@@ -100,9 +100,9 @@ Public mask/logic/index operations, embedding gather/scatter, RoPE,
 general max/argmax and concat/slice gradients are now implemented in the subsequent
 [GPU tensor-operation batch](gpu-tensor-operations.md), including masked GQA gradients.
 The later [GPU model-inference batch](gpu-model-inference.md) adds supplied-weight
-construction/loading and complete device-cache inference. Stateful optimizers, cross-entropy, GPU
-convolution/pooling, mixed-precision computation and broader training support also
-remain separate work.
+construction/loading and complete device-cache inference. The subsequent [GPU training batch](gpu-training.md) adds cross-entropy, stateful
+SGD/AdamW and complete packed-transformer Trainer updates. GPU convolution/pooling,
+mixed-precision computation and broader architecture qualification remain separate work.
 
 GPU sampling and direct token feedback are now covered in the [sampling guide](gpu-sampling.md).
 Paged caches, recorded decode steps and quantized placement follow

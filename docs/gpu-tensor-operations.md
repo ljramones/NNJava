@@ -95,10 +95,12 @@ layer/transformer/training modules on its module path. See the
 The subsequent [GPU model-inference batch](gpu-model-inference.md) implements
 supplied-weight construction/loading and complete transformer inference against
 the independent pretrained reference in both Metal modes.
-GPU normal initialization, cross-entropy, stateful optimizers, convolution/pooling
-and mixed-precision training remain unsupported. [GPU sampling](gpu-sampling.md) is
+[FP32 GPU training](gpu-training.md) now includes cross-entropy and stateful
+SGD/AdamW. GPU normal initialization, convolution/pooling and mixed-precision
+training remain unsupported. [GPU sampling](gpu-sampling.md) is
 now integrated; paged cache integration, recorded decode and quantized placement remain.
 
 Existing host utilities such as `Masks.padding` still read lengths for validation
 and construct masks on the host; this batch implements the underlying device Ops.
-Vulkan execution, full GPU Trainer workflows and controlled model throughput remain unverified.
+Vulkan execution remains unverified here. The linked inference and training guides
+record subsequent model/Trainer acceptance and their separately measured scopes.

@@ -176,7 +176,7 @@ final class GpuTensorKernels implements AutoCloseable {
     /**
      * Validate even an empty gather domain. A stride-zero word represents the whole logical source axis.
      */
-    private void validateIndices(GpuCommandEncoder e, KernelTensor indices, long extent, GpuScratch scratch) {
+    void validateIndices(GpuCommandEncoder e, KernelTensor indices, long extent, GpuScratch scratch) {
         long n = indices.layout().shape().elements();
         if (n == 0) {
             return;
