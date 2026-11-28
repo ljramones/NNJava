@@ -12,6 +12,9 @@ public interface Module extends AutoCloseable {
         return Map.of();
     }
 
+    /** Whether inference storage exists outside namedParameters; ordinary StateDict cannot represent it. */
+    default boolean hasFrozenWeights() { return children().values().stream().anyMatch(Module::hasFrozenWeights); }
+
     default Map<String, String> configuration() {
         return Map.of("$type", getClass().getName());
     }

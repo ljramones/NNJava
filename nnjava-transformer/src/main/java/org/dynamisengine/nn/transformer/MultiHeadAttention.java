@@ -4,6 +4,7 @@ import org.dynamisengine.nn.nn.AbstractModule;
 import org.dynamisengine.nn.nn.Dropout;
 import org.dynamisengine.nn.nn.Linear;
 import org.dynamisengine.nn.nn.ParameterInitialization;
+import org.dynamisengine.nn.nn.InferenceWeights;
 import org.dynamisengine.nn.nn.UnaryModule;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
@@ -28,14 +29,18 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
     }
 
     public MultiHeadAttention(ExecutionContext context, Config config, long seed, ParameterInitialization initialization) {
+        this(context, config, seed, initialization, InferenceWeights.none());
+    }
+
+    MultiHeadAttention(ExecutionContext context, Config config, long seed, ParameterInitialization initialization, InferenceWeights weights) {
         super(context);
         this.config = config;
         int kvFeatures = Math.multiplyExact(config.kvHeads, config.features / config.heads);
         try {
-            query = register("query", new Linear(context, config.features, config.features, seed, config.bias, initialization));
-            key = register("key", new Linear(context, config.features, kvFeatures, seed + 1, config.bias, initialization));
-            value = register("value", new Linear(context, config.features, kvFeatures, seed + 2, config.bias, initialization));
-            output = register("output", new Linear(context, config.features, config.features, seed + 3, config.bias, initialization));
+            query = register("query", weights.linear(context, "query", config.features, config.features, seed, config.bias, initialization));
+            key = register("key", weights.linear(context, "key", config.features, kvFeatures, seed + 1, config.bias, initialization));
+            value = register("value", weights.linear(context, "value", config.features, kvFeatures, seed + 2, config.bias, initialization));
+            output = register("output", weights.linear(context, "output", config.features, config.features, seed + 3, config.bias, initialization));
             dropout = register("dropout", new Dropout(context, config.dropout, seed + 4));
             rotary = config.rotary ? register("rotary", new RotaryEmbedding(context, config.rotaryBase, true)) : null;
         } catch (RuntimeException | Error error) { close(); throw error; }

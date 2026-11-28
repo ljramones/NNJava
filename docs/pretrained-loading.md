@@ -34,6 +34,13 @@ tensor payloads. JSON/header limits are 16 MiB for safetensors/JSON assets and
 64 MiB for GGUF; metadata arrays/counts have explicit limits. GGUF supports
 little-endian version 3, ranks 1–4, and power-of-two alignment up to 1 MiB.
 
+## Standard Llama GGUF adapter
+
+`GgufLlamaCheckpoint.open(path).load(context, capacity)` supports explicit standard
+Llama GGUF v3 with Q4_0 and mixed F32/F16 matrices. The selected throughput GPU
+provider retains quantized storage; source mapping closes before return. Returned
+models are inference-only. See [support, contracts and ownership](quantized-inference.md).
+
 ## Explicit weight loading
 
 ```java
@@ -90,8 +97,10 @@ No low-precision computation or training is implied.
 GGUF exposes original Q4_0, Q4_1, Q5_0, Q5_1, Q8_0, Q2_K, Q3_K, Q4_K, Q5_K,
 Q6_K, and Q8_K blocks with checked complete rows and byte sizes. Their descriptors
 and data need no native runtime. Generic `WeightLoader` rejects quantized model
-assignment. Backend placement/repacking and quantized execution remain numerical
-adapter work; no NNJava dequantization kernel or implicit CPU fallback is added.
+assignment. The explicit standard Llama adapter now routes Q4_0 placement and
+execution through upstream `GgufBlocks`, `QuantizedGemm` and `Embedding`; see
+[quantized inference](quantized-inference.md). Other quantized types remain adapter
+work. No NNJava numerical shader or implicit CPU fallback is added.
 Other GGML types and safetensors dtypes fail explicitly.
 
 ## Tokenizer assets

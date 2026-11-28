@@ -24,17 +24,21 @@ public final class TransformerBlock extends AbstractModule implements UnaryModul
     }
 
     public TransformerBlock(ExecutionContext context, Config config, long seed, ParameterInitialization initialization) {
+        this(context, config, seed, initialization, InferenceWeights.none());
+    }
+
+    TransformerBlock(ExecutionContext context, Config config, long seed, ParameterInitialization initialization, InferenceWeights weights) {
         super(context);
         this.config = java.util.Objects.requireNonNull(config);
         config.validate(context, "block", initialization);
         try {
             int width = config.attention.features();
             attentionNorm = register("attentionNorm", normalization(context, width, config));
-            attention = register("attention", new MultiHeadAttention(context, config.attention, ModelBuild.seed(seed, "attention"), initialization));
+            attention = register("attention", new MultiHeadAttention(context, config.attention, ModelBuild.seed(seed, "attention"), initialization, weights.scope("attention")));
             feedForwardNorm = register("feedForwardNorm", normalization(context, width, config));
             feedForward = register("feedForward", config.feedForward == FeedForwardKind.SWIGLU
-                    ? new GatedFeedForward(context, width, config.hiddenWidth, ModelBuild.seed(seed, "feedForward"), initialization)
-                    : new PlainFeedForward(context, width, config.hiddenWidth, config.feedForward, ModelBuild.seed(seed, "feedForward"), initialization));
+                    ? new GatedFeedForward(context, width, config.hiddenWidth, ModelBuild.seed(seed, "feedForward"), initialization, weights.scope("feedForward"))
+                    : new PlainFeedForward(context, width, config.hiddenWidth, config.feedForward, ModelBuild.seed(seed, "feedForward"), initialization, weights.scope("feedForward")));
             attentionDropout = register("attentionDropout", new Dropout(context, config.residualDropout, ModelBuild.seed(seed, "attentionDropout")));
             feedForwardDropout = register("feedForwardDropout", new Dropout(context, config.residualDropout, ModelBuild.seed(seed, "feedForwardDropout")));
         } catch (RuntimeException | Error error) { close(); throw error; }
@@ -142,12 +146,12 @@ public final class TransformerBlock extends AbstractModule implements UnaryModul
     private static final class PlainFeedForward extends AbstractModule implements UnaryModule {
         private final Linear up, down;
         private final Activation activation;
-        PlainFeedForward(ExecutionContext context, int width, int hidden, FeedForwardKind kind, long seed, ParameterInitialization initialization) {
+        PlainFeedForward(ExecutionContext context, int width, int hidden, FeedForwardKind kind, long seed, ParameterInitialization initialization, InferenceWeights weights) {
             super(context);
             try {
-                up = register("up", new Linear(context, width, hidden, seed, false, initialization));
+                up = register("up", weights.linear(context, "up", width, hidden, seed, false, initialization));
                 activation = register("activation", new Activation(context, Activation.Kind.valueOf(kind.name())));
-                down = register("down", new Linear(context, hidden, width, seed + 1, false, initialization));
+                down = register("down", weights.linear(context, "down", hidden, width, seed + 1, false, initialization));
             } catch (RuntimeException | Error error) { close(); throw error; }
         }
         @Override public Tensor forward(Tensor input) {

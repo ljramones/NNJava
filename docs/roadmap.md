@@ -44,6 +44,10 @@ low-precision storage, legacy checkpoints, and real Metal execution. DynamisGPU
 1.15 optimization work is outside the current pinned baseline and is not needed
 for this implementation slice.
 
+The next bounded delivery target is [LLM inference v1](inference-v1.md). Its first batch adds
+[frozen Q4_0 GGUF inference](quantized-inference.md); subsequent batches consolidate
+the application workflow, memory contract and release acceptance.
+
 ## Repository responsibilities
 
 | Component               | Owns                                                                                                                                                                                                         |
@@ -159,7 +163,7 @@ its planned builder or orchestration API already exists.
 | IO-01                         | Definition/model save/load and schema migration                                                       | Definition codec and model archives implemented; automatic schema migration remains planned                                                         | P0 R2/R3              |
 | IO-02 | Full reproducible training resume | Trainer checkpoints include partial metrics, loop/stopping state and loaders; interrupted/resumed final archives match byte for byte | P0 R3 |
 | IO-03 | Extensible external tensor archive codecs | Codec extension points planned; optional explicit family adapters live in pretrained | P2 R5 |
-| IO-04 | GGUF container reader: neutral tensor/metadata/quantized-block descriptors | Implemented mapped v3 reader in independent formats module; quantized placement remains adapter work | P1 R5 L2 with EXEC-05 |
+| IO-04 | GGUF container reader: neutral tensor/metadata/quantized-block descriptors | Implemented mapped v3 reader; standard Llama Q4_0 and mixed F32/F16 placement now supported | P1 R5 L2 with EXEC-05 |
 | IO-05 | Safetensors and supported sharded weight indexes; bounded loading | Implemented checked mapped files/sibling shard indexes and per-tensor staging | P1 R5 L2 |
 | LM-01                         | Configurable attention, gated blocks, masks, norms, residuals, tied weights                           | CPU decoder blocks and configuration builders implemented; further variants planned                                                | P0 R5 L1              |
 | LM-02 | Decoder and causal-language-model definitions/builders | Implemented CPU causal-model definition and builder with distinct block weights | P0 R5 L1 |
@@ -177,7 +181,7 @@ its planned builder or orchestration API already exists.
 | LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Planned above existing explicit training/checkpoint APIs                                                          | P1 R5 L3/L5           |
 | LM-15                         | MoE routing/expert blocks and auxiliary losses                                                        | Planned later expansion; distributed experts require DIST-01                                                      | P2 R5 L6              |
 | LM-16                         | Beam search, constrained-decoding hooks, speculative decoding                                         | Planned later expansion; strategy-specific validation required                                                    | P2 R5 L6              |
-| LM-17 | Weight-name/layout adapters, aliases, quantized placement and loading policies | Explicit mappings/ties/bounded imports and optional standard Llama adapter implemented; additional families and quantized placement pending | P1 R5 L2 |
+| LM-17 | Weight-name/layout adapters, aliases, quantized placement and loading policies | Explicit mappings/ties/bounded imports, standard Llama safetensors and Q4_0 GGUF inference implemented; broader formats/families remain | P1 R5 L2 |
 | LM-18                         | Preference objectives such as DPO and reference-model handling                                        | Candidate expansion; separate from a full RL platform                                                             | P2 R5 L6              |
 | EX-01                         | First-class examples module and shared runner                                                         | Implemented with regression and tiny-transformer examples                                                         | P0 R1                 |
 | EX-02 | MLP example | Implemented fluent XOR MLP with definition and weight save/load | P0 R2/R3 |
@@ -194,7 +198,7 @@ its planned builder or orchestration API already exists.
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference and SmolLM2 acceptance verified on Metal; broader GPU training pending | P1 R6 |
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation acceptance verified on Metal; broader training and serving optimizations pending | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
-| EXEC-03                       | Mixed precision and quantized execution policies                                                      | FP16/BF16 GEMM and quantized GEMM exist upstream; training support is request G-T9                                | P2 after R6           |
+| EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
 | PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model benchmarks and bounded exact GPU layout packing implemented; CPU GQA allocation, direct broadcasts, last-token readout and replay profiling remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 
@@ -223,9 +227,9 @@ also implemented, including supplied-weight Metal model construction/loading and
 complete reference-checked FP32 inference in both modes, plus opt-in FP16 paged
 attention/recorded decoding in throughput mode. The controlled local inference
 baseline is implemented; see [measured results](inference-benchmark-results-2026-11-28.md).
-Next integrate quantized placement, profile the identified memory/dispatch paths,
-extend shared-cache orchestration, and add branched/residual builders,
-additional family adapters, and
-sequence-data packing/streaming. Preserve separate correctness and performance
+The first quantized placement path is implemented for standard Llama Q4_0 GGUF.
+Next complete the bounded [inference v1](inference-v1.md) workflow, memory and
+release gates. Shared-cache orchestration, additional formats/families,
+branched/residual builders and sequence-data packing/streaming follow independently. Preserve separate correctness and performance
 milestones for real-model inference and LM training. Keep nonlinear classifiers
 and caller-configured causal models as consumer API tests.

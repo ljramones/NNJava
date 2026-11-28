@@ -14,7 +14,13 @@ parser.add_argument("--pretrained-report", type=Path)
 parser.add_argument("--pretrained-provider", choices=("vectrix", "vectrix-gpu-exact", "dynamis-gpu-throughput"), default="vectrix")
 parser.add_argument("--pretrained-inference", choices=("fp32", "paged-fp16", "paged-fp16-replay"), default="fp32")
 parser.add_argument("--simd", action="store_true", help="Use installed SIMD Vectrix artifacts and enable the vector module")
+parser.add_argument("--gguf-dir", type=Path, help="Opt-in local Q4_0 model.gguf and independent reference.json")
+parser.add_argument("--gguf-report", type=Path)
 args = parser.parse_args()
+if (args.gguf_dir or args.gguf_report) and not args.gpu_metal:
+    parser.error("GGUF acceptance requires --gpu-metal")
+if args.gguf_report and not args.gguf_dir:
+    parser.error("--gguf-report requires --gguf-dir")
 if args.pretrained_report and args.pretrained_dir is None:
     parser.error("--pretrained-report requires --pretrained-dir")
 if args.pretrained_provider != "vectrix" and (not args.gpu_metal or args.pretrained_dir is None):
@@ -86,6 +92,13 @@ if args.gpu_metal:
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)
+    model_modules = [path for path in generation if path.name != "nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar"]
+    paths = list(dict.fromkeys([root / "examples/pretrained-consumer/target/classes", *pretrained, *model_modules, *formats, *gpu]))
+    gguf_directory = args.gguf_dir or root / "nnjava-integration-tests/src/test/resources/pretrained/gguf/q4"
+    gguf_arguments = [str(gguf_directory / "model.gguf"), str(gguf_directory / "reference.json")]
+    if args.gguf_report:
+        gguf_arguments.append(str(args.gguf_report.resolve()))
+    run("example.nnjava.pretrained/example.GgufConsumer", paths, *gguf_arguments, native=True)
     if args.pretrained_provider != "vectrix":
         report = args.pretrained_report or args.pretrained_dir / f"nnjava-{args.pretrained_provider}.json"
         # Deliberately omit the CPU provider; generation borrows the selected GPU model and device caches.

@@ -20,6 +20,7 @@ import org.dynamisengine.nn.tensor.Tensor;
 /** Generic causal decoder composition. Applications supply token IDs, masks, data, and recipes. */
 public final class CausalLanguageModel extends AbstractModule implements UnaryModule {
     private final Definition definition;
+    private final boolean inferenceOnly;
     private final Embedding embedding;
     private final Dropout embeddingDropout;
     private final List<TransformerBlock> blocks = new ArrayList<>();
@@ -27,25 +28,36 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
     private final Linear output;
 
     private CausalLanguageModel(ExecutionContext context, Definition definition, ParameterInitialization initialization) {
+        this(context, definition, initialization, InferenceWeights.none(), false);
+    }
+
+    private CausalLanguageModel(ExecutionContext context, Definition definition, ParameterInitialization initialization, InferenceWeights weights, boolean inferenceOnly) {
         super(context);
-        this.definition = definition;
+        this.definition = definition; this.inferenceOnly = inferenceOnly;
         try {
-            embedding = register("embedding", new Embedding(context, definition.vocabularySize, definition.modelWidth,
+            embedding = register("embedding", weights.embedding(context, "embedding", definition.vocabularySize, definition.modelWidth,
                     ModelBuild.seed(definition.seed, "embedding"), initialization));
             embeddingDropout = register("embeddingDropout", new Dropout(context, definition.embeddingDropout,
                     ModelBuild.seed(definition.seed, "embeddingDropout")));
             for (int i = 0; i < definition.blockCount; i++) {
                 String name = "block" + i;
-                blocks.add(register(name, new TransformerBlock(context, definition.block, ModelBuild.seed(definition.seed, name), initialization)));
+                blocks.add(register(name, new TransformerBlock(context, definition.block, ModelBuild.seed(definition.seed, name), initialization, weights.scope(name))));
             }
             finalNorm = !definition.finalNormalization ? null : register("finalNorm",
                     definition.block.normalization() == NormalizationKind.RMS
                             ? new RmsNorm(context, definition.modelWidth, definition.block.epsilon())
                             : new LayerNorm(context, definition.modelWidth, definition.block.epsilon()));
             output = register("output", definition.tieInputOutputEmbeddings
-                    ? new Linear(context, embedding.weight(), false)
-                    : new Linear(context, definition.modelWidth, definition.vocabularySize, ModelBuild.seed(definition.seed, "output"), false, initialization));
+                    ? embedding.tiedProjection()
+                    : weights.linear(context, "output", definition.modelWidth, definition.vocabularySize, ModelBuild.seed(definition.seed, "output"), false, initialization));
+            if (inferenceOnly) { training(false); }
         } catch (RuntimeException | Error error) { close(); throw error; }
+    }
+
+    @Override public void training(boolean value) {
+        ensureOpen();
+        if (inferenceOnly && value) { throw new IllegalStateException("Frozen inference models cannot enter training mode"); }
+        super.training(value);
     }
 
     public static Builder builder() { return new Builder(); }
@@ -65,6 +77,7 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
 
     private void validateTokens(Tensor tokens) {
         ensureOpen(); context.requireContext(tokens);
+        if (inferenceOnly && (isTraining() || context.activeTape() != null)) { throw new IllegalStateException("Frozen models require inference without a gradient tape"); }
         if (tokens.dtype() != DType.INT32 || tokens.shape().rank() != 2
                 || tokens.shape().dimension(0) <= 0 || tokens.shape().dimension(1) <= 0
                 || tokens.shape().dimension(1) > definition.contextLength) {
@@ -94,7 +107,14 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         }
     }
 
-    @Override protected Map<String, String> localConfiguration() { return ModelBuild.configuration(definition.specification()); }
+    @Override protected Map<String, String> localConfiguration() {
+        var values = new java.util.LinkedHashMap<>(ModelBuild.configuration(definition.specification()));
+        if (inferenceOnly) { values.put("inferenceOnly", "true"); }
+        return Map.copyOf(values);
+    }
+    @Override protected void validateLocalState(Map<String, Long> state) {
+        if (inferenceOnly && state.get("$training") != 0) { throw new IllegalArgumentException("Frozen inference models cannot restore training mode"); }
+    }
 
     public record Definition(String name, int vocabularySize, int modelWidth, int blockCount, int contextLength,
                              TransformerBlock.Config block, boolean finalNormalization,
@@ -124,6 +144,30 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         @Override public CausalLanguageModel build(ExecutionContext context) { return build(context, ParameterInitialization.DEFAULT); }
         @Override public CausalLanguageModel build(ExecutionContext context, ParameterInitialization initialization) {
             validate(context, initialization); return new CausalLanguageModel(context, this, initialization);
+        }
+        /** Canonical matrix bindings only; returned model owns retained handles and starts in evaluation mode. */
+        public CausalLanguageModel buildInference(ExecutionContext context, Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> matrices) {
+            var weights = InferenceWeights.of(matrices);
+            weights.validate(context, matrixShapes());
+            validate(context, ParameterInitialization.ZEROS);
+            return new CausalLanguageModel(context, this, ParameterInitialization.ZEROS, weights, true);
+        }
+        public Map<String, Shape> matrixShapes() {
+            var shapes = new java.util.LinkedHashMap<String, Shape>();
+            shapes.put("embedding.weight", Shape.of(vocabularySize, modelWidth));
+            if (!tieInputOutputEmbeddings) { shapes.put("output.weight", Shape.of(vocabularySize, modelWidth)); }
+            int kv = block.attention().kvHeads() * (modelWidth / block.attention().heads());
+            for (int i = 0; i < blockCount; i++) {
+                String prefix = "block" + i + ".";
+                for (String projection : List.of("query", "key", "value", "output")) {
+                    shapes.put(prefix + "attention." + projection + ".weight", Shape.of(
+                            projection.equals("key") || projection.equals("value") ? kv : modelWidth, modelWidth));
+                }
+                shapes.put(prefix + "feedForward.up.weight", Shape.of(block.hiddenWidth(), modelWidth));
+                shapes.put(prefix + "feedForward.down.weight", Shape.of(modelWidth, block.hiddenWidth()));
+                if (block.feedForward() == FeedForwardKind.SWIGLU) { shapes.put(prefix + "feedForward.gate.weight", Shape.of(block.hiddenWidth(), modelWidth)); }
+            }
+            return java.util.Collections.unmodifiableMap(shapes);
         }
         @Override public ComponentSpec specification() {
             return new ComponentSpec("nnjava.causalLanguageModel", 1, name, Map.of("vocabularySize", Integer.toString(vocabularySize),
@@ -182,6 +226,9 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         }
         public CausalLanguageModel build(ExecutionContext context) { return define().build(context); }
         public CausalLanguageModel build(ExecutionContext context, ParameterInitialization initialization) { return define().build(context, initialization); }
+        public CausalLanguageModel buildInference(ExecutionContext context, Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> matrices) {
+            return define().buildInference(context, matrices);
+        }
     }
 
     public static final class AttentionBuilder {

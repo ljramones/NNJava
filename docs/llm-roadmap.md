@@ -108,7 +108,9 @@ Initial IO-04/IO-05 and LM-17 infrastructure is implemented: mapped GGUF v3 and
 safetensors/shards, explicit checked name/transposed-layout/tied-weight mappings,
 and per-tensor staging. LM-09 includes GPT-2 files and a checked ByteLevel JSON
 subset. [Supported boundaries](pretrained-loading.md) are explicit; quantized
-placement and additional model families remain pending. The optional pretrained
+Q4_0 placement now supports standard Llama GGUF and mixed F32/F16 matrices;
+additional formats and model families remain pending. See [quantized inference](quantized-inference.md)
+and the selected [inference v1 completion plan](inference-v1.md). The optional pretrained
 module now supplies a standard Llama adapter and [SmolLM2 CPU acceptance](pretrained-model-validation.md).
 
 ### Training and adaptation

@@ -1,0 +1,118 @@
+# Quantized GGUF inference
+
+`nnjava-pretrained` supplies `GgufLlamaCheckpoint`, an explicit local Llama-family
+adapter. Quantized math uses DynamisGPU **1.14.1**; Vectrix stays **4.1.0**. The
+optional GPU backend has no production dependency on pretrained, NN, transformer,
+generation, tokenizer, training or data modules.
+
+## Supported files and execution
+
+- Little-endian GGUF v3, `general.architecture=llama`, standard bias-free
+  RMSNorm/SwiGLU decoder, full unscaled RoPE and causal MHA/GQA/MQA.
+- Q4_0 matrices; mixed F32/F16 matrices and F32/F16 normalization weights are
+  supported. Missing `output.weight` means a readout tied to `token_embd.weight`.
+- Explicitly selected `dynamis-gpu-throughput` provider on FP16-capable hardware.
+  Q4_0 has no CPU or exact-mode fallback. Floating-only files can also load on CPU.
+- Fixed FP32 KV, FP16 paged KV and recorded FP16 decode use the existing inference
+  sessions and generation adapters. Paging/replay remain batch-one causal policies.
+
+The loader validates names, shapes, types, configuration, context capacity and
+provider support before allocating weights. It reverses GGUF's interleaved Q/K
+row order into NNJava's split-half order by copying complete encoded rows.
+`GgufBlocks.fromGgml` losslessly repacks codes/scales; no weight requantization or
+full FP32 copy occurs. F32/F16 imports stage one tensor at a time. Each source
+tensor, and each expanded floating payload, is limited to 256 MiB in this adapter.
+
+Q4_K/Q5_K/Q6_K, rotary scaling, partial RoPE, sliding-window attention, biases,
+extra tensors and unsupported architectures fail explicitly. This profile does
+not imply compatibility with every file labelled “Q4” or “Llama”. The separate
+`nnjava-gguf-metal` experiment retains its own dependency and support boundary.
+
+## Application use
+
+Select a device using the existing provider discovery API; `deviceId` below is
+that selected device's ID. The application supplies a compatible tokenizer and
+prompt IDs, special tokens and chat formatting.
+
+```java
+var checkpoint = GgufLlamaCheckpoint.open(Path.of("model.gguf"));
+try (var context = ExecutionContext.open("dynamis-gpu-throughput", deviceId);
+     var model = checkpoint.load(context, 1024);
+     var generation = DeviceGenerationSession.builder()
+         .model(model, InferenceOptions.pagedFp16())
+         .sampling(s -> s.temperature(0))
+         .maxNewTokens(64)
+         .stopTokenIds(eosTokenId)
+         .build()) {
+    var result = generation.generate(promptIds, token -> {
+        consumeToken(token.tokenId());
+        return GenerationSession.Decision.CONTINUE;
+    });
+}
+```
+
+Prompt plus generation budget must fit the selected capacity. Returned models
+start in evaluation mode and reject training/tapes. Normalization and any floating
+matrices remain mutable FP32 parameters; changing them invalidates existing
+session state. Models retain frozen storage, including shared embedding/readout;
+sessions borrow the model. Close sessions/generation before the model and context.
+The mapped file closes before `load` returns. Context closure also releases
+forgotten quantized resources after accepted work finishes.
+
+For custom compositions, `ExecutionContext.quantizedWeights(spec, bytes)` returns
+an owned `QuantizedWeights` handle, with `retain`, `project` and `gather`.
+`Linear`/`Embedding` can retain it, and a causal definition's
+`buildInference(context, canonicalBindings)` accepts checked matrix paths from
+`matrixShapes()`. Frozen matrices do not appear in `namedParameters`.
+`Module.hasFrozenWeights()` exposes this distinction. `StateDict` rejects capture
+and restore for these models; reload their original GGUF instead of writing an
+incomplete floating checkpoint.
+
+## Numerical contract and verification
+
+Projection casts FP32 activations to FP16, then calls upstream `QuantizedGemm`
+with FP32 output. Its fixed block accumulation differs from ordinary FP32 GEMM;
+compare against that contract, and assess quantization quality separately from
+runtime correctness. Embedding returns exactly `QuantizedMatrix.value`.
+`GpuBackend.quantizedAccuracyContracts()` exposes the selected contracts.
+In 1.14.1, `Embedding.contract(FP32)` throws because its EXACT reference name is
+empty; the adapter supplies the same documented contract with the reference named.
+The kernel is unchanged.
+
+Portable tests cover floating GGUF row conversion, malformed/unsupported files,
+capability preflight, reference-counted ownership, draining and forgotten handles.
+Metal tests compare skinny/tiled projections bit for bit with upstream references,
+and three original tiny Torch fixtures cover Q4_0/tied, mixed/untied and floating
+models across full, cached, paged, recorded and generation paths. Floating-model gates remain `0.003 + 0.0003*abs(reference)` for FP32 execution
+and `0.03 + 0.003*abs(reference)` for FP16 paging. Quantized models also use the
+existing FP16 gate, **including with FP32 KV**, because every quantized projection
+rounds activations to half. The consumer separately records stricter FP32-gate
+violations, and requires exact greedy token agreement. These gates assess runtime
+agreement with the quantized reference, not quality against original weights.
+
+```sh
+mvn -Psimd,gpu,metal,benchmarks install
+mvn -f examples/pom.xml -Pgpu verify
+python3 tools/verify_module_consumers.py --gpu-metal
+```
+
+The packaged `example.GgufConsumer` runs without a CPU provider or training/data
+modules. To export the pinned local SmolLM2 checkpoint for independent verification,
+use the pinned Python reference environment from [model validation](pretrained-model-validation.md):
+
+```sh
+python tools/pretrained/generate_gguf_fixture.py \
+  --model /path/to/verified-smollm2 --output /tmp/smollm2-q4
+python3 tools/verify_module_consumers.py --gpu-metal \
+  --gguf-dir /tmp/smollm2-q4 --gguf-report /tmp/gguf-verification.json
+```
+
+The exporter is development verification tooling, not an operational dependency
+or a production quantizer. Large assets stay outside Git. It records the GGUF
+hash and independent Torch logits using fixed quantized block sums, the skinny
+lane tree/tiled accumulation order, and the same FP16 input boundary. Embedding
+values are decoded independently; norms and attention use Torch FP32. Correctness results are separate from throughput benchmarks and model
+quality evaluations.
+
+[Real SmolLM2 verification](gguf-validation-2026-11-28.md) records the accepted
+model-level results, precision diagnosis and artifact hashes.

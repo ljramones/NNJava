@@ -64,6 +64,19 @@ public final class Linear extends AbstractModule implements UnaryModule {
     private final long outputFeatures;
     private final Parameter weight;
     private final Parameter bias;
+    private org.dynamisengine.nn.runtime.QuantizedWeights frozen;
+
+    /** Frozen provider matrix; retains storage, with no FP32 weight allocation or gradient parameter. */
+    public Linear(ExecutionContext context, org.dynamisengine.nn.runtime.QuantizedWeights weight, boolean withBias) {
+        super(context);
+        if (weight.executionContext() != context) { throw new IllegalArgumentException("Weight belongs to another context"); }
+        var spec = weight.specification();
+        inputFeatures = spec.columns(); outputFeatures = spec.rows(); this.weight = null;
+        frozen = weight.retain();
+        try { bias = withBias ? constantParameter("bias", Shape.of(outputFeatures), 0) : null; }
+        catch (RuntimeException | Error error) { close(); throw error; }
+        training(false);
+    }
 
     public Linear(ExecutionContext context, long inputs, long outputs, long seed) {
         this(context, inputs, outputs, seed, true);
@@ -119,6 +132,13 @@ public final class Linear extends AbstractModule implements UnaryModule {
     @Override
     public Tensor forward(Tensor input) {
         ensureOpen();
+        if (frozen != null) {
+            if (isTraining()) { throw new IllegalStateException("Quantized linear layers require evaluation mode"); }
+            try (var projected = frozen.project(input)) {
+                if (bias == null) { return projected.retain(); }
+                try (var b = bias.value()) { return Ops.add(projected, b); }
+            }
+        }
         context.requireContext(input);
         Shape shape = input.shape();
         if (shape.rank() < 1 || shape.dimension(shape.rank() - 1) != inputFeatures) {
@@ -136,4 +156,7 @@ public final class Linear extends AbstractModule implements UnaryModule {
             }
         }
     }
+
+    @Override public void close() { try { super.close(); } finally { if (frozen != null) { frozen.close(); } } }
+    @Override public boolean hasFrozenWeights() { ensureOpen(); return frozen != null; }
 }

@@ -46,6 +46,8 @@ import org.dynamisengine.vectrix.compute.GpuPointwise;
  * training backend. All numerical kernels come from the released upstream stack.
  */
 public final class GpuBackend implements Backend {
+    private static final long QUANTIZED_SHARED_BYTES = org.dynamisengine.gpu.api.compute.KernelLibrary
+            .load(GemmF16.class, "kernels", "kernels.properties", "dynamisgpu.primitives.").groupSharedBytes("gemm_q_tiled");
     @Override public long maxElements(DType dtype) { return Integer.MAX_VALUE; }
     @Override public boolean supportsNormalInitialization() { return false; }
     private final GpuDevice gpu;
@@ -66,6 +68,7 @@ public final class GpuBackend implements Backend {
     private Elementwise elementwise;
     private GemmF16 throughputGemm;
     private Cast layoutCopies;
+    private GpuQuantizedKernels quantized;
     private boolean closed;
 
     public GpuBackend(GpuDevice gpu, GpuMode mode) {
@@ -106,6 +109,26 @@ public final class GpuBackend implements Backend {
         return mode;
     }
 
+    @Override public boolean supportsQuantizedWeights(org.dynamisengine.nn.backend.QuantizedWeightState.Spec spec) {
+        return mode == GpuMode.THROUGHPUT && spec.sourceBytes() <= Integer.MAX_VALUE
+                && gpu.capabilities().dataTypes().contains(GpuCapabilities.FP16)
+                && gpu.capabilities().maxGroupThreads() >= 256
+                && gpu.capabilities().maxGroupSharedBytes() >= QUANTIZED_SHARED_BYTES;
+    }
+    @Override public org.dynamisengine.nn.backend.QuantizedWeightState importQuantizedWeights(
+            org.dynamisengine.nn.backend.QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source) {
+        ensureOpen();
+        if (!supportsQuantizedWeights(spec)) { throw new UnsupportedOperationException("Quantized weights require throughput mode and FP16 support"); }
+        if (source.byteSize() != spec.sourceBytes()) { throw new IllegalArgumentException("Quantized source byte count mismatch"); }
+        if (capture != null) { throw new IllegalStateException("Import weights outside command capture"); }
+        if (quantized == null) { quantized = new GpuQuantizedKernels(this, gpu); }
+        return quantized.load(spec, source);
+    }
+    /** Upstream quantized contracts; projection additionally rounds FP32 activations to FP16. */
+    public Map<String, AccuracyContract> quantizedAccuracyContracts() {
+        return quantized == null ? Map.of() : quantized.contracts();
+    }
+
     /**
      * The last selected kernel tier for each executed operation.
      */
@@ -121,6 +144,7 @@ public final class GpuBackend implements Backend {
     }
     GpuBuffer storage(KernelTensor tensor) { return own(tensor.buffer()).buffer; }
     int liveBufferHandles() { return allocations.size(); }
+    int liveInferenceResources() { return inferenceResources.size(); }
 
     void ownInferenceResource(AutoCloseable resource) { inferenceResources.add(resource); }
     void releaseInferenceResource(AutoCloseable resource) { inferenceResources.remove(resource); }
@@ -654,7 +678,7 @@ public final class GpuBackend implements Backend {
         for (var allocation : Set.copyOf(allocations)) {
             allocation.close();
         }
-        for (AutoCloseable resource : new AutoCloseable[]{sampling, tensors, neural, layoutCopies, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
+        for (AutoCloseable resource : new AutoCloseable[]{sampling, tensors, neural, quantized, layoutCopies, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
             if (resource != null) {
                 try {
                     resource.close();

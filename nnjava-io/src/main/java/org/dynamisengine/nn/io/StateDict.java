@@ -26,6 +26,7 @@ public record StateDict(Map<String, TensorSnapshot> tensors, Map<String, String>
     }
 
     public static StateDict capture(Module module) {
+        requireParameterStorage(module);
         Map<String, TensorSnapshot> snapshots = new LinkedHashMap<>();
         Map<String, String> aliases = new LinkedHashMap<>();
         Map<Long, String> owners = new HashMap<>();
@@ -46,6 +47,7 @@ public record StateDict(Map<String, TensorSnapshot> tensors, Map<String, String>
     }
 
     public void validate(Module module) {
+        requireParameterStorage(module);
         if (!configuration.equals(module.configuration())) {
             throw new IllegalArgumentException("Module configuration mismatch");
         }
@@ -90,5 +92,11 @@ public record StateDict(Map<String, TensorSnapshot> tensors, Map<String, String>
         }
         contexts.forEach(ExecutionContext::synchronize);
         module.restoreTrainingState(trainingState);
+    }
+
+    private static void requireParameterStorage(Module module) {
+        if (module.hasFrozenWeights()) {
+            throw new UnsupportedOperationException("StateDict cannot serialize or replace frozen quantized weights; reload the source GGUF checkpoint");
+        }
     }
 }

@@ -172,9 +172,19 @@ public abstract class AbstractModule implements Module {
     public void close() {
         context.checkThread();
         if (!closed) {
-            children.values().forEach(Module::close);
-            own.values().forEach(Parameter::close);
             closed = true;
+            RuntimeException failure = null;
+            for (var child : children.values()) {
+                try { child.close(); } catch (RuntimeException error) {
+                    if (failure == null) { failure = error; } else if (failure != error) { failure.addSuppressed(error); }
+                }
+            }
+            for (var parameter : own.values()) {
+                try { parameter.close(); } catch (RuntimeException error) {
+                    if (failure == null) { failure = error; } else if (failure != error) { failure.addSuppressed(error); }
+                }
+            }
+            if (failure != null) { throw failure; }
         }
     }
 }

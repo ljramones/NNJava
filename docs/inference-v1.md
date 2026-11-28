@@ -1,0 +1,37 @@
+# LLM inference v1 completion plan
+
+The current priority is a bounded release for applications that load and run a
+standard Llama decoder. Deliver substantial, verified batches; broader serving and
+training features retain their own roadmap milestones.
+
+## Release gates
+
+| Batch | Acceptance | Status |
+| --- | --- | --- |
+| 1. Frozen quantized weights | Q4_0 GGUF loader, provider-owned matrices, tied readout, prefill/decode/generation, independent logits, lifecycle and packaged consumers | Implemented; see [quantized inference](quantized-inference.md) |
+| 2. Application workflow | Consistent public load/tokenize/generate/stream/stop/cancel workflow, explicit model/tokenizer compatibility, executable text example | Existing mechanisms; consolidate and verify as one documented application workflow |
+| 3. Context and memory | Capacity preflight, clear allocation budgets, complete failure/ownership behavior and predictable request cleanup | Context and per-tensor limits exist; complete the application-facing memory contract |
+| 4. Reference and performance | Pinned real models, reproducible correctness checks and benchmarks for the selected floating/quantized paths | Floating-point benchmark baseline implemented; extend controlled measurements to quantized inference |
+| 5. Versioned release | Supported architecture/tokenizer/weight matrix, migration notes, clean Maven/JPMS consumers and coherent versioned artifacts | BOM/consumer infrastructure implemented; release acceptance and publication remain |
+
+## Selected compatibility boundary
+
+Java 25, Vectrix 4.1.0 and DynamisGPU 1.14.1 remain the baseline. Support standard
+bias-free Llama with full unscaled split-half RoPE, RMSNorm, SwiGLU, MHA/GQA/MQA
+and explicitly tied or untied readout. Safetensors F32/F16/BF16 load into FP32.
+GGUF v3 supports Q4_0 matrices and mixed F32/F16 matrices/norms. Quantized execution
+uses the throughput GPU provider and its published activation/accumulation contract.
+
+Tokenization is explicitly supplied and validated. Existing ByteLevel BPE support
+does not establish SentencePiece compatibility or support every embedded GGUF
+tokenizer. CPU/exact FP32 inference and throughput FP32/FP16-paged policies retain
+their separate numerical gates. Metal is the hardware validation platform so far.
+
+## Following this release
+
+Shared KV pools, prefix sharing/fork/truncate, admission control, continuous
+batching, more quantized formats, additional model families/tokenizers, advanced
+decoding and broader GPU platforms follow independently. LM training v1 comes
+next: token data/packing, normalized loss/accumulation, evaluation/resume and a
+measured GPU training step, then SFT and LoRA. This inference release does not
+require completing that backlog.

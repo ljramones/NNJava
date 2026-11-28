@@ -1,0 +1,84 @@
+{
+  "schema" : 1,
+  "verified_at" : "2026-11-28T17:12:26.124387Z",
+  "java" : "25.0.4",
+  "device" : "METAL:metal:0:Apple M4 Max",
+  "provider" : "dynamis-gpu-throughput",
+  "vectrix" : "4.1.0",
+  "dynamis_gpu" : "1.14.1",
+  "gguf_sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+  "gguf_bytes" : 75802304,
+  "reference_sha256" : "e366c658215a932904d9917bdf304c4d90e5265a38bdff817f79ebafe392edc3",
+  "reference_versions" : {
+    "torch" : "2.13.0",
+    "transformers" : "5.11.0",
+    "tokenizers" : "0.22.2",
+    "safetensors" : "0.5.3",
+    "numpy" : "2.2.2"
+  },
+  "source" : "model.layers.29.mlp.down_proj.weight",
+  "fp32_gate" : {
+    "absolute" : 0.003,
+    "relative" : 3.0E-4
+  },
+  "fp16_gate" : {
+    "absolute" : 0.03,
+    "relative" : 0.003
+  },
+  "artifact_sha256" : {
+    "org.dynamisengine.gpu.api" : "02014694cc7debefdfc2e107279ccb25580281fd5243e187e3aa550e6042c84c",
+    "org.dynamisengine.gpu.metal" : "8f13b20157f36146396e780eadeb7f2d21699278166056a5265344d1ebb0063d",
+    "org.dynamisengine.gpu.primitives" : "286e27e44cc9f023e61f0a11c0be46396b51cf764f38afc2df6b55c3d161433c",
+    "org.dynamisengine.nn.backend.gpu" : "f6483acc0c205400f8bd49dd63953befc267a024d45845451ee4eb02b641e483",
+    "org.dynamisengine.nn.core" : "4cadf1d0e64e758885d6bf2fc36ea9951cd49d957362fd696c641c44ca675ef2",
+    "org.dynamisengine.nn.formats" : "53245eb988905b2252d337f36a8fa42b820c1555e465dfbe5a893ec45c216219",
+    "org.dynamisengine.nn.generation" : "0038acf8bba63e786a369e28a222c3db60cf06f6a70b15aac27b90ff979a7a3d",
+    "org.dynamisengine.nn.io" : "607b54095c0dc699876e8a838b0abdc30060f76f6150d6e9c5934e0405fe6193",
+    "org.dynamisengine.nn.layers" : "225e5b454ab132d9cfd32c06b01ba3ca2384dee335af890e81d4f6798c1df585",
+    "org.dynamisengine.nn.pretrained" : "3e2ae1285e9227e10bd3277cfa3a7335e9ce846d9b160d99416e2395fdb96606",
+    "org.dynamisengine.nn.tokenizers" : "4d5251bc48a63cc5e6af55031178a4231777fdf9ebf8f006d5f509c7a2571405",
+    "org.dynamisengine.nn.transformer" : "b0cd6d192da1243efd4f5f972ad417c78e2d95808df898c64cba84779eca236c",
+    "org.dynamisengine.vectrix" : "a8a6f539102fbdf876f8720dada1d03d4ffa30a25dd3cb15668aff56fa34d489",
+    "org.dynamisengine.vectrix.compute" : "4ab9d9332dc1db052aeb8b9dc5e9c996e7f6dbeb6ab385afbd1c50bcbd79fcdb",
+    "org.dynamisengine.vectrix.ml" : "e051e7ad84457bf1500e5a13b00b9401c2f3e912235a21484a85917e708d573a"
+  },
+  "vocabulary" : 49152,
+  "blocks" : 30,
+  "fp32_parameter_elements" : 35136,
+  "cases" : [ {
+    "checked_values" : 344064,
+    "policy" : "full-fp32-kv",
+    "activation_precision" : "FP16",
+    "maximum_absolute_error" : 0.023265838623046875,
+    "strict_fp32_violations" : 81828,
+    "gate_violations" : 0
+  }, {
+    "maximum_absolute_error" : 0.021620750427246094,
+    "strict_fp32_violations" : 111868,
+    "checked_values" : 294912,
+    "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
+    "activation_precision" : "FP16",
+    "gate_violations" : 0,
+    "recordings" : 0,
+    "policy" : "FP32_FIXED"
+  }, {
+    "maximum_absolute_error" : 0.03043842315673828,
+    "strict_fp32_violations" : 105189,
+    "checked_values" : 294912,
+    "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
+    "activation_precision" : "FP16",
+    "gate_violations" : 0,
+    "recordings" : 0,
+    "policy" : "FP16_PAGED"
+  }, {
+    "maximum_absolute_error" : 0.03043842315673828,
+    "strict_fp32_violations" : 105189,
+    "checked_values" : 294912,
+    "generated_ids" : [ 260, 3575, 282, 260, 1797 ],
+    "activation_precision" : "FP16",
+    "gate_violations" : 0,
+    "recordings" : 1,
+    "policy" : "FP16_PAGED-recorded"
+  } ],
+  "passed" : true
+}

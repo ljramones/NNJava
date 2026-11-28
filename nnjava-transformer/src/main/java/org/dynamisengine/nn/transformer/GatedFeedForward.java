@@ -3,6 +3,7 @@ package org.dynamisengine.nn.transformer;
 import org.dynamisengine.nn.nn.AbstractModule;
 import org.dynamisengine.nn.nn.Linear;
 import org.dynamisengine.nn.nn.ParameterInitialization;
+import org.dynamisengine.nn.nn.InferenceWeights;
 import org.dynamisengine.nn.nn.UnaryModule;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
@@ -19,11 +20,15 @@ public final class GatedFeedForward extends AbstractModule implements UnaryModul
     }
 
     public GatedFeedForward(ExecutionContext context, int features, int hidden, long seed, ParameterInitialization initialization) {
+        this(context, features, hidden, seed, initialization, InferenceWeights.none());
+    }
+
+    GatedFeedForward(ExecutionContext context, int features, int hidden, long seed, ParameterInitialization initialization, InferenceWeights weights) {
         super(context);
         try {
-            gate = register("gate", new Linear(context, features, hidden, seed, false, initialization));
-            up = register("up", new Linear(context, features, hidden, seed + 1, false, initialization));
-            down = register("down", new Linear(context, hidden, features, seed + 2, false, initialization));
+            gate = register("gate", weights.linear(context, "gate", features, hidden, seed, false, initialization));
+            up = register("up", weights.linear(context, "up", features, hidden, seed + 1, false, initialization));
+            down = register("down", weights.linear(context, "down", hidden, features, seed + 2, false, initialization));
         } catch (RuntimeException | Error error) {
             close();
             throw error;

@@ -37,6 +37,11 @@ public interface Backend extends AutoCloseable {
         throw new UnsupportedOperationException("Paged FP16 attention unavailable");
     }
     default boolean supportsCommandRecording() { return false; }
+    default boolean supportsQuantizedWeights(QuantizedWeightState.Spec spec) { return false; }
+    /** Must copy/consume the source before returning; caller may immediately close its mapped file. */
+    default QuantizedWeightState importQuantizedWeights(QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source) {
+        throw new UnsupportedOperationException("Quantized inference weights unavailable");
+    }
     default CommandCapture beginCommandCapture() {
         throw new UnsupportedOperationException("Command recording unavailable");
     }

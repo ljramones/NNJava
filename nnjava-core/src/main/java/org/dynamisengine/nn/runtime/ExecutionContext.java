@@ -69,6 +69,18 @@ public final class ExecutionContext implements AutoCloseable {
         ensureOpen(); return backend.supportsPagedAttention(Objects.requireNonNull(config));
     }
     public boolean supportsCommandRecording() { ensureOpen(); return backend.supportsCommandRecording(); }
+    public boolean supportsQuantizedWeights(QuantizedWeightState.Spec spec) {
+        ensureOpen(); return backend.supportsQuantizedWeights(Objects.requireNonNull(spec));
+    }
+    /** Imports frozen GGML matrix bytes without creating a trainable FP32 parameter. */
+    public QuantizedWeights quantizedWeights(QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source) {
+        ensureOpen(); Objects.requireNonNull(spec); Objects.requireNonNull(source);
+        if (activeTape != null) { throw new IllegalStateException("Import weights outside gradient recording"); }
+        if (source.byteSize() != spec.sourceBytes()) { throw new IllegalArgumentException("Quantized source byte count mismatch"); }
+        if (!supportsQuantizedWeights(spec)) { throw new UnsupportedOperationException("Provider cannot import " + spec); }
+        var result = new QuantizedWeights(this, spec, backend.importQuantizedWeights(spec, source));
+        resources.add(result.resource()); return result;
+    }
     public PagedAttentionCache pagedAttention(PagedAttentionState.Config config) {
         ensureOpen();
         if (activeTape != null) { throw new IllegalStateException("Paged attention is inference-only"); }

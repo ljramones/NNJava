@@ -163,4 +163,8 @@ NNJava requests each kernel from the library whose tier it needs, and never writ
       logits never return to the host. NNJava now integrates all three with the
       explicit [paged FP16/recorded inference policy](gpu-paged-inference.md).
     - `GgufBlocks`, `QuantizedMatrix` and `QuantizedGemm` hold quantized weights. DynamisGPU 1.10 left the GGUF
-      container reader (the file parser) to NNJava; see IO-04 in the [roadmap](roadmap.md).
+      container reader (the file parser) to NNJava. NNJava now connects these primitives
+      through frozen Q4_0 weights and its standard Llama GGUF adapter; see
+      [quantized inference](quantized-inference.md). The 1.14.1 embedding contract
+      helper has an empty exact-reference name; the adapter repairs that metadata,
+      with no numerical kernel change.

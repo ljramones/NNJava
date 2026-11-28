@@ -12,6 +12,10 @@ and both native Metal GPU modes, including cached generation. Pretraining data
 workflows, fine-tuning and optimized GPU serving remain on the roadmap. A separate experimental GGUF/Metal path is
 described below.
 
+The current completion target is [LLM inference v1](docs/inference-v1.md).
+[Q4_0 GGUF inference](docs/quantized-inference.md) now uses frozen GPU weights
+through the existing decoder and generation APIs.
+
 ## Build and run
 
 Requirements: JDK 25+, Maven, and Vectrix available through Maven.
