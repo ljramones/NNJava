@@ -173,7 +173,7 @@ its planned builder or orchestration API already exists.
 | LM-10                         | Causal-LM pretraining: shifted labels, token masks, packed document boundaries, token-normalized loss | Generic training primitives exist; LM workflow planned                                                            | P0 R5 L3              |
 | LM-11                         | Supervised fine-tuning with token loss masks and selected trainable parameters                        | Planned; recipes/data remain caller-defined                                                                       | P1 R5 L4              |
 | LM-12                         | QLoRA with frozen quantized base and trainable adapters                                               | Planned; quantized backward and precision prerequisites                                                           | P2 R5 L5              |
-| LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Whole-model gradients, cache/resume and real SmolLM2 reference-logit checks implemented; corpus metrics/controlled benchmarks planned | P0 R5 L1/L3 |
+| LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; corpus metrics and training benchmarks pending | P0 R5 L1/L3 |
 | LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Planned above existing explicit training/checkpoint APIs                                                          | P1 R5 L3/L5           |
 | LM-15                         | MoE routing/expert blocks and auxiliary losses                                                        | Planned later expansion; distributed experts require DIST-01                                                      | P2 R5 L6              |
 | LM-16                         | Beam search, constrained-decoding hooks, speculative decoding                                         | Planned later expansion; strategy-specific validation required                                                    | P2 R5 L6              |
@@ -187,15 +187,15 @@ its planned builder or orchestration API already exists.
 | EX-08                         | Residual CNN example                                                                                  | Planned follow-on                                                                                                 | P1 after CNN support  |
 | EX-09 | Small causal transformer example | Implemented direct and fluent decoder examples with training, restore and cache checks | P0 R5 |
 | EX-10                         | Encoder/decoder sequence example                                                                      | Planned later architecture expansion                                                                              | P2 R5 L6              |
-| EX-11 | Real pretrained-model inference consumer | SmolLM2-135M scalar/SIMD CPU and exact/throughput Metal acceptance: reference tokens/logits, readout, cached generation and request timings; controlled benchmarks pending | P0 R5 L2 |
+| EX-11 | Real pretrained-model inference consumer | SmolLM2 acceptance and isolated six-path CPU/Metal benchmark implemented, with repeated samples, longer references and separate allocation/transfer diagnostics | P0 R5 L2 |
 | EX-12 | Small LM pretraining and reproducible resume | Small token-ID training/resume implemented; corpus/packing workflow remains planned | P0 R5 L3 |
 | EX-13                         | Supervised and LoRA fine-tuning examples                                                              | Planned; reload adapters and compare output                                                                       | P1 R5 L4              |
 | EXEC-01                       | Vectrix CPU migration (`vectrix-core` and `vectrix-ml`)                                               | Implemented on 4.1.0; scalar/SIMD CPU checks pass                                                                 | P0 before R1/GPU      |
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference and SmolLM2 acceptance verified on Metal; broader GPU training pending | P1 R6 |
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation acceptance verified on Metal; broader training and serving optimizations pending | P1 R6 |
-| EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampler, FP16 paged attention and complete recorded decoder verified on SmolLM2/Metal; serving orchestration and controlled benchmarks remain | P1 R5/R6 |
+| EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | FP16/BF16 GEMM and quantized GEMM exist upstream; training support is request G-T9                                | P2 after R6           |
-| PERF-01                       | Worker scheduling, memory planning, fusion, recomputation                                             | Initial benchmarks exist; optimizations planned                                                                   | P2 R7                 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model benchmarks and bounded exact GPU layout packing implemented; CPU GQA allocation, direct broadcasts, last-token readout and replay profiling remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 
 P0 identifies foundations and minimum acceptance tasks for the selected milestone;
@@ -221,7 +221,9 @@ BPE, neutral GGUF/safetensors readers and explicit pretrained mappings are imple
 The optional standard Llama adapter and first real checkpoint CPU validation are
 also implemented, including supplied-weight Metal model construction/loading and
 complete reference-checked FP32 inference in both modes, plus opt-in FP16 paged
-attention/recorded decoding in throughput mode. Next measure inference performance,
+attention/recorded decoding in throughput mode. The controlled local inference
+baseline is implemented; see [measured results](inference-benchmark-results-2026-11-28.md).
+Next integrate quantized placement, profile the identified memory/dispatch paths,
 extend shared-cache orchestration, and add branched/residual builders,
 additional family adapters, and
 sequence-data packing/streaming. Preserve separate correctness and performance

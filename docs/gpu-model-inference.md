@@ -111,8 +111,10 @@ See the [verification record](evidence/gpu-model-2026-11-27.json) and linked rep
 
 ## Remaining work
 
-Paged caches and recorded decoding now have an opt-in throughput policy. Next
-measure controlled end-to-end performance and extend shared-cache orchestration.
+Paged caches and recorded decoding now have an opt-in throughput policy. A
+[controlled local benchmark](inference-benchmark-results-2026-11-28.md) measures
+the CPU/Metal paths and identifies further packing/readout/replay targets.
+Next extend quantized placement and shared-cache orchestration.
 Packing, synchronization and prefill scratch remain optimization targets. Reports contain acceptance timings,
 not a throughput benchmark or GPU peak-memory measurement. Capacity 64 is verified
 here; the checkpoint's published maximum context is not a long-context acceptance.

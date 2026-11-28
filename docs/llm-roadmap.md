@@ -151,6 +151,11 @@ Multi-device sharding and distributed training stay under DIST-01.
   plus explicit end-to-end tolerances; per-kernel bounds do not automatically
   establish an entire model's error bound.
 
+The first [controlled inference baseline](inference-benchmark-results-2026-11-28.md)
+now compares plain/SIMD CPU and four Metal paths through 512-token prompts, with
+short and 40-token continuations, repeated JVM forks and separate diagnostics.
+Corpus evaluation and training throughput remain separate milestones.
+
 ## Delivery order and acceptance
 
 These are R5 submilestones. They can progress alongside classical NN work and

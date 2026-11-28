@@ -1,0 +1,114 @@
+{
+  "schema" : 1,
+  "created_utc" : "2026-11-28T16:29:08.806106Z",
+  "phase" : "diagnostics",
+  "provider" : "dynamis-gpu-throughput",
+  "policy" : "paged-fp16-replay",
+  "device" : "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "model" : "HuggingFaceTB/SmolLM2-135M",
+  "model_revision" : "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "asset_hashes" : {
+    "config.json" : "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+    "tokenizer.json" : "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+    "tokenizer_config.json" : "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+    "model.safetensors" : "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+  },
+  "reference_metadata_sha256" : "cc4e0044edd7b49e114f751df6b8c97310200b71c849e01cc1b822abda4ed0f2",
+  "reference_logits_sha256" : "00efae989a4033fd22cbb711e742b48372983706eb54272d96ee182e08f2ebc4",
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx4g", "--enable-native-access=ALL-UNNAMED" ],
+  "os" : "Mac OS X",
+  "arch" : "aarch64",
+  "available_processors" : 16,
+  "max_heap_bytes" : 4294967296,
+  "collectors" : [ "G1 Young Generation", "G1 Concurrent GC", "G1 Old Generation" ],
+  "context_capacity" : 551,
+  "warmups" : 1,
+  "iterations" : 3,
+  "asset_verification_ns" : 183456625,
+  "context_open_ns" : 12656208,
+  "model_load_ns" : 611299125,
+  "loop_contract" : "N greedy tokens, N-1 decodes; final sampled token is not decoded. First-token latency ends at scalar selection; request includes cache/prompt setup and cleanup. Timing workers contain no diagnostic proxies.",
+  "cold_policy" : "Weights/assets may be in OS cache after hash verification. First shape request precedes correctness/warm-up; only the first case has fresh model kernels.",
+  "cases" : [ {
+    "prompt_tokens" : 512,
+    "correctness" : {
+      "passed" : true,
+      "compared_logits" : 1966080,
+      "maximum_absolute_error" : 0.013154983520507812,
+      "rms_error" : 0.003220287245465697,
+      "absolute_gate" : 0.03,
+      "relative_gate" : 0.003,
+      "reset_verified" : true
+    },
+    "diagnostics" : {
+      "logical" : {
+        "logical_allocated_bytes" : 880723108,
+        "logical_allocation_requests" : 1560,
+        "logical_download_bytes_INT32" : 160,
+        "logical_upload_bytes_INT32" : 2048,
+        "operation_ADD" : 180,
+        "operation_COPY" : 108,
+        "operation_GATHER" : 3,
+        "operation_MATMUL" : 633,
+        "operation_MULTIPLY" : 90,
+        "operation_RMS_NORM" : 183,
+        "operation_ROPE" : 180,
+        "operation_SAMPLE" : 40,
+        "operation_SILU" : 90
+      },
+      "baseline_logical_live_bytes" : 538060032,
+      "observed_peak_logical_live_bytes" : 716188928,
+      "observed_peak_heap_used_bytes" : 502166136,
+      "native" : {
+        "executed" : {
+          "buffer_allocation_bytes" : 937842260,
+          "buffer_allocation_requests" : 2834,
+          "device_copy_bytes" : 11571820,
+          "device_copy_requests" : 4838,
+          "dispatches" : 25690,
+          "download_bytes" : 160,
+          "download_requests" : 40,
+          "error_readback_bytes" : 1280,
+          "error_readback_requests" : 80,
+          "fill_requests" : 2480,
+          "recording_builds" : 2,
+          "recording_runs" : 39,
+          "submissions" : 753,
+          "upload_bytes" : 2091008,
+          "upload_requests" : 2461
+        },
+        "start_memory" : {
+          "allocations" : 278,
+          "blockAllocations" : 18,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 717963264,
+          "reservedBytes" : 717225984,
+          "usedBytes" : 538061568
+        },
+        "observed_high_water" : {
+          "allocations" : 1284,
+          "blockAllocations" : 19,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 818626560,
+          "reservedBytes" : 817889280,
+          "usedBytes" : 733889536
+        },
+        "final_memory" : {
+          "allocations" : 281,
+          "blockAllocations" : 19,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 717963264,
+          "reservedBytes" : 717225984,
+          "usedBytes" : 538062336
+        }
+      },
+      "measurement_policy" : "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+    },
+    "recordings" : 2,
+    "replay_runs" : 39
+  } ]
+}

@@ -1,0 +1,9 @@
+vectrix-gpu-exact/fp32 length=32 sample=0 prefill=764.88 tok/s decode=28.63 tok/s
+vectrix-gpu-exact/fp32 length=32 sample=1 prefill=785.12 tok/s decode=29.19 tok/s
+vectrix-gpu-exact/fp32 length=32 sample=2 prefill=832.69 tok/s decode=29.87 tok/s
+vectrix-gpu-exact/fp32 length=128 sample=0 prefill=1403.93 tok/s decode=27.90 tok/s
+vectrix-gpu-exact/fp32 length=128 sample=1 prefill=1468.88 tok/s decode=28.04 tok/s
+vectrix-gpu-exact/fp32 length=128 sample=2 prefill=1462.24 tok/s decode=28.17 tok/s
+vectrix-gpu-exact/fp32 length=512 sample=0 prefill=1667.85 tok/s decode=21.98 tok/s
+vectrix-gpu-exact/fp32 length=512 sample=1 prefill=1680.13 tok/s decode=21.97 tok/s
+vectrix-gpu-exact/fp32 length=512 sample=2 prefill=1676.77 tok/s decode=21.88 tok/s

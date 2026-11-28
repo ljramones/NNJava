@@ -158,7 +158,7 @@ def main():
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     columns = ["variant", "prompt_tokens", "forks", "samples", "prefill_tokens_per_second", "decode_tokens_per_second", "first_token_ms", "request_ms", "inter_token_p95_ms", "observed_gpu_pool_used_high_water_bytes"]
     with (args.output / "summary.csv").open("w", newline="") as output:
-        writer = csv.DictWriter(output, fieldnames=columns); writer.writeheader()
+        writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n"); writer.writeheader()
         for item in summary["cases"]:
             row = {k: item[k] for k in columns[:4]}
             row.update({k: item[k]["median"] for k in columns[4:8]})

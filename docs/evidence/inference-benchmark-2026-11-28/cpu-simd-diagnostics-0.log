@@ -1,0 +1,4 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Diagnostics complete: vectrix/fp32 length=32
+Diagnostics complete: vectrix/fp32 length=128
+Diagnostics complete: vectrix/fp32 length=512

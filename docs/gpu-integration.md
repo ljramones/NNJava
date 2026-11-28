@@ -134,7 +134,9 @@ in both Metal modes. [Device sampling](gpu-sampling.md) now runs through the pro
 SPI with direct token feedback. The explicit [paged inference policy](gpu-paged-inference.md)
 also integrates FP16 K/V pages, fused attention and whole-decoder recording in
 throughput mode, including separate SmolLM2 precision acceptance. Shared pools,
-prefix sharing, batching and controlled end-to-end benchmarks remain next.
+prefix sharing and batching remain next. The
+[local inference baseline](inference-benchmark-results-2026-11-28.md) now measures
+all six CPU/Metal paths with longer references and separate diagnostics.
 
 ## History
 

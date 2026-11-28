@@ -123,6 +123,8 @@ are thread-confined, and inference mode is independent of gradient recording.
 The [real-model benchmark guide](docs/inference-benchmarks.md) covers isolated
 CPU/Metal comparisons, longer-prompt reference checks, repeated samples and
 separate allocation, transfer and memory diagnostics.
+The [2026-11-28 results](docs/inference-benchmark-results-2026-11-28.md) record the
+six-path comparison, a broadcast-packing fix and the measured replay tradeoffs.
 
 ```sh
 mvn -Pbenchmarks -DskipTests package

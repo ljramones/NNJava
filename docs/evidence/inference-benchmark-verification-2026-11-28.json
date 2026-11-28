@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-28",
+  "scope": "Reproducible real-model inference benchmarks and bounded exact GPU storage packing",
+  "implementation_commits": [
+    "f52f93e",
+    "d16dd27"
+  ],
+  "measured_source_commit": "d16dd27c6c7f3868659c95d8729c52771c46b94c",
+  "dependencies": {
+    "java": "25.0.4",
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1"
+  },
+  "verification": {
+    "command": "mvn -o -q -Psimd,gpu,metal,benchmarks verify",
+    "java_tests": 335,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "python_command": "python3 -m unittest discover -s tools -p 'test_benchmark_inference.py' -v",
+    "python_tests": 2,
+    "extra_checks": [
+      "CPU-only benchmark package verified",
+      "JMH entry points still list",
+      "Exact copy regression checks raw FP32 payloads, signed zero/subnormals, INT32/BOOL and bounded dispatch count",
+      "Higher-rank span fallback verified"
+    ],
+    "module_consumers_command": "python3 tools/verify_module_consumers.py --gpu-metal",
+    "module_consumers_passed": true
+  },
+  "main_comparison": {
+    "variants": 6,
+    "prompt_lengths": [
+      32,
+      128,
+      512
+    ],
+    "generated_tokens": 8,
+    "decode_steps": 7,
+    "context_capacity": 519,
+    "jvm_forks_per_variant": 2,
+    "warmups_per_case": 1,
+    "iterations_per_fork": 3,
+    "measured_requests": 108,
+    "timing_jvms": 12,
+    "diagnostic_jvms": 6,
+    "reference_logits_per_policy_and_worker": 1179648,
+    "source_tree_clean_at_launch": true,
+    "summary": "inference-benchmark-2026-11-28/summary.json"
+  },
+  "longer_decode": {
+    "variants": 2,
+    "prompt_tokens": 512,
+    "generated_tokens": 40,
+    "decode_steps": 39,
+    "context_capacity": 551,
+    "jvm_forks_per_variant": 2,
+    "measured_requests": 12,
+    "timing_jvms": 4,
+    "diagnostic_jvms": 2,
+    "recordings_per_replayed_request": 2,
+    "benchmark_jar_matches_main": true,
+    "shared_classpath_hashes_match_main": true,
+    "source_tree_dirty_reason": "Documentation and generated evidence additions; captured benchmark/dependency binary hashes match the main run",
+    "summary": "inference-benchmark-decode40-2026-11-28/summary.json"
+  },
+  "copy_fix": {
+    "initial_source": "f52f93e",
+    "initial_complete_matrix": false,
+    "initial_exact_512_prefill_median_tokens_s": 9.13541687599209,
+    "fixed_exact_512_prefill_median_tokens_s": 1677.9428691329367,
+    "local_ratio": 183.67447177397858,
+    "estimated_scalar_mask_blits_per_old_512_prefill": 70778880,
+    "implementation": "DynamisGPU Cast INT32-to-INT32 identity over 32-bit strided storage, preserving words without numerical conversion"
+  },
+  "transfer_checks": {
+    "gpu_fp32_numerical_downloads_during_diagnostic_requests": 0,
+    "gpu_scalar_int32_reuploads_during_diagnostic_requests": 0,
+    "token_download_bytes": "4 per generated token; status readbacks are counted separately"
+  },
+  "limits": [
+    "Single M4 Max and one pinned 135M checkpoint; prompt text is repeated and all weights are distinct per layer",
+    "FP16 attention/cache has a separately declared model gate; remaining weights/operations are FP32",
+    "Eight generated tokens mean seven decodes; no final-token decode; cache creation/capture costs are included",
+    "Diagnostics run separately; memory figures are observed owner-thread pool high-water marks, not guaranteed driver-wide peaks",
+    "Encoded transfers omit mapped metadata writes and implicit parameter/staging traffic",
+    "Only an incomplete single-fork initial matrix predates the copy fix; complete post-fix matrix has two forks",
+    "Replay reduces submissions but is slower than ordinary paging in both measured decode budgets",
+    "Quantized placement, batching, maximum contexts, Vulkan and GPU training are separate gates"
+  ]
+}

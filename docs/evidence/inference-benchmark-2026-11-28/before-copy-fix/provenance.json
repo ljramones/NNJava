@@ -1,0 +1,11 @@
+{
+  "source_commit": "f52f93e",
+  "benchmark_jar_sha256": "fd0fd9aaef90f7e277e303b9ef111f4846c06b449f6b2a0ee75f89b3bbf62672",
+  "complete_matrix": false,
+  "reason": "Stopped before finishing the six-variant matrix after finding unscalable scalar broadcast copy expansion in the FP32 GPU path",
+  "completed_timing_workers": [
+    "cpu-scalar-timing-0.json",
+    "cpu-simd-timing-0.json",
+    "metal-exact-timing-0.json"
+  ]
+}

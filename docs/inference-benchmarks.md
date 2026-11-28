@@ -4,6 +4,8 @@
 JMH microbenchmarks. It exercises the public model/session/Ops APIs on pinned
 SmolLM2-135M weights, with **Vectrix 4.1.0**, **DynamisGPU 1.14.1** and Java 25.
 Models, generated binary references and Python environments stay outside Git.
+See the [2026-11-28 measurements](inference-benchmark-results-2026-11-28.md) for
+the complete local matrix and the additional 40-token decode comparison.
 
 ## Build and prepare the reference
 
@@ -115,3 +117,19 @@ short decode budget and machine; p95 is descriptive, not a confidence interval.
 
 Shared pools, batching, quantized weights, maximum-context acceptance, Vulkan and
 GPU training remain separate work.
+
+## Reproduce the longer decode case
+
+```sh
+/tmp/nnjava-reference/bin/python tools/pretrained/generate_benchmark_reference.py \
+  /tmp/nnjava-smollm2-validation --output /tmp/nnjava-reference-decode40 \
+  --prompt-lengths 512 --new-tokens 40
+python3 tools/benchmark_inference.py \
+  --model-dir /tmp/nnjava-smollm2-validation \
+  --reference /tmp/nnjava-reference-decode40/benchmark-reference.json \
+  --output /tmp/nnjava-benchmark-decode40 --variants metal-paged,metal-replay
+```
+
+This separate cohort retains two forks and six samples per path. It tests page
+crossings and 39 decode intervals, with context capacity 551. Its results are
+reported independently of the eight-token matrix.

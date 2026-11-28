@@ -1,0 +1,3 @@
+Diagnostics complete: dynamis-gpu-throughput/paged-fp16-replay length=32
+Diagnostics complete: dynamis-gpu-throughput/paged-fp16-replay length=128
+Diagnostics complete: dynamis-gpu-throughput/paged-fp16-replay length=512

@@ -1,0 +1,9 @@
+vectrix/fp32 length=32 sample=0 prefill=23.62 tok/s decode=14.03 tok/s
+vectrix/fp32 length=32 sample=1 prefill=23.74 tok/s decode=14.38 tok/s
+vectrix/fp32 length=32 sample=2 prefill=23.56 tok/s decode=14.55 tok/s
+vectrix/fp32 length=128 sample=0 prefill=22.77 tok/s decode=7.18 tok/s
+vectrix/fp32 length=128 sample=1 prefill=22.78 tok/s decode=7.14 tok/s
+vectrix/fp32 length=128 sample=2 prefill=22.74 tok/s decode=7.16 tok/s
+vectrix/fp32 length=512 sample=0 prefill=19.77 tok/s decode=2.41 tok/s
+vectrix/fp32 length=512 sample=1 prefill=19.67 tok/s decode=2.38 tok/s
+vectrix/fp32 length=512 sample=2 prefill=19.64 tok/s decode=2.37 tok/s

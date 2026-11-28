@@ -1,0 +1,10 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+vectrix/fp32 length=32 sample=0 prefill=138.18 tok/s decode=25.36 tok/s
+vectrix/fp32 length=32 sample=1 prefill=138.84 tok/s decode=25.26 tok/s
+vectrix/fp32 length=32 sample=2 prefill=137.40 tok/s decode=25.45 tok/s
+vectrix/fp32 length=128 sample=0 prefill=128.50 tok/s decode=9.20 tok/s
+vectrix/fp32 length=128 sample=1 prefill=127.86 tok/s decode=9.13 tok/s
+vectrix/fp32 length=128 sample=2 prefill=128.24 tok/s decode=9.25 tok/s
+vectrix/fp32 length=512 sample=0 prefill=95.87 tok/s decode=2.59 tok/s
+vectrix/fp32 length=512 sample=1 prefill=95.80 tok/s decode=2.62 tok/s
+vectrix/fp32 length=512 sample=2 prefill=95.85 tok/s decode=2.62 tok/s

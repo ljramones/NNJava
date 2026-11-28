@@ -1,0 +1,2149 @@
+{
+  "schema": 1,
+  "source_commit": "d16dd27c6c7f3868659c95d8729c52771c46b94c",
+  "working_tree_dirty": true,
+  "worker_timeout_seconds": 900,
+  "benchmark_jar_sha256": "c3c24042de0c21f6aa4df40c0d7df812d4707de6b7eb693d9fb2070e86409419",
+  "classpath_sha256": {
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar": "b56bd65f2ad354ca6b12a68bdf92da259e6d9b105af3747e38307852758e8981",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar": "286e27e44cc9f023e61f0a11c0be46396b51cf764f38afc2df6b55c3d161433c",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar": "a8a6f539102fbdf876f8720dada1d03d4ffa30a25dd3cb15668aff56fa34d489",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar": "97b2e9ce10e10833e1e7f73ed5e708074d0a3a08d7d36a00e579867600ddf14e",
+    "/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar": "755ce7fe06e54a8d61ce52f91d39324da17a854ff8debbb0c553912a8c304a00",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar": "4ab9d9332dc1db052aeb8b9dc5e9c996e7f6dbeb6ab385afbd1c50bcbd79fcdb",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar": "8f13b20157f36146396e780eadeb7f2d21699278166056a5265344d1ebb0063d",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar": "c3c24042de0c21f6aa4df40c0d7df812d4707de6b7eb693d9fb2070e86409419",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar": "4e64eda1b66f699af2c5d9f7c446efa4be8691ca034e867dd55c1c4353757c13",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar": "a4f28decadaca44a28e4d6bcb281d2899ff9633148158f2c6d8a30ec80f920a1",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar": "43205f00a1fe1197131fd1acd3bbf99136b4661042e2371613b91a5a022d486f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar": "53245eb988905b2252d337f36a8fa42b820c1555e465dfbe5a893ec45c216219",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar": "de2358d118b3b2c83d8e6af50c4ebc58eeb4a1a106d4c2e6f788f1303771b065",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar": "02014694cc7debefdfc2e107279ccb25580281fd5243e187e3aa550e6042c84c",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar": "e051e7ad84457bf1500e5a13b00b9401c2f3e912235a21484a85917e708d573a"
+  },
+  "host": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "reference_sha256": "cc4e0044edd7b49e114f751df6b8c97310200b71c849e01cc1b822abda4ed0f2",
+  "sampling": "Greedy; identical prompt/token budget and pinned weights for every variant",
+  "statistics_policy": "Raw repeated samples retained; ordinary median, nearest-rank p95, sample standard deviation; no confidence interval or cross-machine claim",
+  "diagnostics_policy": "Separate fresh-JVM diagnostic workers; owner-thread observed memory high-water marks, not driver-wide peak guarantees; transfers exclude mapped metadata writes and implicit staging/parameter traffic",
+  "execution_order": [
+    {
+      "variant": "metal-paged",
+      "phase": "timing",
+      "fork": 0,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-smollm2-benchmark-decode40-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs/evidence/inference-benchmark-decode40-2026-11-28/metal-paged-timing-0.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "paged-fp16",
+        "--phase",
+        "timing",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3"
+      ],
+      "host_load_before": [
+        5.3896484375,
+        5.04052734375,
+        5.1142578125
+      ],
+      "host_load_after": [
+        5.5185546875,
+        5.07275390625,
+        5.125
+      ]
+    },
+    {
+      "variant": "metal-replay",
+      "phase": "timing",
+      "fork": 0,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-smollm2-benchmark-decode40-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs/evidence/inference-benchmark-decode40-2026-11-28/metal-replay-timing-0.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "paged-fp16-replay",
+        "--phase",
+        "timing",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3"
+      ],
+      "host_load_before": [
+        5.5185546875,
+        5.07275390625,
+        5.125
+      ],
+      "host_load_after": [
+        5.31640625,
+        5.0380859375,
+        5.1123046875
+      ]
+    },
+    {
+      "variant": "metal-replay",
+      "phase": "timing",
+      "fork": 1,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-smollm2-benchmark-decode40-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs/evidence/inference-benchmark-decode40-2026-11-28/metal-replay-timing-1.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "paged-fp16-replay",
+        "--phase",
+        "timing",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3"
+      ],
+      "host_load_before": [
+        5.31640625,
+        5.0380859375,
+        5.1123046875
+      ],
+      "host_load_after": [
+        5.130859375,
+        5.00390625,
+        5.099609375
+      ]
+    },
+    {
+      "variant": "metal-paged",
+      "phase": "timing",
+      "fork": 1,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-smollm2-benchmark-decode40-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs/evidence/inference-benchmark-decode40-2026-11-28/metal-paged-timing-1.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "paged-fp16",
+        "--phase",
+        "timing",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3"
+      ],
+      "host_load_before": [
+        5.130859375,
+        5.00390625,
+        5.099609375
+      ],
+      "host_load_after": [
+        5.130859375,
+        5.00390625,
+        5.099609375
+      ]
+    },
+    {
+      "variant": "metal-paged",
+      "phase": "diagnostics",
+      "fork": 0,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-smollm2-benchmark-decode40-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs/evidence/inference-benchmark-decode40-2026-11-28/metal-paged-diagnostics-0.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "paged-fp16",
+        "--phase",
+        "diagnostics",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3"
+      ],
+      "host_load_before": [
+        5.130859375,
+        5.00390625,
+        5.099609375
+      ],
+      "host_load_after": [
+        5.1201171875,
+        5.00341796875,
+        5.0986328125
+      ]
+    },
+    {
+      "variant": "metal-replay",
+      "phase": "diagnostics",
+      "fork": 0,
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx4g",
+        "--enable-native-access=ALL-UNNAMED",
+        "-cp",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "org.dynamisengine.nn.bench.InferenceBenchmark",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--reference",
+        "/private/tmp/nnjava-smollm2-benchmark-decode40-2026-11-28/benchmark-reference.json",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs/evidence/inference-benchmark-decode40-2026-11-28/metal-replay-diagnostics-0.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--policy",
+        "paged-fp16-replay",
+        "--phase",
+        "diagnostics",
+        "--warmups",
+        "1",
+        "--iterations",
+        "3"
+      ],
+      "host_load_before": [
+        5.1201171875,
+        5.00341796875,
+        5.0986328125
+      ],
+      "host_load_after": [
+        5.1201171875,
+        5.00341796875,
+        5.0986328125
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "variant": "metal-paged",
+      "provider": "dynamis-gpu-throughput",
+      "policy": "paged-fp16",
+      "prompt_tokens": 512,
+      "forks": 2,
+      "samples": 6,
+      "maximum_absolute_reference_error": 0.013154983520507812,
+      "prefill_tokens_per_second": {
+        "n": 6,
+        "minimum": 7966.272916512728,
+        "median": 8019.259536805069,
+        "mean": 8015.963396957821,
+        "p95": 8050.831440182416,
+        "maximum": 8050.831440182416,
+        "sample_stddev": 28.66044639155933
+      },
+      "decode_tokens_per_second": {
+        "n": 6,
+        "minimum": 90.91441544216313,
+        "median": 98.55211082503283,
+        "mean": 97.35270148234837,
+        "p95": 99.1492337293419,
+        "maximum": 99.1492337293419,
+        "sample_stddev": 3.1650133031498435
+      },
+      "first_token_ms": {
+        "n": 6,
+        "minimum": 67.221458,
+        "median": 67.65195800000001,
+        "mean": 67.610243,
+        "p95": 67.830583,
+        "maximum": 67.830583,
+        "sample_stddev": 0.21881582557484455
+      },
+      "request_ms": {
+        "n": 6,
+        "minimum": 460.677125,
+        "median": 463.5708125,
+        "mean": 468.69638883333334,
+        "p95": 496.857917,
+        "maximum": 496.857917,
+        "sample_stddev": 13.849733090423053
+      },
+      "inter_token_ms": {
+        "n": 234,
+        "minimum": 9.600167,
+        "median": 10.0395,
+        "mean": 10.281484153846154,
+        "p95": 11.664166,
+        "maximum": 16.649167,
+        "sample_stddev": 0.9830272753971916
+      },
+      "decode_by_cache_length": [
+        {
+          "cache_tokens": 513,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 11.042292,
+            "median": 11.336958,
+            "mean": 11.580645833333334,
+            "p95": 13.047792,
+            "maximum": 13.047792,
+            "sample_stddev": 0.7404447652886517
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 10.700709,
+            "median": 10.9316875,
+            "mean": 11.1856875,
+            "p95": 12.693916,
+            "maximum": 12.693916,
+            "sample_stddev": 0.7551150871364575
+          }
+        },
+        {
+          "cache_tokens": 514,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.721792,
+            "median": 10.067083,
+            "mean": 10.294131833333333,
+            "p95": 11.664166,
+            "maximum": 11.664166,
+            "sample_stddev": 0.7384018473759166
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.402625,
+            "median": 9.749792,
+            "mean": 9.963027666666667,
+            "p95": 11.321958,
+            "maximum": 11.321958,
+            "sample_stddev": 0.7271833540514159
+          }
+        },
+        {
+          "cache_tokens": 515,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.805708,
+            "median": 10.086374500000002,
+            "mean": 10.2055555,
+            "p95": 11.023209,
+            "maximum": 11.023209,
+            "sample_stddev": 0.44240307227628956
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.456459,
+            "median": 9.763479499999999,
+            "mean": 9.854416833333334,
+            "p95": 10.577625,
+            "maximum": 10.577625,
+            "sample_stddev": 0.40417244518913764
+          }
+        },
+        {
+          "cache_tokens": 516,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.76275,
+            "median": 10.218437999999999,
+            "mean": 10.219472333333334,
+            "p95": 10.702833,
+            "maximum": 10.702833,
+            "sample_stddev": 0.31263493334601394
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.431875,
+            "median": 9.8481665,
+            "mean": 9.877166666666666,
+            "p95": 10.374542,
+            "maximum": 10.374542,
+            "sample_stddev": 0.3117481714016407
+          }
+        },
+        {
+          "cache_tokens": 517,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.7455,
+            "median": 9.837479,
+            "mean": 10.005041666666667,
+            "p95": 10.629167,
+            "maximum": 10.629167,
+            "sample_stddev": 0.3426280403409313
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.42725,
+            "median": 9.512875000000001,
+            "mean": 9.662368,
+            "p95": 10.296625,
+            "maximum": 10.296625,
+            "sample_stddev": 0.3375681282342871
+          }
+        },
+        {
+          "cache_tokens": 518,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.74125,
+            "median": 10.02725,
+            "mean": 10.0289375,
+            "p95": 10.251333,
+            "maximum": 10.251333,
+            "sample_stddev": 0.209600812495324
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.416625,
+            "median": 9.682646,
+            "mean": 9.668576666666667,
+            "p95": 9.928584,
+            "maximum": 9.928584,
+            "sample_stddev": 0.18946594778974601
+          }
+        },
+        {
+          "cache_tokens": 519,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.889583,
+            "median": 10.000104,
+            "mean": 10.058999833333333,
+            "p95": 10.509042,
+            "maximum": 10.509042,
+            "sample_stddev": 0.22887463596686913
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.553292,
+            "median": 9.587854499999999,
+            "mean": 9.669687666666666,
+            "p95": 9.992208,
+            "maximum": 9.992208,
+            "sample_stddev": 0.1712043017901905
+          }
+        },
+        {
+          "cache_tokens": 520,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.892125,
+            "median": 10.0350625,
+            "mean": 10.1209445,
+            "p95": 10.566875,
+            "maximum": 10.566875,
+            "sample_stddev": 0.2648640609578805
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.485084,
+            "median": 9.6486875,
+            "mean": 9.735896,
+            "p95": 10.188708,
+            "maximum": 10.188708,
+            "sample_stddev": 0.2535940077091728
+          }
+        },
+        {
+          "cache_tokens": 521,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.816209,
+            "median": 10.185313,
+            "mean": 10.1275905,
+            "p95": 10.333541,
+            "maximum": 10.333541,
+            "sample_stddev": 0.18536677516723413
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.476167,
+            "median": 9.826063,
+            "mean": 9.779444666666667,
+            "p95": 9.9865,
+            "maximum": 9.9865,
+            "sample_stddev": 0.18004414873210003
+          }
+        },
+        {
+          "cache_tokens": 522,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.956084,
+            "median": 10.033604,
+            "mean": 10.106888999999999,
+            "p95": 10.32325,
+            "maximum": 10.32325,
+            "sample_stddev": 0.1611036698266058
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.593,
+            "median": 9.6944585,
+            "mean": 9.751784833333334,
+            "p95": 9.932834,
+            "maximum": 9.932834,
+            "sample_stddev": 0.14404630882381772
+          }
+        },
+        {
+          "cache_tokens": 523,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.829208,
+            "median": 10.0245625,
+            "mean": 10.055242833333333,
+            "p95": 10.285458,
+            "maximum": 10.285458,
+            "sample_stddev": 0.15888664272293848
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.491041,
+            "median": 9.6656665,
+            "mean": 9.702986,
+            "p95": 9.96325,
+            "maximum": 9.96325,
+            "sample_stddev": 0.17293252262544495
+          }
+        },
+        {
+          "cache_tokens": 524,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.766833,
+            "median": 10.033604,
+            "mean": 10.077013833333332,
+            "p95": 10.40025,
+            "maximum": 10.40025,
+            "sample_stddev": 0.24042240216952884
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.440417,
+            "median": 9.691979499999999,
+            "mean": 9.733930833333332,
+            "p95": 10.021334,
+            "maximum": 10.021334,
+            "sample_stddev": 0.22860426551000015
+          }
+        },
+        {
+          "cache_tokens": 525,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.895667,
+            "median": 10.157125,
+            "mean": 10.143527666666667,
+            "p95": 10.41925,
+            "maximum": 10.41925,
+            "sample_stddev": 0.1947820729642921
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.548292,
+            "median": 9.812311999999999,
+            "mean": 9.802305333333333,
+            "p95": 10.0955,
+            "maximum": 10.0955,
+            "sample_stddev": 0.21377426072440656
+          }
+        },
+        {
+          "cache_tokens": 526,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.800542,
+            "median": 10.033604,
+            "mean": 10.027257,
+            "p95": 10.267375,
+            "maximum": 10.267375,
+            "sample_stddev": 0.18492186836499339
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.471875,
+            "median": 9.6982915,
+            "mean": 9.690784833333334,
+            "p95": 9.918792,
+            "maximum": 9.918792,
+            "sample_stddev": 0.18498628092419897
+          }
+        },
+        {
+          "cache_tokens": 527,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.759459,
+            "median": 10.169542,
+            "mean": 10.081028,
+            "p95": 10.302167,
+            "maximum": 10.302167,
+            "sample_stddev": 0.2096209403461405
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.436625,
+            "median": 9.831020500000001,
+            "mean": 9.751132,
+            "p95": 9.965042,
+            "maximum": 9.965042,
+            "sample_stddev": 0.20777579517547295
+          }
+        },
+        {
+          "cache_tokens": 528,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.800167,
+            "median": 10.0658955,
+            "mean": 10.024645833333334,
+            "p95": 10.139167,
+            "maximum": 10.139167,
+            "sample_stddev": 0.12685237432136107
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.484333,
+            "median": 9.7115625,
+            "mean": 9.6841665,
+            "p95": 9.821,
+            "maximum": 9.821,
+            "sample_stddev": 0.12273885274150179
+          }
+        },
+        {
+          "cache_tokens": 529,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.786125,
+            "median": 10.0070205,
+            "mean": 10.118951166666667,
+            "p95": 10.5705,
+            "maximum": 10.5705,
+            "sample_stddev": 0.35930128142015627
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.466958,
+            "median": 9.6717295,
+            "mean": 9.787986166666666,
+            "p95": 10.256917,
+            "maximum": 10.256917,
+            "sample_stddev": 0.3521407951586504
+          }
+        },
+        {
+          "cache_tokens": 530,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.7335,
+            "median": 10.122875,
+            "mean": 10.168993166666667,
+            "p95": 10.550834,
+            "maximum": 10.550834,
+            "sample_stddev": 0.28739033783369755
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.434834,
+            "median": 9.8059795,
+            "mean": 9.847778,
+            "p95": 10.183291,
+            "maximum": 10.183291,
+            "sample_stddev": 0.2689180033095589
+          }
+        },
+        {
+          "cache_tokens": 531,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.853458,
+            "median": 10.072479,
+            "mean": 10.052159666666666,
+            "p95": 10.335958,
+            "maximum": 10.335958,
+            "sample_stddev": 0.1742707924141813
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.515666,
+            "median": 9.707729,
+            "mean": 9.712097166666666,
+            "p95": 10.027,
+            "maximum": 10.027,
+            "sample_stddev": 0.17719135244634995
+          }
+        },
+        {
+          "cache_tokens": 532,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.766333,
+            "median": 10.046625500000001,
+            "mean": 10.094896,
+            "p95": 10.680042,
+            "maximum": 10.680042,
+            "sample_stddev": 0.3207154120805547
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.437959,
+            "median": 9.709875,
+            "mean": 9.7508055,
+            "p95": 10.352166,
+            "maximum": 10.352166,
+            "sample_stddev": 0.3233697377935979
+          }
+        },
+        {
+          "cache_tokens": 533,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.967416,
+            "median": 10.216458,
+            "mean": 10.51309,
+            "p95": 12.113417,
+            "maximum": 12.113417,
+            "sample_stddev": 0.816819958936117
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.643375,
+            "median": 9.8821665,
+            "mean": 10.174541666666666,
+            "p95": 11.759458,
+            "maximum": 11.759458,
+            "sample_stddev": 0.8057733237325908
+          }
+        },
+        {
+          "cache_tokens": 534,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.865834,
+            "median": 10.126312500000001,
+            "mean": 10.1317085,
+            "p95": 10.44375,
+            "maximum": 10.44375,
+            "sample_stddev": 0.22906398546934428
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.524,
+            "median": 9.7845415,
+            "mean": 9.789514,
+            "p95": 10.066584,
+            "maximum": 10.066584,
+            "sample_stddev": 0.2283563170389649
+          }
+        },
+        {
+          "cache_tokens": 535,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.830583,
+            "median": 10.288521,
+            "mean": 10.225507,
+            "p95": 10.579,
+            "maximum": 10.579,
+            "sample_stddev": 0.3032301117132006
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.515917,
+            "median": 9.895187499999999,
+            "mean": 9.879757,
+            "p95": 10.254708,
+            "maximum": 10.254708,
+            "sample_stddev": 0.29479979757387936
+          }
+        },
+        {
+          "cache_tokens": 536,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.897791,
+            "median": 10.118500000000001,
+            "mean": 10.5227915,
+            "p95": 12.74075,
+            "maximum": 12.74075,
+            "sample_stddev": 1.10225873614406
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.583958,
+            "median": 9.792521,
+            "mean": 10.197229166666666,
+            "p95": 12.406416,
+            "maximum": 12.406416,
+            "sample_stddev": 1.0968175106587998
+          }
+        },
+        {
+          "cache_tokens": 537,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.806916,
+            "median": 9.959520999999999,
+            "mean": 9.952757,
+            "p95": 10.096542,
+            "maximum": 10.096542,
+            "sample_stddev": 0.10737237708461142
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.484958,
+            "median": 9.639125,
+            "mean": 9.618451333333333,
+            "p95": 9.714709,
+            "maximum": 9.714709,
+            "sample_stddev": 0.09271506529721377
+          }
+        },
+        {
+          "cache_tokens": 538,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.688083,
+            "median": 9.8802085,
+            "mean": 9.874055666666667,
+            "p95": 10.073625,
+            "maximum": 10.073625,
+            "sample_stddev": 0.14948806538538995
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.350292,
+            "median": 9.557271,
+            "mean": 9.540659833333333,
+            "p95": 9.733708,
+            "maximum": 9.733708,
+            "sample_stddev": 0.1461034213499694
+          }
+        },
+        {
+          "cache_tokens": 539,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.83,
+            "median": 9.9898335,
+            "mean": 10.198354166666666,
+            "p95": 11.386416,
+            "maximum": 11.386416,
+            "sample_stddev": 0.592249534293584
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.489584,
+            "median": 9.656896,
+            "mean": 9.860521,
+            "p95": 11.040334,
+            "maximum": 11.040334,
+            "sample_stddev": 0.5864219767382526
+          }
+        },
+        {
+          "cache_tokens": 540,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.702209,
+            "median": 9.936375,
+            "mean": 10.2615555,
+            "p95": 12.013666,
+            "maximum": 12.013666,
+            "sample_stddev": 0.8723225182290667
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.389916,
+            "median": 9.581521,
+            "mean": 9.910944333333333,
+            "p95": 11.584833,
+            "maximum": 11.584833,
+            "sample_stddev": 0.8329392802123492
+          }
+        },
+        {
+          "cache_tokens": 541,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.600167,
+            "median": 10.152249999999999,
+            "mean": 11.063250166666666,
+            "p95": 16.301459,
+            "maximum": 16.301459,
+            "sample_stddev": 2.5770904162435917
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.300791,
+            "median": 9.817417,
+            "mean": 10.6677915,
+            "p95": 15.590333,
+            "maximum": 15.590333,
+            "sample_stddev": 2.421805482772945
+          }
+        },
+        {
+          "cache_tokens": 542,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.6955,
+            "median": 9.843812499999999,
+            "mean": 10.140118166666666,
+            "p95": 11.668083,
+            "maximum": 11.668083,
+            "sample_stddev": 0.7546357100851818
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.352458,
+            "median": 9.5372915,
+            "mean": 9.815083333333334,
+            "p95": 11.334792,
+            "maximum": 11.334792,
+            "sample_stddev": 0.751066532624019
+          }
+        },
+        {
+          "cache_tokens": 543,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.660625,
+            "median": 9.839562,
+            "mean": 10.344638666666667,
+            "p95": 12.684042,
+            "maximum": 12.684042,
+            "sample_stddev": 1.1685983939738522
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.342291,
+            "median": 9.5128335,
+            "mean": 9.9877915,
+            "p95": 12.197,
+            "maximum": 12.197,
+            "sample_stddev": 1.1087349934848723
+          }
+        },
+        {
+          "cache_tokens": 544,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.797333,
+            "median": 9.8836875,
+            "mean": 10.660499833333333,
+            "p95": 14.337291,
+            "maximum": 14.337291,
+            "sample_stddev": 1.8062767765873997
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.48325,
+            "median": 9.5516875,
+            "mean": 10.175840166666667,
+            "p95": 13.085541,
+            "maximum": 13.085541,
+            "sample_stddev": 1.432537380713455
+          }
+        },
+        {
+          "cache_tokens": 545,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.891083,
+            "median": 10.254249999999999,
+            "mean": 11.364625,
+            "p95": 16.610542,
+            "maximum": 16.610542,
+            "sample_stddev": 2.6010589086135667
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.568625,
+            "median": 9.918479,
+            "mean": 10.833909666666667,
+            "p95": 15.033958,
+            "maximum": 15.033958,
+            "sample_stddev": 2.098275487028876
+          }
+        },
+        {
+          "cache_tokens": 546,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.931667,
+            "median": 10.175104000000001,
+            "mean": 11.200597333333333,
+            "p95": 15.65575,
+            "maximum": 15.65575,
+            "sample_stddev": 2.2366909142298286
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.616417,
+            "median": 9.8102505,
+            "mean": 10.842507,
+            "p95": 15.197458,
+            "maximum": 15.197458,
+            "sample_stddev": 2.1902403199128626
+          }
+        },
+        {
+          "cache_tokens": 547,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.708083,
+            "median": 9.836937500000001,
+            "mean": 10.989340333333333,
+            "p95": 16.649167,
+            "maximum": 16.649167,
+            "sample_stddev": 2.77614881156826
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.380167,
+            "median": 9.52375,
+            "mean": 10.612528,
+            "p95": 15.961583,
+            "maximum": 15.961583,
+            "sample_stddev": 2.6240973721143046
+          }
+        },
+        {
+          "cache_tokens": 548,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.78075,
+            "median": 9.941938,
+            "mean": 10.1569445,
+            "p95": 11.402166,
+            "maximum": 11.402166,
+            "sample_stddev": 0.6150910627329093
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.459875,
+            "median": 9.5909795,
+            "mean": 9.8107085,
+            "p95": 11.044459,
+            "maximum": 11.044459,
+            "sample_stddev": 0.6074121296489722
+          }
+        },
+        {
+          "cache_tokens": 549,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.79575,
+            "median": 9.937833000000001,
+            "mean": 9.966027833333333,
+            "p95": 10.298084,
+            "maximum": 10.298084,
+            "sample_stddev": 0.17854512220995153
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.490667,
+            "median": 9.618833500000001,
+            "mean": 9.6378405,
+            "p95": 9.953458,
+            "maximum": 9.953458,
+            "sample_stddev": 0.16584351259274488
+          }
+        },
+        {
+          "cache_tokens": 550,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.681333,
+            "median": 9.927083,
+            "mean": 9.903381666666666,
+            "p95": 10.120416,
+            "maximum": 10.120416,
+            "sample_stddev": 0.18087711941389006
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.310125,
+            "median": 9.5603955,
+            "mean": 9.552875,
+            "p95": 9.777375,
+            "maximum": 9.777375,
+            "sample_stddev": 0.1828289552198995
+          }
+        },
+        {
+          "cache_tokens": 551,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 9.714125,
+            "median": 9.887875000000001,
+            "mean": 9.9167155,
+            "p95": 10.133959,
+            "maximum": 10.133959,
+            "sample_stddev": 0.1725489387654996
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.361125,
+            "median": 9.5598545,
+            "mean": 9.575659833333333,
+            "p95": 9.773042,
+            "maximum": 9.773042,
+            "sample_stddev": 0.17851963121787692
+          }
+        }
+      ],
+      "diagnostics": {
+        "logical": {
+          "logical_allocated_bytes": 933354144,
+          "logical_allocation_requests": 19391,
+          "logical_download_bytes_INT32": 160,
+          "logical_upload_bytes_INT32": 2048,
+          "operation_ADD": 2400,
+          "operation_COPY": 30,
+          "operation_GATHER": 40,
+          "operation_MATMUL": 8440,
+          "operation_MULTIPLY": 1200,
+          "operation_RMS_NORM": 2440,
+          "operation_ROPE": 2400,
+          "operation_SAMPLE": 40,
+          "operation_SILU": 1200
+        },
+        "baseline_logical_live_bytes": 538060032,
+        "observed_peak_logical_live_bytes": 742141184,
+        "observed_peak_heap_used_bytes": 929269152,
+        "native": {
+          "executed": {
+            "buffer_allocation_bytes": 1006478736,
+            "buffer_allocation_requests": 30570,
+            "device_copy_bytes": 3791008,
+            "device_copy_requests": 2381,
+            "dispatches": 25690,
+            "download_bytes": 160,
+            "download_requests": 40,
+            "error_readback_bytes": 1280,
+            "error_readback_requests": 80,
+            "fill_requests": 2480,
+            "submissions": 19434,
+            "upload_bytes": 2203328,
+            "upload_requests": 4801
+          },
+          "start_memory": {
+            "allocations": 278,
+            "blockAllocations": 18,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 717963264,
+            "reservedBytes": 717225984,
+            "usedBytes": 538061568
+          },
+          "observed_high_water": {
+            "allocations": 476,
+            "blockAllocations": 20,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 885735424,
+            "reservedBytes": 884998144,
+            "usedBytes": 761404416
+          },
+          "final_memory": {
+            "allocations": 281,
+            "blockAllocations": 20,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 717963264,
+            "reservedBytes": 717225984,
+            "usedBytes": 538062336
+          }
+        },
+        "measurement_policy": "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+      }
+    },
+    {
+      "variant": "metal-replay",
+      "provider": "dynamis-gpu-throughput",
+      "policy": "paged-fp16-replay",
+      "prompt_tokens": 512,
+      "forks": 2,
+      "samples": 6,
+      "maximum_absolute_reference_error": 0.013154983520507812,
+      "prefill_tokens_per_second": {
+        "n": 6,
+        "minimum": 7937.30767143887,
+        "median": 8008.044989283844,
+        "mean": 7998.244645600093,
+        "p95": 8027.799391251345,
+        "maximum": 8027.799391251345,
+        "sample_stddev": 31.851655523278897
+      },
+      "decode_tokens_per_second": {
+        "n": 6,
+        "minimum": 93.0424339845382,
+        "median": 93.62761704096603,
+        "mean": 93.58028304023156,
+        "p95": 93.9924655398617,
+        "maximum": 93.9924655398617,
+        "sample_stddev": 0.3356211516030801
+      },
+      "first_token_ms": {
+        "n": 6,
+        "minimum": 67.330417,
+        "median": 67.47760400000001,
+        "mean": 67.65834716666667,
+        "p95": 68.406875,
+        "maximum": 68.406875,
+        "sample_stddev": 0.41599819809100824
+      },
+      "request_ms": {
+        "n": 6,
+        "minimum": 482.65275,
+        "median": 484.495083,
+        "mean": 484.7367428333333,
+        "p95": 487.947833,
+        "maximum": 487.947833,
+        "sample_stddev": 1.850340067323126
+      },
+      "inter_token_ms": {
+        "n": 234,
+        "minimum": 10.028083,
+        "median": 10.356167,
+        "mean": 10.686126423076923,
+        "p95": 15.049083,
+        "maximum": 16.976959,
+        "sample_stddev": 1.3138507409016014
+      },
+      "decode_by_cache_length": [
+        {
+          "cache_tokens": 513,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 15.690833,
+            "median": 16.609625,
+            "mean": 16.501152833333332,
+            "p95": 16.976959,
+            "maximum": 16.976959,
+            "sample_stddev": 0.49156563210314796
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 15.28625,
+            "median": 16.221896,
+            "mean": 16.08725,
+            "p95": 16.575,
+            "maximum": 16.575,
+            "sample_stddev": 0.47422169410055437
+          }
+        },
+        {
+          "cache_tokens": 514,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.368291,
+            "median": 10.6014165,
+            "mean": 10.633465,
+            "p95": 11.006958,
+            "maximum": 11.006958,
+            "sample_stddev": 0.2529131542858139
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 10.044667,
+            "median": 10.252958,
+            "mean": 10.266326333333334,
+            "p95": 10.565875,
+            "maximum": 10.565875,
+            "sample_stddev": 0.2201180397465567
+          }
+        },
+        {
+          "cache_tokens": 515,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.203459,
+            "median": 10.367021000000001,
+            "mean": 10.483458500000001,
+            "p95": 11.205125,
+            "maximum": 11.205125,
+            "sample_stddev": 0.37243300219274367
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.851459,
+            "median": 10.0570415,
+            "mean": 10.141888999999999,
+            "p95": 10.828708,
+            "maximum": 10.828708,
+            "sample_stddev": 0.35509776344550553
+          }
+        },
+        {
+          "cache_tokens": 516,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.196667,
+            "median": 10.3814165,
+            "mean": 10.361430666666667,
+            "p95": 10.496875,
+            "maximum": 10.496875,
+            "sample_stddev": 0.1350930147811745
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.897042,
+            "median": 10.0549585,
+            "mean": 10.036743166666668,
+            "p95": 10.161583,
+            "maximum": 10.161583,
+            "sample_stddev": 0.123163137870739
+          }
+        },
+        {
+          "cache_tokens": 517,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.147625,
+            "median": 10.401687500000001,
+            "mean": 10.333798666666667,
+            "p95": 10.4325,
+            "maximum": 10.4325,
+            "sample_stddev": 0.1265380994652075
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.825875,
+            "median": 9.9959585,
+            "mean": 9.9859445,
+            "p95": 10.112291,
+            "maximum": 10.112291,
+            "sample_stddev": 0.11892257461853102
+          }
+        },
+        {
+          "cache_tokens": 518,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.1925,
+            "median": 10.298374500000001,
+            "mean": 10.353624833333333,
+            "p95": 10.726333,
+            "maximum": 10.726333,
+            "sample_stddev": 0.192760267546418
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.859833,
+            "median": 9.985771,
+            "mean": 10.019236,
+            "p95": 10.334917,
+            "maximum": 10.334917,
+            "sample_stddev": 0.17113529033603822
+          }
+        },
+        {
+          "cache_tokens": 519,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.161584,
+            "median": 10.4139165,
+            "mean": 10.400423666666667,
+            "p95": 10.581708,
+            "maximum": 10.581708,
+            "sample_stddev": 0.13883854770007778
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.819458,
+            "median": 10.049625500000001,
+            "mean": 10.009514166666666,
+            "p95": 10.111834,
+            "maximum": 10.111834,
+            "sample_stddev": 0.11582557539234033
+          }
+        },
+        {
+          "cache_tokens": 520,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.177166,
+            "median": 10.560917,
+            "mean": 10.6118265,
+            "p95": 11.056917,
+            "maximum": 11.056917,
+            "sample_stddev": 0.29654883531165677
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.87875,
+            "median": 10.1908545,
+            "mean": 10.240791833333333,
+            "p95": 10.683875,
+            "maximum": 10.683875,
+            "sample_stddev": 0.26534395552446033
+          }
+        },
+        {
+          "cache_tokens": 521,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.171625,
+            "median": 10.352812,
+            "mean": 10.414708000000001,
+            "p95": 10.888833,
+            "maximum": 10.888833,
+            "sample_stddev": 0.26144209714810657
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.833875,
+            "median": 10.022832999999999,
+            "mean": 10.090645666666667,
+            "p95": 10.562792,
+            "maximum": 10.562792,
+            "sample_stddev": 0.2589419312453405
+          }
+        },
+        {
+          "cache_tokens": 522,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.195083,
+            "median": 10.374875,
+            "mean": 10.352097333333333,
+            "p95": 10.51375,
+            "maximum": 10.51375,
+            "sample_stddev": 0.11094535884058726
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.85825,
+            "median": 10.025521000000001,
+            "mean": 10.012146,
+            "p95": 10.145167,
+            "maximum": 10.145167,
+            "sample_stddev": 0.10546326578102926
+          }
+        },
+        {
+          "cache_tokens": 523,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.27025,
+            "median": 10.426458,
+            "mean": 10.415215166666666,
+            "p95": 10.536541,
+            "maximum": 10.536541,
+            "sample_stddev": 0.08973222019635214
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.938958,
+            "median": 10.120167,
+            "mean": 10.089930666666667,
+            "p95": 10.222791,
+            "maximum": 10.222791,
+            "sample_stddev": 0.10373198862967359
+          }
+        },
+        {
+          "cache_tokens": 524,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.092834,
+            "median": 10.334271000000001,
+            "mean": 10.291354333333334,
+            "p95": 10.410208,
+            "maximum": 10.410208,
+            "sample_stddev": 0.12215550788673749
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.810542,
+            "median": 10.015479,
+            "mean": 9.9806665,
+            "p95": 10.086541,
+            "maximum": 10.086541,
+            "sample_stddev": 0.10894762911188116
+          }
+        },
+        {
+          "cache_tokens": 525,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.182958,
+            "median": 10.232208,
+            "mean": 10.282215166666667,
+            "p95": 10.535792,
+            "maximum": 10.535792,
+            "sample_stddev": 0.1291230054690749
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.845708,
+            "median": 9.898,
+            "mean": 9.937243,
+            "p95": 10.09225,
+            "maximum": 10.09225,
+            "sample_stddev": 0.09174185927917515
+          }
+        },
+        {
+          "cache_tokens": 526,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.095917,
+            "median": 10.392125499999999,
+            "mean": 10.419875333333334,
+            "p95": 10.85425,
+            "maximum": 10.85425,
+            "sample_stddev": 0.2545424171376289
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.801875,
+            "median": 10.0680835,
+            "mean": 10.095139,
+            "p95": 10.50425,
+            "maximum": 10.50425,
+            "sample_stddev": 0.23742351520100116
+          }
+        },
+        {
+          "cache_tokens": 527,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.121166,
+            "median": 10.370229,
+            "mean": 10.709700999999999,
+            "p95": 12.648541,
+            "maximum": 12.648541,
+            "sample_stddev": 0.9618494468237738
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.825833,
+            "median": 10.060437499999999,
+            "mean": 10.383896,
+            "p95": 12.340459,
+            "maximum": 12.340459,
+            "sample_stddev": 0.9675981885038849
+          }
+        },
+        {
+          "cache_tokens": 528,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.148125,
+            "median": 10.347458,
+            "mean": 10.333632,
+            "p95": 10.501375,
+            "maximum": 10.501375,
+            "sample_stddev": 0.12645412534354092
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.823416,
+            "median": 10.036521,
+            "mean": 10.0082915,
+            "p95": 10.110125,
+            "maximum": 10.110125,
+            "sample_stddev": 0.11297951222898787
+          }
+        },
+        {
+          "cache_tokens": 529,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.157,
+            "median": 10.3143745,
+            "mean": 10.284742833333333,
+            "p95": 10.351958,
+            "maximum": 10.351958,
+            "sample_stddev": 0.07456566220564699
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.881459,
+            "median": 9.975229,
+            "mean": 9.971701333333334,
+            "p95": 10.040958,
+            "maximum": 10.040958,
+            "sample_stddev": 0.055254302998650445
+          }
+        },
+        {
+          "cache_tokens": 530,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.194709,
+            "median": 10.2994585,
+            "mean": 10.309125333333334,
+            "p95": 10.476,
+            "maximum": 10.476,
+            "sample_stddev": 0.0969420666061269
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.85225,
+            "median": 9.956625,
+            "mean": 9.970375,
+            "p95": 10.128,
+            "maximum": 10.128,
+            "sample_stddev": 0.09165426979906623
+          }
+        },
+        {
+          "cache_tokens": 531,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.294292,
+            "median": 10.387,
+            "mean": 10.386319499999999,
+            "p95": 10.481792,
+            "maximum": 10.481792,
+            "sample_stddev": 0.0779647172937864
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.99675,
+            "median": 10.0472285,
+            "mean": 10.0660415,
+            "p95": 10.159375,
+            "maximum": 10.159375,
+            "sample_stddev": 0.06467681797599532
+          }
+        },
+        {
+          "cache_tokens": 532,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.100834,
+            "median": 10.400354,
+            "mean": 10.389236,
+            "p95": 10.660583,
+            "maximum": 10.660583,
+            "sample_stddev": 0.2058817450314622
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.760291,
+            "median": 10.053270999999999,
+            "mean": 10.0366875,
+            "p95": 10.307917,
+            "maximum": 10.307917,
+            "sample_stddev": 0.19752323718160336
+          }
+        },
+        {
+          "cache_tokens": 533,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.287208,
+            "median": 10.411042,
+            "mean": 10.5418265,
+            "p95": 11.094625,
+            "maximum": 11.094625,
+            "sample_stddev": 0.3089691893433715
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.999,
+            "median": 10.10675,
+            "mean": 10.2236875,
+            "p95": 10.739667,
+            "maximum": 10.739667,
+            "sample_stddev": 0.29014919247363097
+          }
+        },
+        {
+          "cache_tokens": 534,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.160917,
+            "median": 10.383604,
+            "mean": 10.807840333333333,
+            "p95": 13.053042,
+            "maximum": 13.053042,
+            "sample_stddev": 1.114692620538535
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.842833,
+            "median": 10.069062500000001,
+            "mean": 10.490152833333333,
+            "p95": 12.719459,
+            "maximum": 12.719459,
+            "sample_stddev": 1.106015183675417
+          }
+        },
+        {
+          "cache_tokens": 535,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.223292,
+            "median": 10.340958,
+            "mean": 10.346951166666667,
+            "p95": 10.484208,
+            "maximum": 10.484208,
+            "sample_stddev": 0.11443983871784642
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.929,
+            "median": 10.049354000000001,
+            "mean": 10.033604,
+            "p95": 10.129625,
+            "maximum": 10.129625,
+            "sample_stddev": 0.09120787348030888
+          }
+        },
+        {
+          "cache_tokens": 536,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.069042,
+            "median": 10.314813000000001,
+            "mean": 10.435305833333333,
+            "p95": 11.018,
+            "maximum": 11.018,
+            "sample_stddev": 0.34040206830124714
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.760792,
+            "median": 10.006166499999999,
+            "mean": 10.122673666666667,
+            "p95": 10.710708,
+            "maximum": 10.710708,
+            "sample_stddev": 0.3389750020604273
+          }
+        },
+        {
+          "cache_tokens": 537,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.11425,
+            "median": 10.3494375,
+            "mean": 10.3903125,
+            "p95": 10.99325,
+            "maximum": 10.99325,
+            "sample_stddev": 0.31884858984022474
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.82875,
+            "median": 10.004729000000001,
+            "mean": 10.056381833333333,
+            "p95": 10.641125,
+            "maximum": 10.641125,
+            "sample_stddev": 0.2997245617639084
+          }
+        },
+        {
+          "cache_tokens": 538,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.113167,
+            "median": 10.288854,
+            "mean": 10.313763666666667,
+            "p95": 10.545833,
+            "maximum": 10.545833,
+            "sample_stddev": 0.18654786288849984
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.83925,
+            "median": 9.974354,
+            "mean": 9.998430333333333,
+            "p95": 10.201458,
+            "maximum": 10.201458,
+            "sample_stddev": 0.15634007898893593
+          }
+        },
+        {
+          "cache_tokens": 539,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.028083,
+            "median": 10.2624375,
+            "mean": 10.266694333333334,
+            "p95": 10.545333,
+            "maximum": 10.545333,
+            "sample_stddev": 0.17523586103496794
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.730042,
+            "median": 9.92925,
+            "mean": 9.9429305,
+            "p95": 10.2465,
+            "maximum": 10.2465,
+            "sample_stddev": 0.17363004042244534
+          }
+        },
+        {
+          "cache_tokens": 540,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.137083,
+            "median": 10.1740005,
+            "mean": 10.203534833333332,
+            "p95": 10.329375,
+            "maximum": 10.329375,
+            "sample_stddev": 0.07521417015008998
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.862959,
+            "median": 9.874625,
+            "mean": 9.908235999999999,
+            "p95": 10.054666,
+            "maximum": 10.054666,
+            "sample_stddev": 0.07445764868970793
+          }
+        },
+        {
+          "cache_tokens": 541,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.050917,
+            "median": 10.208417,
+            "mean": 10.272541666666667,
+            "p95": 10.629375,
+            "maximum": 10.629375,
+            "sample_stddev": 0.2104322943111787
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.752667,
+            "median": 9.912125,
+            "mean": 9.967271,
+            "p95": 10.289417,
+            "maximum": 10.289417,
+            "sample_stddev": 0.18857766391913955
+          }
+        },
+        {
+          "cache_tokens": 542,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.098041,
+            "median": 10.2366045,
+            "mean": 10.217777833333333,
+            "p95": 10.334417,
+            "maximum": 10.334417,
+            "sample_stddev": 0.08768952597070348
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.800667,
+            "median": 9.9402915,
+            "mean": 9.912326333333333,
+            "p95": 10.00425,
+            "maximum": 10.00425,
+            "sample_stddev": 0.08203800470676159
+          }
+        },
+        {
+          "cache_tokens": 543,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.085791,
+            "median": 10.195292,
+            "mean": 10.223243,
+            "p95": 10.419958,
+            "maximum": 10.419958,
+            "sample_stddev": 0.133554214687519
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.803792,
+            "median": 9.8959165,
+            "mean": 9.911340333333333,
+            "p95": 10.072833,
+            "maximum": 10.072833,
+            "sample_stddev": 0.10917603801872754
+          }
+        },
+        {
+          "cache_tokens": 544,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.113125,
+            "median": 10.203771499999998,
+            "mean": 10.2965905,
+            "p95": 10.712125,
+            "maximum": 10.712125,
+            "sample_stddev": 0.23022006151658472
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.747,
+            "median": 9.889333,
+            "mean": 9.9665485,
+            "p95": 10.360791,
+            "maximum": 10.360791,
+            "sample_stddev": 0.21849891506801603
+          }
+        },
+        {
+          "cache_tokens": 545,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 15.049083,
+            "median": 15.831854499999999,
+            "mean": 15.78009,
+            "p95": 16.624791,
+            "maximum": 16.624791,
+            "sample_stddev": 0.5982629707558371
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 14.69225,
+            "median": 15.485208499999999,
+            "mean": 15.4275695,
+            "p95": 16.2425,
+            "maximum": 16.2425,
+            "sample_stddev": 0.5799537243210876
+          }
+        },
+        {
+          "cache_tokens": 546,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.302,
+            "median": 10.4704795,
+            "mean": 10.539145999999999,
+            "p95": 11.015583,
+            "maximum": 11.015583,
+            "sample_stddev": 0.2739580986136381
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.99725,
+            "median": 10.133146,
+            "mean": 10.191979333333332,
+            "p95": 10.647625,
+            "maximum": 10.647625,
+            "sample_stddev": 0.2408588633442136
+          }
+        },
+        {
+          "cache_tokens": 547,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.232291,
+            "median": 10.404292,
+            "mean": 10.411729166666667,
+            "p95": 10.598208,
+            "maximum": 10.598208,
+            "sample_stddev": 0.15389520685637553
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.938792,
+            "median": 10.0482295,
+            "mean": 10.077416833333332,
+            "p95": 10.257458,
+            "maximum": 10.257458,
+            "sample_stddev": 0.1370492940316243
+          }
+        },
+        {
+          "cache_tokens": 548,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.164125,
+            "median": 10.4364375,
+            "mean": 10.401381833333334,
+            "p95": 10.507541,
+            "maximum": 10.507541,
+            "sample_stddev": 0.12791052822252996
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.874166,
+            "median": 10.0925625,
+            "mean": 10.065590166666667,
+            "p95": 10.162625,
+            "maximum": 10.162625,
+            "sample_stddev": 0.1027166643528042
+          }
+        },
+        {
+          "cache_tokens": 549,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.24825,
+            "median": 10.3896045,
+            "mean": 10.3953195,
+            "p95": 10.612166,
+            "maximum": 10.612166,
+            "sample_stddev": 0.12250473278163576
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.952125,
+            "median": 10.081896,
+            "mean": 10.076416833333333,
+            "p95": 10.267167,
+            "maximum": 10.267167,
+            "sample_stddev": 0.11333384333272513
+          }
+        },
+        {
+          "cache_tokens": 550,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.179167,
+            "median": 10.2637285,
+            "mean": 10.308263833333333,
+            "p95": 10.506459,
+            "maximum": 10.506459,
+            "sample_stddev": 0.13356460641714452
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.825958,
+            "median": 9.966416500000001,
+            "mean": 9.967513666666667,
+            "p95": 10.099291,
+            "maximum": 10.099291,
+            "sample_stddev": 0.11111092269739574
+          }
+        },
+        {
+          "cache_tokens": 551,
+          "inter_token_ms": {
+            "n": 6,
+            "minimum": 10.1465,
+            "median": 10.32775,
+            "mean": 10.339215333333334,
+            "p95": 10.531208,
+            "maximum": 10.531208,
+            "sample_stddev": 0.12961955358612626
+          },
+          "decode_call_ms": {
+            "n": 6,
+            "minimum": 9.864708,
+            "median": 10.026,
+            "mean": 10.034736,
+            "p95": 10.162083,
+            "maximum": 10.162083,
+            "sample_stddev": 0.1052696488832371
+          }
+        }
+      ],
+      "diagnostics": {
+        "logical": {
+          "logical_allocated_bytes": 880723108,
+          "logical_allocation_requests": 1560,
+          "logical_download_bytes_INT32": 160,
+          "logical_upload_bytes_INT32": 2048,
+          "operation_ADD": 180,
+          "operation_COPY": 108,
+          "operation_GATHER": 3,
+          "operation_MATMUL": 633,
+          "operation_MULTIPLY": 90,
+          "operation_RMS_NORM": 183,
+          "operation_ROPE": 180,
+          "operation_SAMPLE": 40,
+          "operation_SILU": 90
+        },
+        "baseline_logical_live_bytes": 538060032,
+        "observed_peak_logical_live_bytes": 716188928,
+        "observed_peak_heap_used_bytes": 502166136,
+        "native": {
+          "executed": {
+            "buffer_allocation_bytes": 937842260,
+            "buffer_allocation_requests": 2834,
+            "device_copy_bytes": 11571820,
+            "device_copy_requests": 4838,
+            "dispatches": 25690,
+            "download_bytes": 160,
+            "download_requests": 40,
+            "error_readback_bytes": 1280,
+            "error_readback_requests": 80,
+            "fill_requests": 2480,
+            "recording_builds": 2,
+            "recording_runs": 39,
+            "submissions": 753,
+            "upload_bytes": 2091008,
+            "upload_requests": 2461
+          },
+          "start_memory": {
+            "allocations": 278,
+            "blockAllocations": 18,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 717963264,
+            "reservedBytes": 717225984,
+            "usedBytes": 538061568
+          },
+          "observed_high_water": {
+            "allocations": 1284,
+            "blockAllocations": 19,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 818626560,
+            "reservedBytes": 817889280,
+            "usedBytes": 733889536
+          },
+          "final_memory": {
+            "allocations": 281,
+            "blockAllocations": 19,
+            "budgetBytes": 115448725504,
+            "deviceUsageBytes": 717963264,
+            "reservedBytes": 717225984,
+            "usedBytes": 538062336
+          }
+        },
+        "measurement_policy": "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+      }
+    }
+  ]
+}

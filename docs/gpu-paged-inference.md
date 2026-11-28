@@ -113,6 +113,9 @@ kernel error bound. FP32 retains `0.003 + 0.0003 * abs(reference)`. The consumer
 also guards device generation against FP32 logit downloads and scalar token
 reuploads. See the [verification record](evidence/gpu-paged-inference-2026-11-27.json).
 
-Controlled throughput and peak-memory benchmarks, long-context acceptance,
-Vulkan verification, prefix sharing/fork/truncate, shared page pools, batching
-and continuous scheduling remain separate work.
+The [local inference benchmark](inference-benchmark-results-2026-11-28.md) now
+compares 32/128/512-token prompts, short/longer decode budgets and observed pool
+memory high-water marks. Replay reduces submissions but is slightly slower than
+ordinary paging on the measured Metal workloads. Maximum-context acceptance,
+Vulkan verification, prefix sharing/fork/truncate, shared pools, batching and
+continuous scheduling remain separate work.

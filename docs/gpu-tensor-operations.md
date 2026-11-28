@@ -38,6 +38,14 @@ the source into outer/axis/inner dimensions and flattens the index tensor, then
 restores the public output shape. Empty indices produce empty gathers and zero
 scatter gradients. Empty domains still validate any supplied indices.
 
+Packing into a contiguous output uses DynamisGPU's integer identity `Cast` for
+32-bit views through rank four. It reindexes storage words in one dispatch,
+preserving FP32 NaN payloads, signed zeros, subnormals, INT32 bits and BOOL words.
+Contiguous transfers use buffer copies; higher ranks and strided destinations use
+span copies. FP16/BF16 transfers retain their whole-buffer copy requirement.
+This removes scalar-broadcast expansion into one tiny blit per element, which
+the [real-model benchmark](inference-benchmarks.md) exposed in attention masks.
+
 Explicit RoPE positions are INT32 and broadcast to every axis preceding the
 feature axis. They are validated and widened to INT64 on the GPU. Neither token
 IDs nor explicit position IDs are read onto the CPU by these operations. Runtime
@@ -48,8 +56,9 @@ the INT32 range. Both half and interleaved feature pairing are supported.
 
 Each call owns its temporary buffer handles; recorded commands retain their native
 storage through submission completion or abort. The implementation adds no shaders
-or CPU numerical fallback. Plans and packing are currently per call; caching,
-fusion and dispatch reduction remain performance work.
+or CPU numerical fallback. Ordinary Ops pack per call; the explicit
+[recorded inference policy](gpu-paged-inference.md) reuses complete decoder graphs
+within a page. Further fusion and memory planning remain performance work.
 
 ## Validation and errors
 
