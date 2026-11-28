@@ -16,8 +16,12 @@ public final class LayerNorm extends AbstractModule implements UnaryModule {
         }
         this.epsilon = epsilon;
         scale = constantParameter("weight", Shape.of(features), 1);
-        try { bias = constantParameter("bias", Shape.of(features), 0); }
-        catch (RuntimeException | Error error) { close(); throw error; }
+        try {
+            bias = constantParameter("bias", Shape.of(features), 0);
+        } catch (RuntimeException | Error error) {
+            close();
+            throw error;
+        }
     }
 
     @Override

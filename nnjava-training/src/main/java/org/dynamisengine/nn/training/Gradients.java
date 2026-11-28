@@ -18,9 +18,13 @@ public final class Gradients {
         }
     }
 
-    /** Scales each unique accumulated leaf gradient once, outside a tape. */
+    /**
+     * Scales each unique accumulated leaf gradient once, outside a tape.
+     */
     public static void scale(Collection<Parameter> parameters, float factor) {
-        if (!Float.isFinite(factor) || factor <= 0) { throw new IllegalArgumentException("Positive finite gradient scale required"); }
+        if (!Float.isFinite(factor) || factor <= 0) {
+            throw new IllegalArgumentException("Positive finite gradient scale required");
+        }
         Set<Long> seen = new HashSet<>();
         for (Parameter parameter : parameters) {
             try (Tensor value = parameter.value()) {

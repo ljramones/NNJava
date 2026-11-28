@@ -1,21 +1,27 @@
 package org.dynamisengine.nn.nn;
 
-import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.model.ComponentSpec;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
 
-/** Shared definition validation, stable component seeds, and checkpoint configuration. */
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Shared definition validation, stable component seeds, and checkpoint configuration.
+ */
 public final class ModelBuild {
-    private ModelBuild() { }
+    private ModelBuild() {
+    }
 
     public static long seed(long rootSeed, String path) {
         long value = 0xcbf29ce484222325L ^ rootSeed;
-        for (byte b : path.getBytes(StandardCharsets.UTF_8)) { value = (value ^ (b & 255)) * 0x100000001b3L; }
+        for (byte b : path.getBytes(StandardCharsets.UTF_8)) {
+            value = (value ^ (b & 255)) * 0x100000001b3L;
+        }
         value = (value ^ (value >>> 30)) * 0xbf58476d1ce4e5b9L;
         value = (value ^ (value >>> 27)) * 0x94d049bb133111ebL;
         return value ^ (value >>> 31);
@@ -28,16 +34,22 @@ public final class ModelBuild {
     }
 
     public static Shape sampleShape(Shape shape) {
-        if (shape.rank() == 0) { throw new IllegalArgumentException("A sample shape needs at least one axis"); }
+        if (shape.rank() == 0) {
+            throw new IllegalArgumentException("A sample shape needs at least one axis");
+        }
         for (long dimension : shape.dimensions()) {
-            if (dimension <= 0) { throw new IllegalArgumentException("Sample dimensions must be positive"); }
+            if (dimension <= 0) {
+                throw new IllegalArgumentException("Sample dimensions must be positive");
+            }
         }
         return shape;
     }
 
     public static void context(ExecutionContext context) {
         context.ensureOpen();
-        if (context.activeTape() != null) { throw new IllegalStateException("Construct models outside gradient recording"); }
+        if (context.activeTape() != null) {
+            throw new IllegalStateException("Construct models outside gradient recording");
+        }
     }
 
     public static void require(ExecutionContext context, String path, DType dtype, Operation... operations) {
@@ -68,6 +80,8 @@ public final class ModelBuild {
         result.put(prefix + ".schema", Integer.toString(spec.version()));
         result.put(prefix + ".name", spec.name());
         spec.attributes().forEach((key, value) -> result.put(prefix + ".setting." + key, value));
-        for (int i = 0; i < spec.children().size(); i++) { flatten(spec.children().get(i), prefix + ".child." + i, result); }
+        for (int i = 0; i < spec.children().size(); i++) {
+            flatten(spec.children().get(i), prefix + ".child." + i, result);
+        }
     }
 }

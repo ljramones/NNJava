@@ -12,15 +12,17 @@ public final class Embedding extends AbstractModule implements UnaryModule {
     private final Parameter weight;
     private org.dynamisengine.nn.runtime.QuantizedWeights frozen;
 
-    /** Retains a frozen table. The same allocation may also back a tied output projection. */
+    /**
+     * Retains a frozen table. The same allocation may also back a tied output projection.
+     */
     public Embedding(ExecutionContext context, org.dynamisengine.nn.runtime.QuantizedWeights values) {
         super(context);
-        if (values.executionContext() != context) { throw new IllegalArgumentException("Weight belongs to another context"); }
-        weight = null; frozen = values.retain(); training(false);
-    }
-
-    public Linear tiedProjection() {
-        ensureOpen(); return frozen == null ? new Linear(context, weight, false) : new Linear(context, frozen, false);
+        if (values.executionContext() != context) {
+            throw new IllegalArgumentException("Weight belongs to another context");
+        }
+        weight = null;
+        frozen = values.retain();
+        training(false);
     }
 
     public Embedding(ExecutionContext context, long vocabulary, long features, long seed) {
@@ -37,9 +39,16 @@ public final class Embedding extends AbstractModule implements UnaryModule {
         }
     }
 
+    public Linear tiedProjection() {
+        ensureOpen();
+        return frozen == null ? new Linear(context, weight, false) : new Linear(context, frozen, false);
+    }
+
     public Parameter weight() {
         ensureOpen();
-        if (frozen != null) { throw new IllegalStateException("Frozen embedding has no trainable FP32 parameter"); }
+        if (frozen != null) {
+            throw new IllegalStateException("Frozen embedding has no trainable FP32 parameter");
+        }
         return weight;
     }
 
@@ -47,7 +56,9 @@ public final class Embedding extends AbstractModule implements UnaryModule {
     public Tensor forward(Tensor indices) {
         ensureOpen();
         if (frozen != null) {
-            if (isTraining()) { throw new IllegalStateException("Quantized embeddings require evaluation mode"); }
+            if (isTraining()) {
+                throw new IllegalStateException("Quantized embeddings require evaluation mode");
+            }
             return frozen.gather(indices);
         }
         context.requireContext(indices);
@@ -55,6 +66,21 @@ public final class Embedding extends AbstractModule implements UnaryModule {
             return Ops.gather(values, 0, indices);
         }
     }
-    @Override public void close() { try { super.close(); } finally { if (frozen != null) { frozen.close(); } } }
-    @Override public boolean hasFrozenWeights() { ensureOpen(); return frozen != null; }
+
+    @Override
+    public void close() {
+        try {
+            super.close();
+        } finally {
+            if (frozen != null) {
+                frozen.close();
+            }
+        }
+    }
+
+    @Override
+    public boolean hasFrozenWeights() {
+        ensureOpen();
+        return frozen != null;
+    }
 }

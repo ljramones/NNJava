@@ -18,7 +18,6 @@ import java.util.Set;
  * Synchronous array-backed CPU implementation. Scratch belongs to this context's backend.
  */
 public final class VectrixBackend implements Backend {
-    @Override public long maxElements(DType dtype) { return Integer.MAX_VALUE - 8L; }
     private final Device device = new Device("vectrix", "cpu");
     private final Set<CpuBuffer> allocations = new HashSet<>();
     private float[] scratch = new float[0];
@@ -26,15 +25,28 @@ public final class VectrixBackend implements Backend {
     private float[] packedRight = new float[0];
     private boolean closed;
     private long tensorLimit = Long.MAX_VALUE;
-    @Override public long maxTensorAllocationBytes() { return tensorLimit; }
-    @Override public void configureTensorAllocationLimit(org.dynamisengine.nn.runtime.TensorAllocationLimit limit) {
-        ensureOpen();
-        if (!allocations.isEmpty()) { throw new IllegalStateException("Configure tensor allocation limits before first allocation"); }
-        tensorLimit = java.util.Objects.requireNonNull(limit).maxBytes();
-    }
 
     private static float[] capacity(float[] current, int required) {
         return current.length >= required ? current : new float[required];
+    }
+
+    @Override
+    public long maxElements(DType dtype) {
+        return Integer.MAX_VALUE - 8L;
+    }
+
+    @Override
+    public long maxTensorAllocationBytes() {
+        return tensorLimit;
+    }
+
+    @Override
+    public void configureTensorAllocationLimit(org.dynamisengine.nn.runtime.TensorAllocationLimit limit) {
+        ensureOpen();
+        if (!allocations.isEmpty()) {
+            throw new IllegalStateException("Configure tensor allocation limits before first allocation");
+        }
+        tensorLimit = java.util.Objects.requireNonNull(limit).maxBytes();
     }
 
     @Override
@@ -58,7 +70,9 @@ public final class VectrixBackend implements Backend {
 
     @Override
     public boolean supports(KernelCall call) {
-        if (CpuSpatialKernels.handles(call.operation())) { CpuSpatialKernels.validate(call); }
+        if (CpuSpatialKernels.handles(call.operation())) {
+            CpuSpatialKernels.validate(call);
+        }
         return supports(call.operation(), call.output().buffer().dtype())
                 && (call.operation() == Operation.COPY
                 || call.inputs().stream().noneMatch(t -> t.buffer().dtype().isLowPrecision()));

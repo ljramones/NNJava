@@ -2,11 +2,7 @@ package org.dynamisengine.nn.data;
 
 import org.dynamisengine.nn.runtime.ExecutionContext;
 
-import java.util.Arrays;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Objects;
-import java.util.Random;
+import java.util.*;
 
 /**
  * Stateful deterministic batching; borrows the dataset and owns its ordering state.
@@ -36,6 +32,10 @@ public final class DataLoader implements AutoCloseable {
         this.seed = seed;
         size = Math.toIntExact(dataset.size());
         order = ordering(0);
+    }
+
+    public static Builder builder(ExecutionContext context, Dataset dataset) {
+        return new Builder(context, dataset);
     }
 
     private int[] ordering(long epoch) {
@@ -92,7 +92,9 @@ public final class DataLoader implements AutoCloseable {
         order = restored;
     }
 
-    /** Validate compatibility without changing the current ordering or cursor. */
+    /**
+     * Validate compatibility without changing the current ordering or cursor.
+     */
     public void validateState(State state) {
         ensureOpen();
         if (state.seed != seed || state.batchSize != batchSize || state.shuffle != shuffle || state.dropLast != dropLast || state.size != size
@@ -111,11 +113,21 @@ public final class DataLoader implements AutoCloseable {
         return Objects.requireNonNull(dataset.checkpointIdentity(), "Dataset checkpoint identity");
     }
 
-    public static Builder builder(ExecutionContext context, Dataset dataset) {
-        return new Builder(context, dataset);
+    private void ensureOpen() {
+        context.ensureOpen();
+        if (closed) {
+            throw new IllegalStateException("Loader is closed");
+        }
     }
 
-    /** Borrows the context and dataset; each build starts an independent cursor. */
+    @Override
+    public void close() {
+        closed = true;
+    }
+
+    /**
+     * Borrows the context and dataset; each build starts an independent cursor.
+     */
     public static final class Builder {
         private final ExecutionContext context;
         private final Dataset dataset;
@@ -128,23 +140,29 @@ public final class DataLoader implements AutoCloseable {
             this.dataset = Objects.requireNonNull(dataset);
         }
 
-        public Builder batchSize(int value) { batchSize = value; return this; }
-        public Builder shuffle(boolean value) { shuffle = value; return this; }
-        public Builder dropLast(boolean value) { dropLast = value; return this; }
-        public Builder seed(long value) { seed = value; return this; }
-        public DataLoader build() { return new DataLoader(context, dataset, batchSize, shuffle, dropLast, seed); }
-    }
-
-    private void ensureOpen() {
-        context.ensureOpen();
-        if (closed) {
-            throw new IllegalStateException("Loader is closed");
+        public Builder batchSize(int value) {
+            batchSize = value;
+            return this;
         }
-    }
 
-    @Override
-    public void close() {
-        closed = true;
+        public Builder shuffle(boolean value) {
+            shuffle = value;
+            return this;
+        }
+
+        public Builder dropLast(boolean value) {
+            dropLast = value;
+            return this;
+        }
+
+        public Builder seed(long value) {
+            seed = value;
+            return this;
+        }
+
+        public DataLoader build() {
+            return new DataLoader(context, dataset, batchSize, shuffle, dropLast, seed);
+        }
     }
 
     public record State(long seed, long epoch, int cursor, int batchSize, boolean shuffle, boolean dropLast, int size) {
