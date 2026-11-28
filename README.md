@@ -120,6 +120,10 @@ are thread-confined, and inference mode is independent of gradient recording.
 
 ## Benchmarks and CI
 
+The [real-model benchmark guide](docs/inference-benchmarks.md) covers isolated
+CPU/Metal comparisons, longer-prompt reference checks, repeated samples and
+separate allocation, transfer and memory diagnostics.
+
 ```sh
 mvn -Pbenchmarks -DskipTests package
 java -jar nnjava-benchmarks/target/benchmarks.jar CoreBenchmark -prof gc

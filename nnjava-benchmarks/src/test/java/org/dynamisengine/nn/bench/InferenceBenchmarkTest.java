@@ -1,0 +1,81 @@
+package org.dynamisengine.nn.bench;
+
+import java.nio.file.Path;
+import java.util.Map;
+import org.dynamisengine.nn.formats.JsonDocuments;
+import org.dynamisengine.nn.generation.GenerationSession;
+import org.dynamisengine.nn.pretrained.LlamaCheckpoint;
+import org.dynamisengine.nn.runtime.ExecutionContext;
+import org.dynamisengine.nn.transformer.InferenceOptions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+class InferenceBenchmarkTest {
+    private static Path fixture() throws Exception { return Path.of(InferenceBenchmarkTest.class.getResource("/pretrained/tied-llama").toURI()); }
+
+    @Test void timedLoopMatchesPublicGreedyGenerationAndRestoresOwnership() throws Exception {
+        try (var context = ExecutionContext.cpu(); var model = LlamaCheckpoint.open(fixture()).load(context, 16)) {
+            model.training(false); int baseline = context.liveAllocations(); int[] prompt = {2, 5};
+            int[] expected;
+            try (var generator = GenerationSession.builder().model(model).sampling(s -> s.temperature(0)).maxNewTokens(4).build()) {
+                expected = generator.generate(prompt).tokenIds();
+            }
+            for (int i = 0; i < 2; i++) {
+                var sample = InferenceBenchmark.request(model, context, prompt, 4, InferenceOptions.defaults(), false);
+                assertArrayEquals(expected, sample.ids()); assertEquals(3, sample.interTokenNanos().length); assertEquals(3, sample.decodeCallNanos().length);
+                assertTrue(sample.prefillNanos() > 0); assertTrue(sample.firstTokenNanos() >= sample.setupNanos() + sample.prefillNanos());
+                assertEquals(sample.decodeNanos(), java.util.Arrays.stream(sample.interTokenNanos()).sum());
+                assertTrue(sample.totalNanos() >= sample.firstTokenNanos() + sample.decodeNanos()); assertEquals(baseline, context.liveAllocations());
+            }
+            assertThrows(IllegalArgumentException.class, () -> InferenceBenchmark.request(model, context, prompt, 1, InferenceOptions.defaults(), false));
+        }
+    }
+
+    @Test void separateCpuDiagnosticsCountOnlyTheMeasuredRequest() throws Exception {
+        var diagnostics = new BenchmarkDiagnostics();
+        try (var context = ExecutionContext.create(diagnostics.open("vectrix", "cpu")); var model = LlamaCheckpoint.open(fixture()).load(context, 16)) {
+            model.training(false); diagnostics.start();
+            var result = InferenceBenchmark.request(model, context, new int[]{2, 5}, 4, InferenceOptions.defaults(), false);
+            var report = diagnostics.stop();
+            @SuppressWarnings("unchecked") var counts = (Map<String, Long>) report.get("logical");
+            assertEquals(4 * 19 * 4, counts.get("logical_download_bytes_FP32"));
+            assertTrue(counts.get("logical_upload_bytes_INT32") >= (2 + 3) * 4); // Includes grouped-head indexing metadata.
+            assertEquals(3 * 4, counts.get("logical_scalar_upload_bytes_INT32")); assertNull(report.get("native"));
+            assertTrue(counts.get("logical_allocation_requests") > 0); assertEquals(4, result.ids().length);
+        }
+    }
+
+    @Test @EnabledIfSystemProperty(named = "nn.benchmark.metal", matches = "true")
+    void nativeDiagnosticsReplayActualCommandsAndPreserveDeviceTokenFeedback() throws Exception {
+        for (String policy : new String[]{"fp32", "paged-fp16", "paged-fp16-replay"}) {
+            var diagnostics = new BenchmarkDiagnostics();
+            try (var context = ExecutionContext.create(diagnostics.open("dynamis-gpu-throughput", "")); var model = LlamaCheckpoint.open(fixture()).load(context, 16)) {
+                model.training(false); diagnostics.start();
+                var sample = InferenceBenchmark.request(model, context, new int[]{2, 5}, 4, InferenceBenchmark.options(policy), true);
+                var report = diagnostics.stop();
+                @SuppressWarnings("unchecked") var logical = (Map<String, Long>) report.get("logical");
+                assertEquals(16, logical.get("logical_download_bytes_INT32")); assertFalse(logical.containsKey("logical_download_bytes_FP32"));
+                assertTrue(logical.get("logical_upload_bytes_INT32") >= 8);
+                assertFalse(logical.containsKey("logical_scalar_upload_bytes_INT32"));
+                @SuppressWarnings("unchecked") var nativeReport = (Map<String, Object>) report.get("native");
+                @SuppressWarnings("unchecked") var executed = (Map<String, Long>) nativeReport.get("executed");
+                @SuppressWarnings("unchecked") var memory = (Map<String, Long>) nativeReport.get("observed_high_water");
+                assertTrue(executed.get("dispatches") > 0); assertTrue(executed.get("error_readback_bytes") > 0); assertTrue(memory.get("usedBytes") > 0);
+                if (policy.equals("paged-fp16-replay")) {
+                    assertEquals(1, executed.get("recording_builds")); assertEquals(3, executed.get("recording_runs")); assertEquals(3, sample.replayRuns());
+                } else { assertFalse(executed.containsKey("recording_runs")); }
+            }
+        }
+    }
+
+    @Test void reportRoundTripPreservesNumbersAndSequences(@TempDir Path directory) throws Exception {
+        Path path = directory.resolve("report.json");
+        BenchmarkReports.write(path, BenchmarkReports.map("ids", new int[]{3, 2}, "ns", 123456789012L, "passed", true,
+                "metrics", BenchmarkReports.map("rate", 12.5, "unavailable", null)));
+        var parsed = JsonDocuments.read(path); assertEquals(123456789012L, parsed.get("ns"));
+        assertArrayEquals(new int[]{3, 2}, BenchmarkReference.ints(parsed.get("ids")));
+        assertTrue((Boolean) parsed.get("passed")); assertNull(BenchmarkReference.object(parsed, "metrics").get("unavailable"));
+    }
+}
