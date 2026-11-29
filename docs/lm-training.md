@@ -44,6 +44,11 @@ fragment's first input, with earlier context truncated. Positions reset per
 fragment. `packDocuments(false)` pads each document's final fragment instead of
 filling the same row with another document.
 
+For packing without additional context fragmentation, choose
+`.packing(TokenPacking.PRESERVE_CONTEXT)`. [Sequence batching](sequence-batching.md)
+also documents dynamic padding, stable length buckets and padded token budgets.
+These options apply to finite indexed corpora and preserve response loss masks.
+
 | Batch field | Type/shape | Meaning |
 | --- | --- | --- |
 | `tokens` | INT32 `[B,T]` | Inputs; padding is a valid vocabulary ID |

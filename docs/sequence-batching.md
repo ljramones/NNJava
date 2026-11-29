@@ -89,3 +89,26 @@ Regrouping can change optimizer windows and dropout trajectories. Compare
 objectives with fixed weights/dropout disabled, then qualify training against a
 CPU oracle for each cohort. Report real input positions, padded slots and
 supervised targets separately; changed batching work is not a kernel speedup.
+
+## Reproduce the data-efficiency measurement
+
+After installing the library and building `examples/finetuning-consumer`, run:
+
+```sh
+python3 tools/survey_token_packing.py --model-dir /path/to/pinned-smollm2 \
+  --output target/packing-survey
+python3 tools/benchmark_data_efficiency.py \
+  --survey target/packing-survey/prepared.json --output target/data-efficiency \
+  --reference-python /path/to/pinned-reference-env/bin/python
+```
+
+The external JPMS consumer compares fixed-width unpacked data, context-preserving
+packing and length-bucketed token budgets. Each update consumes one full corpus;
+mathematical checks disable dropout, while training checks stochastic state and
+byte-identical resume independently per cohort. Two timing forks have three
+warmups/five samples each; allocation diagnostics run separately.
+
+This fixture uses a small configured decoder and compact vocabulary derived from
+the pinned tokenizer. It is a data-efficiency measurement. The separate
+[real pretrained fine-tuning qualification](pretrained-fine-tuning.md) retains
+the original SmolLM2 weights and full vocabulary. PyTorch remains verification-only.

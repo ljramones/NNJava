@@ -35,7 +35,9 @@ document counts/lengths: token IDs and 0/1 flags. Pass the second open corpus to
 `PackedTokenDataset.builder(tokens).lossMask(flags)`. The dataset borrows both
 corpora; keep them immutable and close them after the dataset. Resume identities
 include mask content as well as tokens and packing configuration. This indexed
-path does not implement unbounded streams or token-budget batching.
+path supports [length buckets and token-budget batching](sequence-batching.md).
+Use `.packing(TokenPacking.PRESERVE_CONTEXT)` when comparing packed/unpacked
+objectives without additional fragment splits. Unbounded streams remain separate work.
 
 ## Choose trainable parameters before building a Trainer
 

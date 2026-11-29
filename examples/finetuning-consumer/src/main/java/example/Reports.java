@@ -57,6 +57,10 @@ final class Reports {
             out.writeArray(array, 0, array.length);
         } else if (value instanceof long[] array) {
             out.writeArray(array, 0, array.length);
+        } else if (value instanceof boolean[] array) {
+            out.writeStartArray();
+            for (boolean flag : array) out.writeBoolean(flag);
+            out.writeEndArray();
         } else if (value instanceof Boolean flag) {
             out.writeBoolean(flag);
         } else if (value instanceof Float || value instanceof Double) {
