@@ -11,10 +11,10 @@ import org.dynamisengine.nn.backend.*;
 final class TrainingDiagnostics {
     private final List<Buffer> buffers = new ArrayList<>();
     private final Map<String, Long> counts = new TreeMap<>(), nativePeak = new TreeMap<>();
+    private final Map<Object, Object> encoders = new IdentityHashMap<>();
     private Object rawDevice;
     private Class<?> deviceType;
     private String boundary = "outside";
-    private final Map<Object, Object> encoders = new IdentityHashMap<>();
     private boolean active;
     private long baseline, peak;
 

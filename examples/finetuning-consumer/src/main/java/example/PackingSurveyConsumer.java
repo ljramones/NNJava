@@ -9,9 +9,12 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.*;
 
-/** Application-owned corpus and vocabulary; measures the existing packing policy before changing it. */
+/**
+ * Application-owned corpus and vocabulary; measures the existing packing policy before changing it.
+ */
 public final class PackingSurveyConsumer {
-    private PackingSurveyConsumer() { }
+    private PackingSurveyConsumer() {
+    }
 
     public static void main(String[] args) throws Exception {
         Map<String, String> options = new HashMap<>();
@@ -24,7 +27,8 @@ public final class PackingSurveyConsumer {
         for (String split : List.of("train", "validation")) {
             for (Object item : JsonDocuments.array(data.get(split), split)) {
                 var row = JsonDocuments.object(item, "example");
-                for (String field : List.of("prompt_ids", "response_ids")) for (int id : FineTuningData.ints(row.get(field))) vocabulary.add(id);
+                for (String field : List.of("prompt_ids", "response_ids"))
+                    for (int id : FineTuningData.ints(row.get(field))) vocabulary.add(id);
             }
         }
         var mapping = new ArrayList<>(vocabulary);
@@ -41,7 +45,8 @@ public final class PackingSurveyConsumer {
             }
             data.put(split, examples);
         }
-        for (String field : List.of("bos", "eos", "padding")) data.put(field, Collections.binarySearch(mapping, FineTuningData.number(data, field)));
+        for (String field : List.of("bos", "eos", "padding"))
+            data.put(field, Collections.binarySearch(mapping, FineTuningData.number(data, field)));
         int size = 16;
         while (size < mapping.size()) size *= 2;
         var prepared = Reports.map("schema", 1, "kind", "caller-defined-data-efficiency", "sequence", sequence, "vocabulary", size,
@@ -59,7 +64,8 @@ public final class PackingSurveyConsumer {
                     for (Object item : JsonDocuments.array(data.get(split), split)) {
                         var row = JsonDocuments.object(item, "example");
                         int[] prompt = FineTuningData.ints(row.get("prompt_ids")), response = FineTuningData.ints(row.get("response_ids"));
-                        pairs += prompt.length + response.length - 1; targets += response.length;
+                        pairs += prompt.length + response.length - 1;
+                        targets += response.length;
                     }
                     results.put(split, Reports.map("examples", JsonDocuments.array(data.get(split), split).size(), "input_pairs", pairs, "supervised_targets", targets,
                             "unpacked_rows", plain.size(), "fill_rows", packed.size(), "unpacked_padding_fraction", 1 - pairs / (double) (plain.size() * sequence),
@@ -78,7 +84,8 @@ public final class PackingSurveyConsumer {
         var builder = SupervisedTokenDataset.builder().sequenceLength(FineTuningData.number(prepared, "sequence"))
                 .vocabularySize(FineTuningData.number(prepared, "vocabulary")).paddingToken(FineTuningData.number(data, "padding")).packDocuments(pack);
         for (Object item : JsonDocuments.array(data.get(split), split)) {
-            var row = JsonDocuments.object(item, "example"); builder.example(FineTuningData.ints(row.get("prompt_ids")), FineTuningData.ints(row.get("response_ids")));
+            var row = JsonDocuments.object(item, "example");
+            builder.example(FineTuningData.ints(row.get("prompt_ids")), FineTuningData.ints(row.get("response_ids")));
         }
         return builder.build();
     }
@@ -88,12 +95,15 @@ public final class PackingSurveyConsumer {
         for (int index = 0; index < dataset.size(); index++) {
             try (var batch = dataset.batch(context, new int[]{index}); var tokens = batch.get("tokens"); var labels = batch.get("labels");
                  var positions = batch.get("positions"); var allowed = batch.get("allowed")) {
-                int[] t = tokens.toIntArray(), y = labels.toIntArray(), p = positions.toIntArray(); boolean[] a = allowed.toBooleanArray();
-                for (int q = 0; q < y.length; q++) if (y[q] != -100) {
-                    var key = new StringBuilder().append(y[q]).append(':').append(p[q]);
-                    for (int k = 0; k < t.length; k++) if (a[q * t.length + k]) key.append('/').append(t[k]).append('@').append(p[k]);
-                    result.merge(key.toString(), 1, Integer::sum);
-                }
+                int[] t = tokens.toIntArray(), y = labels.toIntArray(), p = positions.toIntArray();
+                boolean[] a = allowed.toBooleanArray();
+                for (int q = 0; q < y.length; q++)
+                    if (y[q] != -100) {
+                        var key = new StringBuilder().append(y[q]).append(':').append(p[q]);
+                        for (int k = 0; k < t.length; k++)
+                            if (a[q * t.length + k]) key.append('/').append(t[k]).append('@').append(p[k]);
+                        result.merge(key.toString(), 1, Integer::sum);
+                    }
             }
         }
         return result;

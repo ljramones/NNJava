@@ -316,8 +316,8 @@ public final class DataEfficiencyConsumer {
                 if (!Float.isFinite(expected[i]) || !Float.isFinite(actual[i]) || (exact ? Float.floatToIntBits(expected[i]) != Float.floatToIntBits(actual[i]) : error > 3e-4 * Math.max(1, Math.abs(expected[i])))) throw new IllegalStateException("Numerical reference rejected at " + i + ": " + error);
                 difference += error * error; reference += (double) expected[i] * expected[i]; norm += (double) actual[i] * actual[i]; dot += (double) expected[i] * actual[i];
             }
-            if (gradient && reference > 1e-20 && norm > 1e-20) {
-                double r = Math.sqrt(difference / reference), cosine = Math.min(1, dot / Math.sqrt(reference * norm));
+            if (gradient && reference > 1e-20) {
+                double r = Math.sqrt(difference / reference), cosine = norm == 0 ? 0 : Math.min(1, dot / Math.sqrt(reference * norm));
                 relative = Math.max(relative, r); minimumCosine = Math.min(minimumCosine, cosine);
                 if (r > .003 || cosine < .9999) throw new IllegalStateException("Gradient direction reference rejected");
             }

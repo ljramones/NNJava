@@ -62,15 +62,25 @@ public final class PretrainedFineTuningConsumer {
         var data = FineTuningData.tokenize(directory, Path.of(required(args, "--data")), checkpoint.configuration().vocabularySize(), sequence);
         var prepared = Reports.map("schema", 1, "kind", "nnjava.pretrained-finetuning.v1", "manifest", manifest, "data", data, "sequence", sequence,
                 "vocabulary", checkpoint.configuration().vocabularySize(), "steps", steps, "accumulation", 2, "learning_rate", rate, "rank", rank, "alpha", 2 * rank, "dropout", dropout, "seed", 42);
-        var dataMetrics=new LinkedHashMap<String,Object>();
-        for (String split:List.of("train","validation")) {
-            long inputPairs=0,targets=0;var lengths=new HashSet<Integer>();var examples=JsonDocuments.array(data.get(split),split);
-            for (var value:examples) { var row=JsonDocuments.object(value,"example");int p=FineTuningData.ints(row.get("prompt_ids")).length,r=FineTuningData.ints(row.get("response_ids")).length;inputPairs+=p+r-1;targets+=r;lengths.add(r); }
-            dataMetrics.put(split,Reports.map("examples",examples.size(),"supervised_tokens",targets,"real_input_tokens",inputPairs,"padded_input_slots",(long)examples.size()*sequence,
-                    "padding_fraction",1-(double)inputPairs/(examples.size()*sequence)));
-            if (split.equals("train") && lengths.size()==1) { prepared.put("uniform_supervised_tokens_per_update",2*lengths.iterator().next()); }
+        var dataMetrics = new LinkedHashMap<String, Object>();
+        for (String split : List.of("train", "validation")) {
+            long inputPairs = 0, targets = 0;
+            var lengths = new HashSet<Integer>();
+            var examples = JsonDocuments.array(data.get(split), split);
+            for (var value : examples) {
+                var row = JsonDocuments.object(value, "example");
+                int p = FineTuningData.ints(row.get("prompt_ids")).length, r = FineTuningData.ints(row.get("response_ids")).length;
+                inputPairs += p + r - 1;
+                targets += r;
+                lengths.add(r);
+            }
+            dataMetrics.put(split, Reports.map("examples", examples.size(), "supervised_tokens", targets, "real_input_tokens", inputPairs, "padded_input_slots", (long) examples.size() * sequence,
+                    "padding_fraction", 1 - (double) inputPairs / (examples.size() * sequence)));
+            if (split.equals("train") && lengths.size() == 1) {
+                prepared.put("uniform_supervised_tokens_per_update", 2 * lengths.iterator().next());
+            }
         }
-        prepared.put("data_metrics",dataMetrics);
+        prepared.put("data_metrics", dataMetrics);
         try (var context = ExecutionContext.cpu(); var model = checkpoint.load(context, sequence)) {
             model.training(false);
             var plan = Lora.builder(model).targetSuffixes("attention.query", "attention.value").rank(rank).alpha(2 * rank).dropout(dropout).seed(42).apply();
@@ -428,7 +438,7 @@ public final class PretrainedFineTuningConsumer {
             report = Reports.map("schema", 1, "accepted", true, "created_utc", Instant.now().toString(), "provider", provider, "phase", phase, "checkpoint_blocks", segments, "prepared_sha256", settings.hash,
                     "device", context.device().toString(), "simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(), "cpu_backend_present", BackendProviders.available().contains("vectrix"),
                     "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.14.1" : null, "java", System.getProperty("java.runtime.version"), "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(),
-                    "configuration", Reports.map("sequence", settings.sequence, "steps", settings.steps, "accumulation", settings.accumulation, "learning_rate", settings.rate,"supervised_tokens_per_update",settings.document.get("uniform_supervised_tokens_per_update")),
+                    "configuration", Reports.map("sequence", settings.sequence, "steps", settings.steps, "accumulation", settings.accumulation, "learning_rate", settings.rate, "supervised_tokens_per_update", settings.document.get("uniform_supervised_tokens_per_update")),
                     "scope", "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.");
             if (phase.equals("reference") || phase.equals("verify")) {
                 report.put("qualification", qualify(settings, context, segments, provider, output, reference, phase.equals("reference"), errors));
@@ -467,12 +477,12 @@ public final class PretrainedFineTuningConsumer {
         final DataLoader training, validation;
         final Trainer trainer;
         final Optimizer optimizer;
-        private Trainer.Evaluation window;
         private final Number uniformTokens;
+        private Trainer.Evaluation window;
 
         Run(ExecutionContext context, Settings settings, int segments, SupervisedTokenDataset train, SupervisedTokenDataset validationData) throws Exception {
             this.context = context;
-            uniformTokens=(Number)settings.document.get("uniform_supervised_tokens_per_update");
+            uniformTokens = (Number) settings.document.get("uniform_supervised_tokens_per_update");
             model = LlamaCheckpoint.open(settings.model).load(context, settings.sequence);
             DataLoader builtTrain = null, builtValidation = null;
             Trainer builtTrainer = null;
@@ -528,7 +538,9 @@ public final class PretrainedFineTuningConsumer {
             if (trainer.progress().steps() != before + 1 || window == null || window.weight() < 1) {
                 throw new IllegalStateException("Incomplete optimizer window");
             }
-            if (uniformTokens!=null && window.weight()!=uniformTokens.longValue()) { throw new IllegalStateException("Update metrics contain cumulative epoch targets"); }
+            if (uniformTokens != null && window.weight() != uniformTokens.longValue()) {
+                throw new IllegalStateException("Update metrics contain cumulative epoch targets");
+            }
             return new Step(window, result.progress());
         }
 
