@@ -81,6 +81,9 @@ public final class PretrainedFineTuningConsumer {
             }
         }
         prepared.put("data_metrics", dataMetrics);
+        String selected = args.getOrDefault("--selected-targets", "false");
+        if (!Set.of("true", "false").contains(selected)) throw new IllegalArgumentException("selected-targets must be true or false");
+        if (selected.equals("true")) prepared.put("selected_targets", true);
         try (var context = ExecutionContext.cpu(); var model = checkpoint.load(context, sequence)) {
             model.training(false);
             var plan = Lora.builder(model).targetSuffixes("attention.query", "attention.value").rank(rank).alpha(2 * rank).dropout(dropout).seed(42).apply();
@@ -180,8 +183,10 @@ public final class PretrainedFineTuningConsumer {
         var gradients = new TreeMap<String, TensorSnapshot>();
         TensorSnapshot logits;
         double objective;
-        try (var batch = data.batch(run.context, new int[]{0}); var tokens = batch.get("tokens"); var mask = batch.get("allowed"); var positions = batch.get("positions"); var labels = batch.get("labels");
-             var tape = run.context.gradientTape(); var prediction = run.model.forward(tokens, mask, positions); var loss = Losses.crossEntropy(prediction, labels)) {
+        int[] selectedIndices = null;
+        try (var batch = data.batch(run.context, new int[]{0}); var labels = batch.get(run.selected ? "selected_labels" : "labels");
+             var tape = run.context.gradientTape(); var prediction = run.predict(batch); var loss = Losses.crossEntropy(prediction, labels)) {
+            if (run.selected) try (var indices = batch.get("selected_indices")) { selectedIndices = indices.toIntArray(); }
             logits = TensorSnapshot.capture(prediction);
             objective = loss.item();
             tape.backward(loss);
@@ -192,8 +197,10 @@ public final class PretrainedFineTuningConsumer {
                 gradients.put(name, TensorSnapshot.capture(gradient));
             }
         });
-        return Reports.map("adapters", exportFloats(output, "final-adapter.f32", weights), "gradients", exportFloats(output, "eval-gradients.f32", gradients),
+        var result = Reports.map("adapters", exportFloats(output, "final-adapter.f32", weights), "gradients", exportFloats(output, "eval-gradients.f32", gradients),
                 "logits", exportFloats(output, "eval-logits.f32", Map.of("logits", logits)), "loss", objective, "example_split", "train", "example_index", 0, "dropout", "disabled for independent mathematical reference; training uses configured dropout");
+        if (selectedIndices != null) result.put("selected_indices", selectedIndices);
+        return result;
     }
 
     private static Map<String, Object> qualify(Settings settings, ExecutionContext context, int segments, String provider, Path output, Path reference, boolean oracle, Errors errors) throws Exception {
@@ -325,11 +332,15 @@ public final class PretrainedFineTuningConsumer {
                 long nanos = System.nanoTime() - start;
                 if (measured && diagnostics != null) {
                     observed = diagnostics.stop();
+                    observed.put("projected_positions", run.projectedPositions);
+                    observed.put("supervised_tokens", result.training().weight());
+                    observed.put("processed_token_slots", (long) settings.sequence * settings.accumulation);
                 }
                 errors.values(new float[]{((Number) losses.get(step)).floatValue()}, new float[]{(float) result.training().loss()}, false);
                 if (measured && diagnostics == null) {
                     samples.add(Reports.map("step", step + 1, "step_ns", nanos, "supervised_tokens", result.training().weight(),
-                            "supervised_tokens_per_second", result.training().weight() * 1e9 / nanos, "processed_token_slots", (long) settings.sequence * settings.accumulation, "loss", result.training().loss()));
+                            "supervised_tokens_per_second", result.training().weight() * 1e9 / nanos, "processed_token_slots", (long) settings.sequence * settings.accumulation,
+                            "projected_positions", run.projectedPositions, "loss", result.training().loss()));
                 }
             }
             run.frozen();
@@ -378,7 +389,7 @@ public final class PretrainedFineTuningConsumer {
 
     public static void main(String[] arguments) throws Exception {
         var args = new HashMap<String, String>();
-        var names = Set.of("--phase", "--model-dir", "--manifest", "--data", "--output", "--prepared", "--reference", "--provider", "--checkpoint-blocks", "--sequence", "--steps", "--rank", "--dropout", "--learning-rate", "--warmups", "--iterations");
+        var names = Set.of("--phase", "--model-dir", "--manifest", "--data", "--output", "--prepared", "--reference", "--provider", "--checkpoint-blocks", "--sequence", "--steps", "--rank", "--dropout", "--learning-rate", "--warmups", "--iterations", "--selected-targets");
         if (arguments.length % 2 != 0) {
             throw new IllegalArgumentException("Expected --name value pairs");
         }
@@ -388,7 +399,7 @@ public final class PretrainedFineTuningConsumer {
             }
         }
         String phase = required(args, "--phase");
-        if (!Set.of("prepare", "reference", "verify", "timing", "diagnostics", "self-test").contains(phase)) {
+        if (!Set.of("prepare", "reference", "initial-reference", "verify", "timing", "diagnostics", "self-test").contains(phase)) {
             throw new IllegalArgumentException("Unknown phase");
         }
         Path output = Path.of(required(args, "--output"));
@@ -418,12 +429,13 @@ public final class PretrainedFineTuningConsumer {
         if (gpu && (BackendProviders.available().contains("vectrix") || ModuleLayer.boot().findModule("org.dynamisengine.nn.backend.vectrix").isPresent())) {
             throw new IllegalStateException("GPU consumer must not resolve the CPU backend");
         }
-        if (phase.equals("reference") && (gpu || segments != 0)) {
+        boolean cpuReference = phase.equals("reference") || phase.equals("initial-reference");
+        if (cpuReference && (gpu || segments != 0)) {
             throw new IllegalArgumentException("Reference requires ordinary CPU execution");
         }
         var settings = Settings.read(Path.of(required(args, "--prepared")), Path.of(required(args, "--model-dir")));
-        Path reference = phase.equals("reference") ? output : Path.of(required(args, "--reference"));
-        if (!phase.equals("reference")) {
+        Path reference = cpuReference ? output : Path.of(required(args, "--reference"));
+        if (!cpuReference) {
             var identity = JsonDocuments.read(reference.resolve("report.json"));
             if (!settings.hash.equals(identity.get("prepared_sha256")) || !Boolean.TRUE.equals(identity.get("accepted"))) {
                 throw new IllegalArgumentException("Reference cohort mismatch");
@@ -438,9 +450,15 @@ public final class PretrainedFineTuningConsumer {
             report = Reports.map("schema", 1, "accepted", true, "created_utc", Instant.now().toString(), "provider", provider, "phase", phase, "checkpoint_blocks", segments, "prepared_sha256", settings.hash,
                     "device", context.device().toString(), "simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(), "cpu_backend_present", BackendProviders.available().contains("vectrix"),
                     "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.14.1" : null, "java", System.getProperty("java.runtime.version"), "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(),
-                    "configuration", Reports.map("sequence", settings.sequence, "steps", settings.steps, "accumulation", settings.accumulation, "learning_rate", settings.rate, "supervised_tokens_per_update", settings.document.get("uniform_supervised_tokens_per_update")),
+                    "configuration", Reports.map("sequence", settings.sequence, "steps", settings.steps, "accumulation", settings.accumulation, "learning_rate", settings.rate,
+                            "selected_targets", FineTuningData.selected(settings.document), "supervised_tokens_per_update", settings.document.get("uniform_supervised_tokens_per_update")),
                     "scope", "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.");
-            if (phase.equals("reference") || phase.equals("verify")) {
+            if (phase.equals("initial-reference")) {
+                try (var data = FineTuningData.dataset(settings.document, "train"); var validation = FineTuningData.dataset(settings.document, "validation");
+                     var run = new Run(context, settings, segments, data, validation)) {
+                    report.put("qualification", Reports.map("independent_export", independentExport(run, data, output))); run.frozen();
+                }
+            } else if (phase.equals("reference") || phase.equals("verify")) {
                 report.put("qualification", qualify(settings, context, segments, provider, output, reference, phase.equals("reference"), errors));
             } else {
                 report.putAll(measure(settings, context, segments, provider, phase, reference, Integer.parseInt(args.getOrDefault("--warmups", "3")), Integer.parseInt(args.getOrDefault("--iterations", "5")), diagnostics, errors));
@@ -477,11 +495,14 @@ public final class PretrainedFineTuningConsumer {
         final DataLoader training, validation;
         final Trainer trainer;
         final Optimizer optimizer;
+        final boolean selected;
+        long projectedPositions;
         private final Number uniformTokens;
         private Trainer.Evaluation window;
 
         Run(ExecutionContext context, Settings settings, int segments, SupervisedTokenDataset train, SupervisedTokenDataset validationData) throws Exception {
             this.context = context;
+            selected = FineTuningData.selected(settings.document);
             uniformTokens = (Number) settings.document.get("uniform_supervised_tokens_per_update");
             model = LlamaCheckpoint.open(settings.model).load(context, settings.sequence);
             DataLoader builtTrain = null, builtValidation = null;
@@ -494,12 +515,8 @@ public final class PretrainedFineTuningConsumer {
                 builtValidation = DataLoader.builder(context, validationData).batchSize(1).build();
                 var bound = new AtomicReference<Optimizer>();
                 var definition = Optimizers.adamW().learningRate(settings.rate).epsilon(1e-4f).weightDecay(.01f).define();
-                builtTrainer = Trainer.builder().model(model).fields("tokens", "labels").accumulationSteps(settings.accumulation)
-                        .forward("pretrained-sft-packed:v1", batch -> {
-                            try (var tokens = batch.get("tokens"); var mask = batch.get("allowed"); var positions = batch.get("positions")) {
-                                return model.forward(tokens, mask, positions);
-                            }
-                        })
+                builtTrainer = Trainer.builder().model(model).fields("tokens", selected ? "selected_labels" : "labels").accumulationSteps(settings.accumulation)
+                        .forward(selected ? "pretrained-sft-selected:v1" : "pretrained-sft-packed:v1", this::predict)
                         .optimizer(parameters -> {
                             var result = definition.build(parameters);
                             bound.set(result);
@@ -532,6 +549,7 @@ public final class PretrainedFineTuningConsumer {
 
         Step step(int microbatches) throws Exception {
             window = null;
+            projectedPositions = 0;
             long before = trainer.progress().steps();
             var result = trainer.fit(training, null, 1, microbatches);
             context.synchronize();
@@ -542,6 +560,17 @@ public final class PretrainedFineTuningConsumer {
                 throw new IllegalStateException("Update metrics contain cumulative epoch targets");
             }
             return new Step(window, result.progress());
+        }
+
+        Tensor predict(org.dynamisengine.nn.data.Batch batch) {
+            try (var tokens = batch.get("tokens"); var mask = batch.get("allowed"); var positions = batch.get("positions")) {
+                if (selected) try (var indices = batch.get("selected_indices")) {
+                    projectedPositions += indices.shape().elements();
+                    return model.forwardSelected(tokens, mask, positions, indices);
+                }
+                projectedPositions += tokens.shape().elements();
+                return model.forward(tokens, mask, positions);
+            }
         }
 
         void frozen() {

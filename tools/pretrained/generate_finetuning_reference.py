@@ -31,7 +31,7 @@ def main():
     torch.set_num_threads(1)
     prepared = json.loads(args.prepared.read_text())
     report = json.loads((args.reference_dir / "report.json").read_text())
-    if report["phase"] != "reference" or report["prepared_sha256"] != digest(args.prepared) or report["accepted"] is not True:
+    if report["phase"] not in ("reference", "initial-reference") or report["prepared_sha256"] != digest(args.prepared) or report["accepted"] is not True:
         raise ValueError("Missing accepted ordinary CPU reference for this preparation")
     for name, expected in prepared["manifest"]["files"].items():
         if digest(args.model_dir / name) != expected:
@@ -95,6 +95,12 @@ def main():
         else:
             mask[0, 0, q, q] = 0
     logits = model(input_ids, attention_mask=mask, position_ids=positions, use_cache=False).logits
+    if prepared.get("selected_targets", False):
+        indices = torch.nonzero(labels.reshape(-1) != -100, as_tuple=False).reshape(-1)
+        if exports.get("selected_indices") != indices.tolist():
+            raise ValueError("Exported selection differs from original-token response mask")
+        logits = logits.reshape(-1, logits.shape[-1]).index_select(0, indices)
+        labels = labels.reshape(-1).index_select(0, indices)
     loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), labels.reshape(-1), ignore_index=-100)
     loss.backward()
     loss_value = float(loss.detach())
@@ -127,7 +133,8 @@ def main():
               "adapter_gradient_values_compared": count, "maximum_gradient_absolute_error": maximum,
               "maximum_gradient_relative_l2": relative_max, "minimum_gradient_cosine": cosine_min,
               "gates": {"logits": ".003 + .0003 * abs(reference)", "gradient_absolute": "3e-4 * max(1,abs(reference))", "gradient_relative_l2": .01, "gradient_cosine": .9999},
-              "scope": "Independent evaluation-mode VJP after actual LoRA updates; optimizer/dropout/resume checked separately by the Java workflow. No PyTorch operational dependency."}
+              "selected_targets": prepared.get("selected_targets", False), "stage": "initial" if report["phase"] == "initial-reference" else "final",
+              "scope": "Independent evaluation-mode VJP at the declared checkpoint; optimizer/dropout/resume checked separately by the Java workflow. No PyTorch operational dependency."}
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({key: result[key] for key in ("passed", "maximum_logit_absolute_error", "maximum_gradient_relative_l2", "minimum_gradient_cosine")}))
 

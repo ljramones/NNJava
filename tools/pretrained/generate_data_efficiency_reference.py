@@ -100,11 +100,17 @@ def main():
             inputs = json.loads((base / filename).read_text())
             rows, width = inputs["rows"], inputs["width"]
             tokens = torch.tensor(inputs["tokens"], dtype=torch.long).reshape(rows, width)
-            labels = torch.tensor(inputs["labels"], dtype=torch.long).reshape(rows, width)
+            labels = torch.tensor(inputs["labels"], dtype=torch.long)
             positions = torch.tensor(inputs["positions"], dtype=torch.long).reshape(rows, width)
             allowed = torch.tensor(inputs["allowed"], dtype=torch.bool).reshape(rows, 1, width, width)
             mask = torch.where(allowed, 0.0, -torch.inf)
             logits = model(tokens, attention_mask=mask, position_ids=positions, use_cache=False).logits
+            if "selected_indices" in inputs:
+                dense = torch.tensor(inputs["dense_labels"], dtype=torch.long).reshape(-1)
+                indices = torch.nonzero(dense != -100, as_tuple=False).reshape(-1)
+                if inputs["selected_indices"] != indices.tolist() or not torch.equal(labels, dense.index_select(0, indices)):
+                    raise ValueError("Selected control labels/indexes changed original target mask")
+                logits = logits.reshape(-1, logits.shape[-1]).index_select(0, indices)
             expected = tensors(base, batch["logits"])["logits"]
             actual = logits.detach().numpy()
             error = np.abs(actual.astype(np.float64) - expected)

@@ -81,7 +81,9 @@ def validate_reuse_identity(previous, current, prepared, recipe):
             raise ValueError("Qualification identity changed: " + field)
     if any(previous["artifact_sha256"].get(path) != value for path, value in current["artifact_sha256"].items()):
         raise ValueError("Qualification artifacts changed")
-    if any(prepared.get(key) != value for key, value in recipe.items()):
+    if bool(prepared.get("selected_targets", False)) != bool(recipe.get("selected_targets", False)):
+        raise ValueError("Qualification readout policy changed")
+    if any(prepared.get(key, False if key == "selected_targets" else None) != value for key, value in recipe.items()):
         raise ValueError("Qualification recipe changed")
 
 
@@ -216,6 +218,7 @@ def main():
     parser.add_argument("--reference-python", type=Path, help="Optional existing environment matching pinned reference requirements; runs the independent PyTorch check")
     parser.add_argument("--reuse-qualification", type=Path, help="Copy accepted Java qualification into a new empty output after verifying artifacts, classes, data, recipe and payload hashes")
     parser.add_argument("--qualification-only", action="store_true", help="Run the correctness workflow without timing/diagnostic workers")
+    parser.add_argument("--selected-targets", action="store_true", help="Use compact labels and selected-position vocabulary readout as a separate cohort")
     parser.add_argument("--baseline-artifacts", type=Path, help="Verified snapshot of an accepted baseline; alternate original/candidate timing JVMs and run separate diagnostics for both")
     args = parser.parse_args()
     variants = args.variants.split(","); policies = [int(x) for x in args.policies.split(",")]
@@ -252,6 +255,8 @@ def main():
         if phase == "prepare":
             for key, value in (("manifest", args.manifest.resolve()), ("data", args.data.resolve()), ("sequence", args.sequence), ("steps", args.steps), ("rank", args.rank), ("dropout", args.dropout), ("learning-rate", args.learning_rate)):
                 command += ["--" + key, str(value)]
+            if args.selected_targets:
+                command += ["--selected-targets", "true"]
         else:
             command += ["--prepared", str((args.output / "prepare/prepared.json").resolve()), "--provider", VARIANTS[variant][0], "--checkpoint-blocks", str(policy)]
             if phase != "reference":
@@ -274,7 +279,7 @@ def main():
     if args.reuse_qualification:
         f32 = lambda value: struct.unpack("f", struct.pack("f", value))[0]
         recipe = {"sequence": args.sequence, "steps": args.steps, "rank": args.rank, "alpha": 2 * args.rank, "accumulation": 2, "seed": 42,
-                  "dropout": f32(args.dropout), "learning_rate": f32(args.learning_rate)}
+                  "dropout": f32(args.dropout), "learning_rate": f32(args.learning_rate), "selected_targets": args.selected_targets}
         qualification = reuse_qualification(args.reuse_qualification, args.output, variants, policies, metadata, recipe)
         print("Reused accepted Java qualification with identical artifacts/classes/data/recipe", flush=True)
     else:

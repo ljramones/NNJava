@@ -21,7 +21,10 @@ import java.util.concurrent.atomic.AtomicReference;
 /** Public-API configurable decoder qualification; application-owned data, vocabulary and recipes. */
 public final class DataEfficiencyConsumer {
     static final List<String> COHORTS = List.of("unpacked-fixed", "packed-preserve", "unpacked-budget");
+    static final List<String> SELECTED_CONTROL = List.of("all-dense", "all-selected");
     private DataEfficiencyConsumer() { }
+    static boolean selected(String cohort) { return cohort.equals("all-selected"); }
+    static List<String> cohorts(Map<String, Object> prepared) { return "all-supervised".equals(prepared.get("cohort_family")) ? SELECTED_CONTROL : COHORTS; }
 
     static CausalLanguageModel.Definition definition(Map<String, Object> prepared) {
         return CausalLanguageModel.builder().name("data-efficiency-decoder")
@@ -36,12 +39,29 @@ public final class DataEfficiencyConsumer {
         var data = JsonDocuments.object(prepared.get("data"), "data");
         var builder = SupervisedTokenDataset.builder().sequenceLength(FineTuningData.number(prepared, "sequence"))
                 .vocabularySize(FineTuningData.number(prepared, "vocabulary")).paddingToken(FineTuningData.number(data, "padding"))
-                .packing(cohort.equals("packed-preserve") ? TokenPacking.PRESERVE_CONTEXT : TokenPacking.NONE);
+                .packing(cohort.equals("packed-preserve") ? TokenPacking.PRESERVE_CONTEXT : TokenPacking.NONE).selectedTargets(selected(cohort));
+        if (SELECTED_CONTROL.contains(cohort)) {
+            int width = FineTuningData.number(prepared, "sequence"), vocabulary = FineTuningData.number(prepared, "vocabulary");
+            int documents = split.equals("train") ? 8 : 4, first = split.equals("train") ? 0 : 8;
+            for (int document = first; document < first + documents; document++) {
+                int[] tokens = new int[width + 1]; boolean[] targets = new boolean[tokens.length]; Arrays.fill(targets, true);
+                for (int position = 0; position < tokens.length; position++) tokens[position] = 1 + (document * 7 + position * 3) % (vocabulary - 1);
+                builder.example(tokens, targets);
+            }
+            return builder.build();
+        }
         for (Object value : JsonDocuments.array(data.get(split), split)) {
             var row = JsonDocuments.object(value, "example");
             builder.example(FineTuningData.ints(row.get("prompt_ids")), FineTuningData.ints(row.get("response_ids")));
         }
         return builder.build();
+    }
+
+    static Tensor predict(CausalLanguageModel model, Batch batch, String cohort) {
+        try (var tokens = batch.get("tokens"); var allowed = batch.get("allowed"); var positions = batch.get("positions")) {
+            if (selected(cohort)) try (var indices = batch.get("selected_indices")) { return model.forwardSelected(tokens, allowed, positions, indices); }
+            return model.forward(tokens, allowed, positions);
+        }
     }
 
     static DataLoader loader(ExecutionContext context, Dataset dataset, String cohort, boolean shuffle) {
@@ -79,13 +99,17 @@ public final class DataEfficiencyConsumer {
         try (var data = dataset(prepared, "train", cohort); var loader = loader(model.executionContext(), data, cohort, false)) {
             int index = 0;
             while (loader.hasNext()) {
-                try (var batch = loader.next(); var t = batch.get("tokens"); var y = batch.get("labels"); var a = batch.get("allowed"); var p = batch.get("positions")) {
+                try (var batch = loader.next(); var t = batch.get("tokens"); var y = batch.get(selected(cohort) ? "selected_labels" : "labels"); var a = batch.get("allowed"); var p = batch.get("positions")) {
                     long count = 0; for (int label : y.toIntArray()) if (label != -100) count++;
                     if (count == 0) continue;
                     String input = "batch-" + index + ".json", logits = "logits-" + index + ".f32";
-                    Reports.write(output.resolve(input), Reports.map("rows", t.shape().dimension(0), "width", t.shape().dimension(1),
-                            "tokens", t.toIntArray(), "labels", y.toIntArray(), "positions", p.toIntArray(), "allowed", a.toBooleanArray(), "supervised_targets", count));
-                    try (var tape = model.executionContext().gradientTape(); var result = model.forward(t, a, p); var loss = Losses.crossEntropy(result, y);
+                    var inputs = Reports.map("rows", t.shape().dimension(0), "width", t.shape().dimension(1),
+                            "tokens", t.toIntArray(), "labels", y.toIntArray(), "positions", p.toIntArray(), "allowed", a.toBooleanArray(), "supervised_targets", count);
+                    if (selected(cohort)) try (var indices = batch.get("selected_indices"); var dense = batch.get("labels")) {
+                        inputs.put("selected_indices", indices.toIntArray()); inputs.put("dense_labels", dense.toIntArray());
+                    }
+                    Reports.write(output.resolve(input), inputs);
+                    try (var tape = model.executionContext().gradientTape(); var result = predict(model, batch, cohort); var loss = Losses.crossEntropy(result, y);
                          var seed = model.executionContext().full(Shape.of(), (float) count)) {
                         sum += loss.item() * count; weight += count;
                         batches.add(Reports.map("inputs", input, "inputs_sha256", Reports.hash(output.resolve(input)), "logits", export(output, logits, Map.of("logits", TensorSnapshot.capture(result)))));
@@ -103,23 +127,36 @@ public final class DataEfficiencyConsumer {
     }
 
     static void prepare(Path survey, Path output) throws Exception {
+        prepare(survey, output, "packing");
+    }
+
+    static void prepare(Path survey, Path output, String family) throws Exception {
         var prepared = new LinkedHashMap<>(JsonDocuments.read(survey));
+        if (!Set.of("packing", "all-supervised").contains(family)) throw new IllegalArgumentException("Unknown cohort family");
+        if (family.equals("all-supervised")) {
+            prepared.put("cohort_family", family);
+            prepared.put("control_corpus", Reports.map("kind", "synthetic all-position training control", "training_documents", 8, "validation_documents", 4,
+                    "document_length", FineTuningData.number(prepared, "sequence") + 1, "token_rule", "1 + (document * 7 + position * 3) % (vocabulary - 1)", "padding", "none"));
+        }
+        var cohorts = cohorts(prepared);
         prepared.put("survey_prepared_sha256", Reports.hash(survey)); prepared.put("steps", 8);
         prepared.put("model", Reports.map("width", 32, "blocks", 2, "hidden", 64, "query_heads", 4, "key_value_heads", 2,
                 "epsilon", (double) 1e-5f, "rotary_base", 10_000, "dropout", .05f, "seed", 42, "tied", true));
         prepared.put("recipe", Reports.map("batch_size", 4, "token_budget", 64, "bucket_size", 16, "shuffle_seed", 123,
                 "learning_rate", .003f, "epsilon", 1e-4f, "weight_decay", .01f, "clip_norm", 1,
                 "accumulation", 1_000_000, "optimizer_updates_per_epoch", 1));
+        if (family.equals("all-supervised")) prepared.put("recipe", Reports.map("batch_size", 4, "token_budget", null, "bucket_size", null, "shuffle_seed", 123,
+                "learning_rate", .003f, "epsilon", 1e-4f, "weight_decay", .01f, "clip_norm", 1, "accumulation", 1_000_000, "optimizer_updates_per_epoch", 1));
         var math = new LinkedHashMap<String, Object>(); var layouts = new LinkedHashMap<String, Object>();
         try (var context = ExecutionContext.cpu(); var model = definition(prepared).build(context)) {
             model.training(false); StateArchive.saveWeights(output.resolve("initial.nnj"), model);
             prepared.put("initial_archive_sha256", Reports.hash(output.resolve("initial.nnj")));
             prepared.put("initial_weights", export(output, "weights.f32", StateDict.capture(model).tensors()));
             Map<String, Integer> canonical;
-            try (var data = dataset(prepared, "train", "unpacked-fixed")) { canonical = PackingSurveyConsumer.contexts(context, data); }
+            try (var data = dataset(prepared, "train", cohorts.getFirst())) { canonical = PackingSurveyConsumer.contexts(context, data); }
             Map<String, TensorSnapshot> reference = null; var errors = new Errors(false);
             Files.createDirectory(output.resolve("math"));
-            for (String cohort : COHORTS) {
+            for (String cohort : cohorts) {
                 try (var data = dataset(prepared, "train", cohort)) {
                     var contexts = PackingSurveyConsumer.contexts(context, data);
                     if (!canonical.equals(contexts)) throw new IllegalStateException("Packing changed canonical supervised contexts");
@@ -129,7 +166,7 @@ public final class DataEfficiencyConsumer {
                 }
                 var result = math(prepared, model, cohort, output.resolve("math").resolve(cohort), reference, errors);
                 if (!math.isEmpty()) {
-                    var baseline = JsonDocuments.object(math.get(COHORTS.getFirst()), "canonical math");
+                    var baseline = JsonDocuments.object(math.get(cohorts.getFirst()), "canonical math");
                     errors.values(new float[]{((Number) baseline.get("loss")).floatValue()}, new float[]{((Number) result.get("loss")).floatValue()}, false);
                     if (!baseline.get("supervised_targets").equals(result.get("supervised_targets"))) throw new IllegalStateException("Supervised target count changed");
                 }
@@ -163,7 +200,7 @@ public final class DataEfficiencyConsumer {
         final CausalLanguageModel model; final MetricsDataset data;
         final DataLoader training, validation; final SupervisedTokenDataset validationData;
         final Trainer trainer; final Optimizer optimizer;
-        Trainer.Evaluation window; long processedSlots, processedPairs;
+        Trainer.Evaluation window; long processedSlots, processedPairs, projectedPositions;
         Run(ExecutionContext context, Path preparedPath, Map<String, Object> prepared, String cohort, int policy) throws Exception {
             model = definition(prepared).build(context, ParameterInitialization.ZEROS);
             StateArchive.read(preparedPath.resolveSibling("initial.nnj")).model().applyTo(model);
@@ -173,22 +210,24 @@ public final class DataEfficiencyConsumer {
             training = loader(context, data, cohort, true); validation = loader(context, validationData, cohort, false);
             var bound = new AtomicReference<Optimizer>();
             var factory = Optimizers.adamW().learningRate(.003f).epsilon(1e-4f).weightDecay(.01f).define();
-            trainer = Trainer.builder().model(model).fields("tokens", "labels").accumulationSteps(1_000_000)
-                    .forward("data-efficiency:v1", batch -> {
-                        try (var t = batch.get("tokens"); var a = batch.get("allowed"); var p = batch.get("positions")) {
+            trainer = Trainer.builder().model(model).fields("tokens", selected(cohort) ? "selected_labels" : "labels").accumulationSteps(1_000_000)
+                    .forward(selected(cohort) ? "data-efficiency-selected:v1" : "data-efficiency:v1", batch -> {
+                        try (var t = batch.get("tokens")) {
                             processedSlots += t.shape().elements(); processedPairs += data.lastPairs;
-                            return model.forward(t, a, p);
+                            if (selected(cohort)) try (var indices = batch.get("selected_indices")) { projectedPositions += indices.shape().elements(); }
+                            else projectedPositions += t.shape().elements();
+                            return predict(model, batch, cohort);
                         }
                     }).optimizer(parameters -> { var result = factory.build(parameters); bound.set(result); return result; })
                     .clipGlobalNorm(1).callback(event -> { if (event.kind() == Trainer.EventKind.STEP) window = event.evaluation(); return Trainer.Decision.CONTINUE; }).build();
             optimizer = bound.get();
         }
         Map<String, Object> step() throws Exception {
-            data.reset(); processedSlots = processedPairs = 0; window = null; long before = trainer.progress().steps();
+            data.reset(); processedSlots = processedPairs = projectedPositions = 0; window = null; long before = trainer.progress().steps();
             trainer.fit(training, 1); model.executionContext().synchronize();
             if (window == null || trainer.progress().steps() != before + 1 || training.state().cursor() != 0) throw new IllegalStateException("Expected one complete epoch/update");
             return Reports.map("loss", window.loss(), "supervised_targets", window.weight(), "materialized_input_slots", data.slots, "real_input_pairs", data.pairs,
-                    "processed_input_slots", processedSlots, "processed_real_pairs", processedPairs, "microbatches", data.batches, "epoch", trainer.progress().completedEpochs());
+                    "processed_input_slots", processedSlots, "processed_real_pairs", processedPairs, "microbatches", data.batches, "epoch", trainer.progress().completedEpochs(), "projected_positions", projectedPositions);
         }
         @Override public void close() { trainer.close(); training.close(); validation.close(); data.close(); validationData.close(); model.close(); }
     }
@@ -254,7 +293,7 @@ public final class DataEfficiencyConsumer {
             for (int step = 0; step < updates; step++) {
                 if (diagnostics != null && step == 3) diagnostics.start();
                 long start = System.nanoTime(); var sample = run.step(); long nanos = System.nanoTime() - start;
-                if (diagnostics != null && step == 3) observed = diagnostics.stop();
+                if (diagnostics != null && step == 3) { observed = diagnostics.stop(); observed.put("epoch_work", sample); }
                 compareSample(JsonDocuments.object(expected.get(step), "sample"), sample, errors);
                 if (diagnostics == null && step >= 3) {
                     sample.put("step_ns", nanos); sample.put("supervised_targets_per_second", ((Number) sample.get("supervised_targets")).longValue() * 1e9 / nanos); samples.add(sample);
@@ -269,15 +308,16 @@ public final class DataEfficiencyConsumer {
         var args = new HashMap<String, String>(); for (int i = 0; i < arguments.length; i += 2) args.put(arguments[i], arguments[i + 1]);
         String phase = args.get("--phase"); Path output = Path.of(args.get("--output")).toAbsolutePath();
         Files.createDirectories(output.getParent()); Files.createDirectory(output);
-        if (phase.equals("prepare")) { prepare(Path.of(args.get("--survey")), output); return; }
+        if (phase.equals("prepare")) { prepare(Path.of(args.get("--survey")), output, args.getOrDefault("--cohort-family", "packing")); return; }
         String cohort = args.get("--cohort"), provider = args.getOrDefault("--provider", "vectrix");
-        if (!COHORTS.contains(cohort) || !Set.of("vectrix", "vectrix-gpu-exact", "dynamis-gpu-throughput").contains(provider)) throw new IllegalArgumentException("Unknown cohort/provider");
+        if (!Set.of("vectrix", "vectrix-gpu-exact", "dynamis-gpu-throughput").contains(provider)) throw new IllegalArgumentException("Unknown provider");
         int policy = Integer.parseInt(args.getOrDefault("--checkpoint-blocks", "0"));
         if (policy != 0 && policy != 2) throw new IllegalArgumentException("Use checkpoint blocks 0 or 2");
         boolean gpu = !provider.equals("vectrix"), oracle = phase.equals("reference");
         if (oracle && (gpu || policy != 0)) throw new IllegalArgumentException("Reference requires ordinary CPU");
         if (gpu && (BackendProviders.available().contains("vectrix") || ModuleLayer.boot().findModule("org.dynamisengine.nn.backend.vectrix").isPresent())) throw new IllegalStateException("CPU backend present in GPU graph");
         Path preparedPath = Path.of(args.get("--prepared")); var prepared = JsonDocuments.read(preparedPath); String hash = Reports.hash(preparedPath);
+        if (!cohorts(prepared).contains(cohort)) throw new IllegalArgumentException("Unknown cohort for prepared family");
         if (!Reports.hash(preparedPath.resolveSibling("initial.nnj")).equals(prepared.get("initial_archive_sha256"))) throw new IllegalStateException("Initial weights changed");
         Path reference = oracle ? output : Path.of(args.get("--reference"));
         if (!oracle) {

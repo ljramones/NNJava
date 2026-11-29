@@ -79,11 +79,17 @@ final class FineTuningData {
     static SupervisedTokenDataset dataset(Map<String, Object> prepared, String split) throws Exception {
         var data = JsonDocuments.object(prepared.get("data"), "data");
         var builder = SupervisedTokenDataset.builder().vocabularySize(number(prepared, "vocabulary")).sequenceLength(number(prepared, "sequence"))
-                .paddingToken(number(data, "padding")).packDocuments(false);
+                .paddingToken(number(data, "padding")).packDocuments(false).selectedTargets(selected(prepared));
         for (var item : JsonDocuments.array(data.get(split), split)) {
             var row = JsonDocuments.object(item, "example");
             builder.example(ints(row.get("prompt_ids")), ints(row.get("response_ids")));
         }
         return builder.build();
+    }
+
+    static boolean selected(Map<String, Object> prepared) {
+        Object value = prepared.getOrDefault("selected_targets", false);
+        if (!(value instanceof Boolean flag)) throw new IllegalArgumentException("selected_targets must be boolean");
+        return flag;
     }
 }

@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "kind": "nnjava.selected-readout-all-supervised.v1",
+  "sequence": 32,
+  "vocabulary": 256,
+  "data": {"padding": 0}
+}
