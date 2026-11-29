@@ -1,14 +1,64 @@
 import copy
+import json
 import math
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from qualify_pretrained_finetuning import java_command, reference_interpreter, validate_report, validate_reuse_identity
+from unittest.mock import patch
+from qualify_pretrained_finetuning import CONSUMER_CLASSES, digest, java_command, load_baseline, reference_interpreter, snapshot_baseline, validate_report, validate_reuse_identity
 
 
 class PretrainedFineTuningReportTest(unittest.TestCase):
+    def baseline(self, root):
+        classes = root / CONSUMER_CLASSES; classes.mkdir(parents=True)
+        name = str(CONSUMER_CLASSES / "Example.class"); (root / name).write_bytes(b"consumer")
+        jar = root / "training.jar"; jar.write_bytes(b"baseline")
+        report = {"accepted": True, "source_dirty": False, "consumer_class_sha256": {name: digest(root / name)},
+                  "artifact_sha256": {str(jar): digest(jar)}, "dataset_sha256": "data", "manifest": {"revision": "model"}}
+        summary = root / "summary.json"; summary.write_text(json.dumps(report))
+        return report, summary, {"cpu-scalar": [classes, jar]}
+
+    def test_baseline_snapshot_remains_isolated_after_candidate_install(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("qualify_pretrained_finetuning.ROOT", root):
+                report, summary, paths = self.baseline(root)
+                archive = root / "archive"; snapshot_baseline(summary, archive)
+                paths["cpu-scalar"][1].write_bytes(b"candidate")
+                selected, previous, hashes = load_baseline(archive, report, paths)
+                self.assertEqual(selected["cpu-scalar"][1].read_bytes(), b"baseline")
+                self.assertEqual(selected["cpu-scalar"][0], archive / "classes")
+                self.assertEqual(previous, report)
+                self.assertEqual(len(hashes), 2)
+                with self.assertRaises(ValueError): snapshot_baseline(summary, root / "bad-snapshot")
+                self.assertFalse((root / "bad-snapshot").exists())
+
+    def test_baseline_rejects_changed_consumer_data_model_or_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("qualify_pretrained_finetuning.ROOT", root):
+                report, summary, paths = self.baseline(root)
+                archive = root / "archive"; snapshot_baseline(summary, archive)
+                for field in ("consumer_class_sha256", "dataset_sha256", "manifest"):
+                    changed = copy.deepcopy(report); changed[field] = "changed"
+                    with self.assertRaises(ValueError): load_baseline(archive, changed, paths)
+                (archive / "training.jar").write_bytes(b"wrong archive")
+                with self.assertRaises(ValueError): load_baseline(archive, report, paths)
+
+    def test_baseline_requires_accepted_clean_source_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch("qualify_pretrained_finetuning.ROOT", root):
+                report, summary, paths = self.baseline(root)
+                for field, value in (("accepted", False), ("source_dirty", True)):
+                    changed = copy.deepcopy(report); changed[field] = value; summary.write_text(json.dumps(changed))
+                    with self.assertRaises(ValueError): snapshot_baseline(summary, root / "archive")
+                    self.assertFalse((root / "archive").exists())
+                summary.write_text(json.dumps(report)); snapshot_baseline(summary, root / "archive")
+                with self.assertRaises(FileExistsError): snapshot_baseline(summary, root / "archive")
+
     def test_reference_launcher_preserves_virtual_environment_symlink(self):
         with tempfile.TemporaryDirectory() as directory:
             environment = Path(directory) / "venv"

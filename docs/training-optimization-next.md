@@ -4,7 +4,8 @@ The [2026-11-28 real SmolLM2 LoRA measurements](pretrained-fine-tuning-validatio
 establish the baseline for the next implementation batches. This plan prioritizes
 measured costs within PERF-01, DATA-02 and LM-14; the broader
 [feature roadmap](roadmap.md) retains independent architecture, precision and
-release milestones. These optimizations are planned, not implemented.
+release milestones. Batch 1 now has an implementation; its qualification and
+measurements are recorded separately. Batches 2–4 remain planned.
 
 ## 1. Batch finite checks and norm readbacks — PERF-01
 
@@ -45,6 +46,14 @@ API would need a separate mutation/lifetime design; it is outside this batch.
 per update, retain all numerical/failure gates, and publish the new readback,
 allocation, time and memory reports against the identical recipe. Claim a speed
 gain only if repeated timing supports it; a lower call count is not sufficient.
+
+The implementation packs existing `IS_FINITE`/`ALL` and `NORM2` scalar results
+using `CONCAT`, without a new backend SPI or numerical kernel. Each batch uses one
+context, at most 256 tensors and 2,097,152 input elements (one larger gradient is
+handled alone). Clipping reads flag/norm vectors separately; optimizers independently
+read their own flag vector before any update. The 120-gradient LoRA recipe fits
+one batch, reducing its 360 validation/norm readbacks to three. Exact norm order,
+overflow recovery and the existing provider subnormal policy remain unchanged.
 
 ## 2. Reuse allocation and submission resources — PERF-01
 

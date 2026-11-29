@@ -111,9 +111,9 @@ public abstract class BaseOptimizer implements Optimizer {
                 if (!parameter.shape().equals(gradient.shape()) || gradient.dtype() != DType.FP32) {
                     throw new IllegalArgumentException("Invalid parameter gradient");
                 }
-                Gradients.requireFinite(gradient);
                 settings(rates[entry.group], groups.get(entry.group).weightDecay(), Math.addExact(entry.updates, 1));
             }
+            Gradients.requireFinite(updates.stream().map(Update::gradient).toList());
             for (Update update : updates) {
                 Entry entry = update.entry;
                 context.update(settings(rates[entry.group], groups.get(entry.group).weightDecay(), entry.updates + 1),

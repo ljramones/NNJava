@@ -105,6 +105,20 @@ from another thread. Callbacks must not mutate the borrowed model/loader or
 reenter/close the Trainer; callback state is application-owned and is not saved.
 An exception in a callback leaves the completed window committed.
 
+Global clipping and public optimizers pack gradient finite flags into compact
+readbacks. Clipping separately packs the same FP32 per-gradient norms and combines
+them on the host in parameter order using `Math.hypot`. Validation batches stay
+within one context, at most 256 tensors and 2,097,152 input elements; a larger
+individual gradient uses its own batch. These limits bound queued reduction work,
+not total provider memory. Frozen/missing gradients are skipped and shared leaves
+are deduplicated. Norm overflow retains the existing exceptional gradient readback
+and double-precision recovery. Optimizers revalidate before any parameter, moment
+or counter update, including when gradients change after clipping.
+
+`Gradients.requireFinite(Collection<Tensor>)` validates borrowed tensors without
+changing or closing them; an empty collection submits no work. The single-tensor
+overload remains available. Numerical and Apple GPU subnormal policies are unchanged.
+
 Early stopping requires validation and minimizes validation loss. Improvement
 must exceed `minimumDelta`; `patience` counts consecutive non-improving validation
 epochs. The stopping state is checkpointed. A restored stopped run stays stopped;

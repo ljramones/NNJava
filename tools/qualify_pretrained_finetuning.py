@@ -27,6 +27,52 @@ def reference_interpreter(path):
     return str(Path(path).absolute())
 
 
+CONSUMER_CLASSES = Path("examples/finetuning-consumer/target/classes")
+
+
+def snapshot_baseline(summary_path, output):
+    previous = json.loads(summary_path.read_text())
+    if previous["accepted"] is not True or previous["source_dirty"] is not False:
+        raise ValueError("Baseline requires an accepted clean-source run")
+    sources = {Path(name): output / Path(name).name for name in previous["artifact_sha256"]}
+    if len(set(sources.values())) != len(sources):
+        raise ValueError("Baseline artifact filenames collide")
+    sources.update({ROOT / name: output / "classes" / Path(name).relative_to(CONSUMER_CLASSES)
+                    for name in previous["consumer_class_sha256"]})
+    expected = {Path(name): value for name, value in previous["artifact_sha256"].items()}
+    expected.update({ROOT / name: value for name, value in previous["consumer_class_sha256"].items()})
+    if any(digest(source) != expected[source] for source in sources):
+        raise ValueError("Baseline artifacts/classes no longer match their recorded hashes")
+    output.mkdir(parents=True)
+    for source, target in sources.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    shutil.copyfile(summary_path, output / "summary.json")
+
+
+def load_baseline(directory, current, paths):
+    previous = json.loads((directory / "summary.json").read_text())
+    if previous["accepted"] is not True or previous["source_dirty"] is not False:
+        raise ValueError("Baseline requires an accepted clean-source run")
+    for field in ("consumer_class_sha256", "dataset_sha256", "manifest"):
+        if previous[field] != current[field]:
+            raise ValueError("Baseline cohort changed: " + field)
+    hashes = {}
+    by_name = {}
+    for name, checksum in previous["artifact_sha256"].items():
+        filename = Path(name).name
+        if filename in by_name:
+            raise ValueError("Baseline artifact filenames collide")
+        by_name[filename] = directory / filename
+        hashes[str(directory / filename)] = checksum
+    for name, checksum in previous["consumer_class_sha256"].items():
+        hashes[str(directory / "classes" / Path(name).relative_to(CONSUMER_CLASSES))] = checksum
+    if any(digest(path) != checksum for path, checksum in hashes.items()):
+        raise ValueError("Baseline artifact/class checksum mismatch")
+    selected = {variant: [directory / "classes", *[by_name[path.name] for path in entries[1:]]] for variant, entries in paths.items()}
+    return selected, previous, hashes
+
+
 def validate_reuse_identity(previous, current, prepared, recipe):
     if previous["source_dirty"] is not False:
         raise ValueError("Reuse requires a clean recorded qualification source")
@@ -170,6 +216,7 @@ def main():
     parser.add_argument("--reference-python", type=Path, help="Optional existing environment matching pinned reference requirements; runs the independent PyTorch check")
     parser.add_argument("--reuse-qualification", type=Path, help="Copy accepted Java qualification into a new empty output after verifying artifacts, classes, data, recipe and payload hashes")
     parser.add_argument("--qualification-only", action="store_true", help="Run the correctness workflow without timing/diagnostic workers")
+    parser.add_argument("--baseline-artifacts", type=Path, help="Verified snapshot of an accepted baseline; alternate original/candidate timing JVMs and run separate diagnostics for both")
     args = parser.parse_args()
     variants = args.variants.split(","); policies = [int(x) for x in args.policies.split(",")]
     if (not variants or len(set(variants)) != len(variants) or any(v not in VARIANTS for v in variants) or not policies or len(set(policies)) != len(policies)
@@ -190,9 +237,18 @@ def main():
     metadata = {"schema": 1, "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)), "platform": platform.platform(),
                 "artifact_sha256": artifacts, "consumer_class_sha256": consumer_classes, "dataset_sha256": digest(args.data), "manifest": manifest, "order": []}
-    def worker(variant, phase, policy, name, extra=()):
+    baseline_paths = baseline_previous = baseline_hashes = None
+    if args.baseline_artifacts:
+        baseline_paths, baseline_previous, baseline_hashes = load_baseline(args.baseline_artifacts.resolve(), metadata, paths)
+        shutil.copyfile(args.baseline_artifacts / "summary.json", args.output / "baseline-summary.json")
+        metadata["baseline"] = {"source_commit": baseline_previous["source_commit"], "source_dirty": baseline_previous["source_dirty"],
+                                "original_qualification": baseline_previous.get("reused_qualification"),
+                                "summary_sha256": digest(args.output / "baseline-summary.json"), "archived_artifact_class_sha256": baseline_hashes,
+                                "timing_order": "fork 0 baseline/candidate; fork 1 candidate/baseline, repeating parity"}
+    def worker(variant, phase, policy, name, extra=(), implementation="candidate"):
         out = args.output / name
-        command = java_command(paths[variant], variant) + ["--phase", phase, "--model-dir", str(args.model_dir.resolve()), "--output", str(out.resolve())]
+        selected_paths = baseline_paths if implementation == "baseline" else paths
+        command = java_command(selected_paths[variant], variant) + ["--phase", phase, "--model-dir", str(args.model_dir.resolve()), "--output", str(out.resolve())]
         if phase == "prepare":
             for key, value in (("manifest", args.manifest.resolve()), ("data", args.data.resolve()), ("sequence", args.sequence), ("steps", args.steps), ("rank", args.rank), ("dropout", args.dropout), ("learning-rate", args.learning_rate)):
                 command += ["--" + key, str(value)]
@@ -203,7 +259,8 @@ def main():
             if phase in ("timing", "diagnostics"):
                 command += ["--warmups", str(args.warmups), "--iterations", str(args.iterations)]
         command += list(extra)
-        metadata["order"].append({"variant": variant, "phase": phase, "policy": policy, "command": command, "output": name, "load_before": os.getloadavg()})
+        metadata["order"].append({"variant": variant, "phase": phase, "policy": policy, "implementation": implementation,
+                                  "command": command, "output": name, "load_before": os.getloadavg()})
         (args.output / "commands.json").write_text(json.dumps(metadata, indent=2) + "\n")
         print(f"Starting {name}", flush=True)
         with (args.output / (name + ".log")).open("w") as stream:
@@ -235,6 +292,13 @@ def main():
             exact_hashes.setdefault(str(report["checkpoint_blocks"]), set()).add(report["qualification"]["final_checkpoint_sha256"])
     if any(len(hashes) != 1 for hashes in exact_hashes.values()):
         raise ValueError("Exact CPU/Metal checkpoints differ for the same execution policy")
+    if baseline_previous:
+        if baseline_previous["prepared_sha256"] != digest(args.output / "prepare/prepared.json"):
+            raise ValueError("Baseline prepared recipe/initialization differs")
+        for key, report in qualification.items():
+            if report["qualification"]["final_checkpoint_sha256"] != baseline_previous["qualification"][key]["qualification"]["final_checkpoint_sha256"]:
+                raise ValueError("Baseline/candidate final checkpoint differs: " + key)
+        metadata["baseline"]["all_provider_policy_checkpoints_identical"] = True
     independent = None
     if args.reference_python:
         script = ROOT / "tools/pretrained/generate_finetuning_reference.py"
@@ -254,12 +318,20 @@ def main():
         cohorts = [(variant, policy) for variant in variants for policy in policies]
         for fork in range(args.forks):
             for variant, policy in cohorts[fork % len(cohorts):] + cohorts[:fork % len(cohorts)]:
-                key = f"{variant}:p{policy}"
-                timing.setdefault(key, []).append(worker(variant, "timing", policy, f"{variant}-p{policy}-timing-{fork}"))
-        for variant, policy in cohorts:
-            diagnostics[f"{variant}:p{policy}"] = worker(variant, "diagnostics", policy, f"{variant}-p{policy}-diagnostics")
+                implementations = (["baseline", "candidate"] if fork % 2 == 0 else ["candidate", "baseline"]) if baseline_paths else ["candidate"]
+                for implementation in implementations:
+                    prefix = "baseline-" if implementation == "baseline" else ""
+                    key = f"{prefix}{variant}:p{policy}"
+                    timing.setdefault(key, []).append(worker(variant, "timing", policy, f"{prefix}{variant}-p{policy}-timing-{fork}", implementation=implementation))
+        for index, (variant, policy) in enumerate(cohorts):
+            implementations = (["baseline", "candidate"] if index % 2 == 0 else ["candidate", "baseline"]) if baseline_paths else ["candidate"]
+            for implementation in implementations:
+                prefix = "baseline-" if implementation == "baseline" else ""
+                diagnostics[f"{prefix}{variant}:p{policy}"] = worker(variant, "diagnostics", policy, f"{prefix}{variant}-p{policy}-diagnostics", implementation=implementation)
     if any(digest(path) != checksum for path, checksum in artifacts.items()) or any(digest(ROOT / path) != checksum for path, checksum in consumer_classes.items()):
         raise ValueError("Artifacts changed during qualification")
+    if baseline_hashes and any(digest(path) != checksum for path, checksum in baseline_hashes.items()):
+        raise ValueError("Baseline artifacts changed during qualification")
     results = []
     for cohort, runs in timing.items():
         samples = [sample for run in runs for sample in run["samples"]]

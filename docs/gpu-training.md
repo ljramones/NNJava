@@ -61,8 +61,9 @@ adapter acquires no production dependency on the training module.
 
 Training is host-orchestrated: corpus packing/mask construction, objective target
 counts, explicit model-position validation, metrics and finite-check scalars
-cross the host boundary. Global clipping combines per-parameter norms on the
-host; its existing overflow-recovery path can read a gradient. Forward/backward,
+cross the host boundary. Finite flags and per-parameter norms now use compact,
+bounded vector readbacks. Global clipping combines those norms in the original
+order on the host; its existing overflow-recovery path can read a gradient. Forward/backward,
 accumulated gradients, parameters and optimizer moments use the selected GPU
 kernels. This is not a captured or fully GPU-resident training loop.
 

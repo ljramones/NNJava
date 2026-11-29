@@ -48,6 +48,31 @@ the exact Java artifact/class hashes, data, manifest, recipe and payload identit
 it preserves the original source/command provenance separately and runs new
 independent/timing/diagnostic phases. Existing evidence is never overwritten.
 
+For a matched optimization comparison, preserve the accepted baseline **before**
+installing changed artifacts, then pass its snapshot to the new qualification:
+
+```sh
+python3 tools/snapshot_finetuning_baseline.py \
+  --summary target/pretrained-finetuning/summary.json \
+  --output target/finetuning-baseline-artifacts
+# Build/install the candidate and verify external consumers, then:
+python3 tools/qualify_pretrained_finetuning.py \
+  --model-dir /tmp/nnjava-smollm2-validation \
+  --baseline-artifacts target/finetuning-baseline-artifacts \
+  --output target/pretrained-finetuning-comparison \
+  --reference-python /path/to/pinned-reference-env/bin/python
+```
+
+The snapshot verifies and copies original jars and consumer classes. Comparison
+requires the same consumer, dataset, manifest and prepared initialization/recipe,
+and matching final full-checkpoint hashes for every requested provider/policy.
+Each cohort alternates baseline/candidate timing JVMs, reversing their order in
+the second fork. Separate diagnostic JVMs measure both implementations. Reports
+prefix original cohorts with `baseline-`, retain each source/artifact identity,
+and reject artifact changes during the run. This comparison deliberately targets
+optimizations that preserve final checkpoint bytes; mathematical changes need a
+separate acceptance design.
+
 The external consumer compiles against the BOM and public pretrained, tokenizer,
 training and IO modules. Its module declaration requires no concrete numerical
 backend. GPU worker graphs explicitly omit `nnjava-backend-vectrix`; the presence
