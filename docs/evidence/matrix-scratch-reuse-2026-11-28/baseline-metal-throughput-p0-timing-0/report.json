@@ -1,0 +1,69 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "created_utc" : "2026-11-29T02:01:25.660371Z",
+  "provider" : "dynamis-gpu-throughput",
+  "phase" : "timing",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "device" : "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "cpu_backend_present" : false,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--add-modules=org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal", "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api", "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api", "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/classes:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/vectrix-core-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/vectrix-ml-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/jackson-core-2.21.9.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-artifacts/dynamis-gpu-metal-1.14.1.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "configuration" : {
+    "sequence" : 32,
+    "steps" : 8,
+    "accumulation" : 2,
+    "learning_rate" : 0.003000000026077032,
+    "supervised_tokens_per_update" : 4
+  },
+  "scope" : "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+  "samples" : [ {
+    "step" : 4,
+    "step_ns" : 349366916,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 11.44928101892739,
+    "processed_token_slots" : 64,
+    "loss" : 3.7170469760894775
+  }, {
+    "step" : 5,
+    "step_ns" : 344591917,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 11.6079333340834,
+    "processed_token_slots" : 64,
+    "loss" : 2.0328383445739746
+  }, {
+    "step" : 6,
+    "step_ns" : 343630959,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 11.640394717753006,
+    "processed_token_slots" : 64,
+    "loss" : 1.6244640350341797
+  }, {
+    "step" : 7,
+    "step_ns" : 345592375,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 11.574329439415438,
+    "processed_token_slots" : 64,
+    "loss" : 1.0554242134094238
+  }, {
+    "step" : 8,
+    "step_ns" : 343230709,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 11.65396887607746,
+    "processed_token_slots" : 64,
+    "loss" : 1.0006227493286133
+  } ],
+  "diagnostics" : null,
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 921609,
+    "max_absolute_error" : 6.40973448753357E-5,
+    "max_gradient_relative_l2" : 0.001084898837511833,
+    "minimum_gradient_cosine" : 0.9999994843924964,
+    "gate" : "abs <= 3e-4 * max(1,abs(ref)); nontrivial gradient relative L2 <= .003 and cosine >= .9999"
+  }
+}

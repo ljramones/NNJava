@@ -18,8 +18,10 @@ record all eight CPU/Metal provider/policy cases, independent PyTorch verificati
 and controlled timing/memory measurements. Exact Metal reaches a 308-ms median
 update on the declared fixture. [Readback batching](gradient-readback-batching-validation-2026-11-28.md)
 now reduces complete-update downloads 372→15 and ordinary exact Metal time to
-264 ms in matched comparisons. The [next optimization plan](training-optimization-next.md)
-continues with allocation/submission reuse.
+264 ms in matched comparisons. [Call-scoped batched GEMM scratch reuse](matrix-scratch-reuse-validation-2026-11-28.md)
+now cuts throughput device allocation requests 35.7%/36.3% for ordinary/checkpointed
+updates; timing differences are small. The [next optimization plan](training-optimization-next.md)
+continues with measured packing before length/token-budget batching.
 
 ## Reproduce
 

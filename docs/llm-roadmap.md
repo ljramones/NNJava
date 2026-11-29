@@ -151,7 +151,10 @@ large-model training remain independent.
 The [eight-case real-model results](pretrained-fine-tuning-validation-2026-11-28.md)
 now pass. [Batched finite checks and gradient-norm readbacks](gradient-readback-batching-validation-2026-11-28.md)
 retain original checkpoints and improve Metal update time; the
-[next training priorities](training-optimization-next.md) start with allocation/submission reuse.
+[call-scoped throughput GEMM workspace](matrix-scratch-reuse-validation-2026-11-28.md)
+also reduces device allocation requests while preserving checkpoints and memory
+policy. The [next training priorities](training-optimization-next.md) start with
+measured packing, then length/token-budget batching; broader PERF-01 work remains.
 [LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
 segment recomputation with module-state replay and Trainer execution-policy checks.
 Offloading and broader memory/precision policies remain open.

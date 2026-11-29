@@ -1,0 +1,31 @@
+{
+  "command": "mvn -B -q -o -Pgpu,benchmarks,metal install",
+  "counts": {
+    "tests": 464,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "reactor_modules": [
+    "nnjava-core",
+    "nnjava-backend-vectrix",
+    "nnjava-nn",
+    "nnjava-transformer",
+    "nnjava-generation",
+    "nnjava-formats",
+    "nnjava-tokenizers",
+    "nnjava-data",
+    "nnjava-io",
+    "nnjava-pretrained",
+    "nnjava-inference",
+    "nnjava-training",
+    "nnjava",
+    "neuralnetworks",
+    "nnjava-examples",
+    "nnjava-integration-tests",
+    "nnjava-bom",
+    "nnjava-backend-vectrix-gpu",
+    "nnjava-benchmarks"
+  ],
+  "fresh_reports": true
+}

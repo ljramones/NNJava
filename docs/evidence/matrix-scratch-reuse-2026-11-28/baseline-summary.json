@@ -1,0 +1,3228 @@
+{
+  "schema": 1,
+  "source_commit": "3ab7ad4e27a9df111cb4878485f5fb956f7e5bc6",
+  "source_dirty": false,
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "artifact_sha256": {
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar": "48d98cddf261834e07b67edca244a701ee3baf513ee19b63f8d2a0cd54e69576",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar": "ea8e8d053632bb7a2ddc135ef36d9b427a771c41eff24532aa920681f1d4260f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar": "0375308892a73b3eb515c6d173819e45577415a7b1db9f43a3204c23ccf44689",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar": "1297f9e87a6442e293848abd1b12f9df6dd487e086d0f721e956e327d6fa69b1",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar": "f6cf99b10e1054dbdc8ac795a0d06219014324299ee5e1a5d548cfef1ec4067c",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar": "e7c652f26d3af6c74ad74215be80b07da411b2ae7494e8b9d6dfb4178e4aa0ff",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar": "9e5f34fa7c84ff3eeaf71428e7c64ae3b629dd4937ccb90a6d3b7f380598f53f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar": "482d5b6cc47d1ed7e1640cd864b3aac796af89840b9d6fa92e1fbdee5786bc55",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar": "7eeb3605d0355fb81e000f9374d6169b0bc828f2926008b80b17c0ce59eed93f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar": "868fa5307dca54a7c3da844f3684b6c91018e0caf0da19299dbc7877089407e7",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar": "ced7712385edd529cfabe1c8589dd12e71ce6f84937965d7a9b9cdf02582e5e6",
+    "/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar": "755ce7fe06e54a8d61ce52f91d39324da17a854ff8debbb0c553912a8c304a00",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar": "94bed5de649fa6fa54eaf646010abbf7e9d3d7026203c5c3d855367b7f56e191",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar": "a8a6f539102fbdf876f8720dada1d03d4ffa30a25dd3cb15668aff56fa34d489",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar": "e051e7ad84457bf1500e5a13b00b9401c2f3e912235a21484a85917e708d573a",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar": "c261283c88773e4c00b10b467f341c072ac8ff4f4d7ba175780e36f9fb8b702b",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar": "4ab9d9332dc1db052aeb8b9dc5e9c996e7f6dbeb6ab385afbd1c50bcbd79fcdb",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar": "02014694cc7debefdfc2e107279ccb25580281fd5243e187e3aa550e6042c84c",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar": "286e27e44cc9f023e61f0a11c0be46396b51cf764f38afc2df6b55c3d161433c",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar": "8f13b20157f36146396e780eadeb7f2d21699278166056a5265344d1ebb0063d"
+  },
+  "consumer_class_sha256": {
+    "examples/finetuning-consumer/target/classes/module-info.class": "1748391190627e3106904201631675fa471e00c16b7d082875ca58c1d0d7c6ab",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Step.class": "a06d496e83e953785a25f06584f02c7a37454bc85eabad28254f39209e467b97",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Settings.class": "b20a0cd450fc5a116ccb66bf24db6c4673e7a5818e28e9127271c1bd0366dc3c",
+    "examples/finetuning-consumer/target/classes/example/TrainingDiagnostics.class": "a284b6d87b1d9cbaf46563db627472eedcd99cd708508cf9d6dbadca40e7577f",
+    "examples/finetuning-consumer/target/classes/example/FineTuningData.class": "2fb3d4c7486fb8839d369a702192c039a761641a89832ab34afc7e93afcf1b86",
+    "examples/finetuning-consumer/target/classes/example/Reports.class": "f041eb2e25d2c65e8f8e14da79d3f2d4e0d95d2a7457d6cf58bc63819cb99b7a",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer.class": "b07c8a7fd478f62fc8063f34d36baad90ce29857fef32629922a87013d59bca8",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Run.class": "f7909feeb3b7c5a2e60f967ff84b42920f3c15c2742918337be940ab1aa3615d",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Errors.class": "9cdcd899806d48d340de287f59d4b9829f11cf88c89f101169377cd99b39dd07"
+  },
+  "dataset_sha256": "49d99b3041e7ec285ae3dc3afe5cdcc16fead44e7cbfc377a7aaa68f6390a707",
+  "manifest": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "license": "apache-2.0",
+    "files": {
+      "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+      "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    }
+  },
+  "order": [
+    {
+      "variant": "cpu-scalar",
+      "phase": "prepare",
+      "policy": 0,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "prepare",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare",
+        "--manifest",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/pretrained/smollm2-135m.json",
+        "--data",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/pretrained/finetuning-fixture.json",
+        "--sequence",
+        "32",
+        "--steps",
+        "8",
+        "--rank",
+        "4",
+        "--dropout",
+        "0.05",
+        "--learning-rate",
+        "0.003"
+      ],
+      "output": "prepare",
+      "load_before": [
+        2.81884765625,
+        3.33154296875,
+        3.6630859375
+      ],
+      "load_after": [
+        2.81884765625,
+        3.33154296875,
+        3.6630859375
+      ]
+    },
+    {
+      "variant": "cpu-scalar",
+      "phase": "reference",
+      "policy": 0,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "reference",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "vectrix",
+        "--checkpoint-blocks",
+        "0"
+      ],
+      "output": "reference",
+      "load_before": [
+        2.81884765625,
+        3.33154296875,
+        3.6630859375
+      ],
+      "load_after": [
+        8.1806640625,
+        5.0439453125,
+        4.2724609375
+      ]
+    },
+    {
+      "variant": "cpu-scalar",
+      "phase": "verify",
+      "policy": 2,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/cpu-scalar-p2-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "vectrix",
+        "--checkpoint-blocks",
+        "2",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "cpu-scalar-p2-verify",
+      "load_before": [
+        8.1806640625,
+        5.0439453125,
+        4.2724609375
+      ],
+      "load_after": [
+        4.4697265625,
+        4.6591796875,
+        4.23388671875
+      ]
+    },
+    {
+      "variant": "cpu-simd",
+      "phase": "verify",
+      "policy": 0,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules",
+        "jdk.incubator.vector",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/cpu-simd-p0-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "vectrix",
+        "--checkpoint-blocks",
+        "0",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "cpu-simd-p0-verify",
+      "load_before": [
+        4.4697265625,
+        4.6591796875,
+        4.23388671875
+      ],
+      "load_after": [
+        3.94677734375,
+        4.46337890625,
+        4.1806640625
+      ]
+    },
+    {
+      "variant": "cpu-simd",
+      "phase": "verify",
+      "policy": 2,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules",
+        "jdk.incubator.vector",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/cpu-simd-p2-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "vectrix",
+        "--checkpoint-blocks",
+        "2",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "cpu-simd-p2-verify",
+      "load_before": [
+        3.94677734375,
+        4.46337890625,
+        4.1806640625
+      ],
+      "load_after": [
+        3.21923828125,
+        4.19482421875,
+        4.0947265625
+      ]
+    },
+    {
+      "variant": "metal-exact",
+      "phase": "verify",
+      "policy": 0,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules",
+        "org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens",
+        "org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/metal-exact-p0-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "vectrix-gpu-exact",
+        "--checkpoint-blocks",
+        "0",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "metal-exact-p0-verify",
+      "load_before": [
+        3.21923828125,
+        4.19482421875,
+        4.0947265625
+      ],
+      "load_after": [
+        3.267578125,
+        4.1474609375,
+        4.0791015625
+      ]
+    },
+    {
+      "variant": "metal-exact",
+      "phase": "verify",
+      "policy": 2,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules",
+        "org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens",
+        "org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/metal-exact-p2-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "vectrix-gpu-exact",
+        "--checkpoint-blocks",
+        "2",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "metal-exact-p2-verify",
+      "load_before": [
+        3.267578125,
+        4.1474609375,
+        4.0791015625
+      ],
+      "load_after": [
+        4.46533203125,
+        4.36376953125,
+        4.1572265625
+      ]
+    },
+    {
+      "variant": "metal-throughput",
+      "phase": "verify",
+      "policy": 0,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules",
+        "org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens",
+        "org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/metal-throughput-p0-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--checkpoint-blocks",
+        "0",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "metal-throughput-p0-verify",
+      "load_before": [
+        4.46533203125,
+        4.36376953125,
+        4.1572265625
+      ],
+      "load_after": [
+        4.16015625,
+        4.3056640625,
+        4.1416015625
+      ]
+    },
+    {
+      "variant": "metal-throughput",
+      "phase": "verify",
+      "policy": 2,
+      "implementation": "candidate",
+      "command": [
+        "java",
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules",
+        "org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens",
+        "org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens",
+        "org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-m",
+        "example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        "--phase",
+        "verify",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/metal-throughput-p2-verify",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--provider",
+        "dynamis-gpu-throughput",
+        "--checkpoint-blocks",
+        "2",
+        "--reference",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference"
+      ],
+      "output": "metal-throughput-p2-verify",
+      "load_before": [
+        4.16015625,
+        4.3056640625,
+        4.1416015625
+      ],
+      "load_after": [
+        3.93115234375,
+        4.2509765625,
+        4.1259765625
+      ]
+    },
+    {
+      "phase": "independent-pytorch",
+      "command": [
+        "/private/tmp/nnjava-dependency-remediation/reference-env/bin/python",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/pretrained/generate_finetuning_reference.py",
+        "--model-dir",
+        "/private/tmp/nnjava-smollm2-validation",
+        "--prepared",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/prepare/prepared.json",
+        "--reference-dir",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/reference",
+        "--output",
+        "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/matrix-scratch-baseline-2026-11-28/independent-pytorch.json"
+      ],
+      "program_sha256": "0cf764b65a032263a6a1549d21a76582066048b67dbacadd8259541ba772c49b"
+    }
+  ],
+  "accepted": true,
+  "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "qualification": {
+    "cpu-scalar:0": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:36:27.581681Z",
+      "provider": "vectrix",
+      "phase": "reference",
+      "checkpoint_blocks": 0,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=vectrix, id=cpu]",
+      "simd": false,
+      "cpu_backend_present": true,
+      "vectrix": "4.1.0",
+      "dynamisgpu": null,
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842860221862793,
+          6.266530990600586,
+          4.670185327529907,
+          3.717071533203125,
+          2.032834053039551,
+          1.6244540214538574,
+          1.0554018020629883,
+          1.0006122589111328
+        ],
+        "training_before": {
+          "loss": 7.640361547470093,
+          "perplexity": 2080.495878631567,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196442604064941,
+          "perplexity": 1.6814293922847507,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.220731616020203,
+          "perplexity": 1367.489171800531,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138635635375977,
+          "perplexity": 1.6717375983118055,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": false,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1260181291,
+          "final_save": 1291121458,
+          "adapter_save_including_base_fingerprint": 1201356333,
+          "full_restore": 1847687583,
+          "resumed_final_save": 1279533500
+        },
+        "independent_export": {
+          "adapters": {
+            "file": "final-adapter.f32",
+            "sha256": "afd3506bcfd2ff7284c4ad6d6f73682e8de1e0fe211114cb9c49ed0abf80a7b3",
+            "tensors": {
+              "block0.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 0,
+                "elements": 2304
+              },
+              "block0.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 9216,
+                "elements": 2304
+              },
+              "block0.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 18432,
+                "elements": 2304
+              },
+              "block0.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 27648,
+                "elements": 768
+              },
+              "block1.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 30720,
+                "elements": 2304
+              },
+              "block1.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 39936,
+                "elements": 2304
+              },
+              "block1.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 49152,
+                "elements": 2304
+              },
+              "block1.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 58368,
+                "elements": 768
+              },
+              "block10.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 61440,
+                "elements": 2304
+              },
+              "block10.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 70656,
+                "elements": 2304
+              },
+              "block10.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 79872,
+                "elements": 2304
+              },
+              "block10.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 89088,
+                "elements": 768
+              },
+              "block11.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 92160,
+                "elements": 2304
+              },
+              "block11.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 101376,
+                "elements": 2304
+              },
+              "block11.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 110592,
+                "elements": 2304
+              },
+              "block11.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 119808,
+                "elements": 768
+              },
+              "block12.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 122880,
+                "elements": 2304
+              },
+              "block12.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 132096,
+                "elements": 2304
+              },
+              "block12.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 141312,
+                "elements": 2304
+              },
+              "block12.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 150528,
+                "elements": 768
+              },
+              "block13.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 153600,
+                "elements": 2304
+              },
+              "block13.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 162816,
+                "elements": 2304
+              },
+              "block13.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 172032,
+                "elements": 2304
+              },
+              "block13.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 181248,
+                "elements": 768
+              },
+              "block14.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 184320,
+                "elements": 2304
+              },
+              "block14.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 193536,
+                "elements": 2304
+              },
+              "block14.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 202752,
+                "elements": 2304
+              },
+              "block14.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 211968,
+                "elements": 768
+              },
+              "block15.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 215040,
+                "elements": 2304
+              },
+              "block15.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 224256,
+                "elements": 2304
+              },
+              "block15.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 233472,
+                "elements": 2304
+              },
+              "block15.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 242688,
+                "elements": 768
+              },
+              "block16.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 245760,
+                "elements": 2304
+              },
+              "block16.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 254976,
+                "elements": 2304
+              },
+              "block16.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 264192,
+                "elements": 2304
+              },
+              "block16.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 273408,
+                "elements": 768
+              },
+              "block17.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 276480,
+                "elements": 2304
+              },
+              "block17.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 285696,
+                "elements": 2304
+              },
+              "block17.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 294912,
+                "elements": 2304
+              },
+              "block17.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 304128,
+                "elements": 768
+              },
+              "block18.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 307200,
+                "elements": 2304
+              },
+              "block18.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 316416,
+                "elements": 2304
+              },
+              "block18.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 325632,
+                "elements": 2304
+              },
+              "block18.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 334848,
+                "elements": 768
+              },
+              "block19.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 337920,
+                "elements": 2304
+              },
+              "block19.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 347136,
+                "elements": 2304
+              },
+              "block19.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 356352,
+                "elements": 2304
+              },
+              "block19.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 365568,
+                "elements": 768
+              },
+              "block2.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 368640,
+                "elements": 2304
+              },
+              "block2.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 377856,
+                "elements": 2304
+              },
+              "block2.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 387072,
+                "elements": 2304
+              },
+              "block2.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 396288,
+                "elements": 768
+              },
+              "block20.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 399360,
+                "elements": 2304
+              },
+              "block20.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 408576,
+                "elements": 2304
+              },
+              "block20.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 417792,
+                "elements": 2304
+              },
+              "block20.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 427008,
+                "elements": 768
+              },
+              "block21.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 430080,
+                "elements": 2304
+              },
+              "block21.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 439296,
+                "elements": 2304
+              },
+              "block21.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 448512,
+                "elements": 2304
+              },
+              "block21.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 457728,
+                "elements": 768
+              },
+              "block22.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 460800,
+                "elements": 2304
+              },
+              "block22.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 470016,
+                "elements": 2304
+              },
+              "block22.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 479232,
+                "elements": 2304
+              },
+              "block22.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 488448,
+                "elements": 768
+              },
+              "block23.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 491520,
+                "elements": 2304
+              },
+              "block23.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 500736,
+                "elements": 2304
+              },
+              "block23.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 509952,
+                "elements": 2304
+              },
+              "block23.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 519168,
+                "elements": 768
+              },
+              "block24.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 522240,
+                "elements": 2304
+              },
+              "block24.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 531456,
+                "elements": 2304
+              },
+              "block24.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 540672,
+                "elements": 2304
+              },
+              "block24.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 549888,
+                "elements": 768
+              },
+              "block25.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 552960,
+                "elements": 2304
+              },
+              "block25.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 562176,
+                "elements": 2304
+              },
+              "block25.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 571392,
+                "elements": 2304
+              },
+              "block25.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 580608,
+                "elements": 768
+              },
+              "block26.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 583680,
+                "elements": 2304
+              },
+              "block26.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 592896,
+                "elements": 2304
+              },
+              "block26.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 602112,
+                "elements": 2304
+              },
+              "block26.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 611328,
+                "elements": 768
+              },
+              "block27.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 614400,
+                "elements": 2304
+              },
+              "block27.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 623616,
+                "elements": 2304
+              },
+              "block27.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 632832,
+                "elements": 2304
+              },
+              "block27.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 642048,
+                "elements": 768
+              },
+              "block28.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 645120,
+                "elements": 2304
+              },
+              "block28.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 654336,
+                "elements": 2304
+              },
+              "block28.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 663552,
+                "elements": 2304
+              },
+              "block28.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 672768,
+                "elements": 768
+              },
+              "block29.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 675840,
+                "elements": 2304
+              },
+              "block29.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 685056,
+                "elements": 2304
+              },
+              "block29.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 694272,
+                "elements": 2304
+              },
+              "block29.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 703488,
+                "elements": 768
+              },
+              "block3.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 706560,
+                "elements": 2304
+              },
+              "block3.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 715776,
+                "elements": 2304
+              },
+              "block3.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 724992,
+                "elements": 2304
+              },
+              "block3.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 734208,
+                "elements": 768
+              },
+              "block4.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 737280,
+                "elements": 2304
+              },
+              "block4.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 746496,
+                "elements": 2304
+              },
+              "block4.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 755712,
+                "elements": 2304
+              },
+              "block4.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 764928,
+                "elements": 768
+              },
+              "block5.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 768000,
+                "elements": 2304
+              },
+              "block5.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 777216,
+                "elements": 2304
+              },
+              "block5.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 786432,
+                "elements": 2304
+              },
+              "block5.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 795648,
+                "elements": 768
+              },
+              "block6.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 798720,
+                "elements": 2304
+              },
+              "block6.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 807936,
+                "elements": 2304
+              },
+              "block6.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 817152,
+                "elements": 2304
+              },
+              "block6.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 826368,
+                "elements": 768
+              },
+              "block7.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 829440,
+                "elements": 2304
+              },
+              "block7.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 838656,
+                "elements": 2304
+              },
+              "block7.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 847872,
+                "elements": 2304
+              },
+              "block7.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 857088,
+                "elements": 768
+              },
+              "block8.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 860160,
+                "elements": 2304
+              },
+              "block8.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 869376,
+                "elements": 2304
+              },
+              "block8.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 878592,
+                "elements": 2304
+              },
+              "block8.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 887808,
+                "elements": 768
+              },
+              "block9.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 890880,
+                "elements": 2304
+              },
+              "block9.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 900096,
+                "elements": 2304
+              },
+              "block9.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 909312,
+                "elements": 2304
+              },
+              "block9.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 918528,
+                "elements": 768
+              }
+            }
+          },
+          "gradients": {
+            "file": "eval-gradients.f32",
+            "sha256": "12ee4af6dd3f4d8c565a30a36247923de7526b1ba0b6fc55723453164a63ecd0",
+            "tensors": {
+              "block0.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 0,
+                "elements": 2304
+              },
+              "block0.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 9216,
+                "elements": 2304
+              },
+              "block0.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 18432,
+                "elements": 2304
+              },
+              "block0.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 27648,
+                "elements": 768
+              },
+              "block1.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 30720,
+                "elements": 2304
+              },
+              "block1.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 39936,
+                "elements": 2304
+              },
+              "block1.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 49152,
+                "elements": 2304
+              },
+              "block1.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 58368,
+                "elements": 768
+              },
+              "block10.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 61440,
+                "elements": 2304
+              },
+              "block10.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 70656,
+                "elements": 2304
+              },
+              "block10.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 79872,
+                "elements": 2304
+              },
+              "block10.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 89088,
+                "elements": 768
+              },
+              "block11.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 92160,
+                "elements": 2304
+              },
+              "block11.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 101376,
+                "elements": 2304
+              },
+              "block11.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 110592,
+                "elements": 2304
+              },
+              "block11.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 119808,
+                "elements": 768
+              },
+              "block12.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 122880,
+                "elements": 2304
+              },
+              "block12.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 132096,
+                "elements": 2304
+              },
+              "block12.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 141312,
+                "elements": 2304
+              },
+              "block12.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 150528,
+                "elements": 768
+              },
+              "block13.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 153600,
+                "elements": 2304
+              },
+              "block13.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 162816,
+                "elements": 2304
+              },
+              "block13.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 172032,
+                "elements": 2304
+              },
+              "block13.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 181248,
+                "elements": 768
+              },
+              "block14.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 184320,
+                "elements": 2304
+              },
+              "block14.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 193536,
+                "elements": 2304
+              },
+              "block14.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 202752,
+                "elements": 2304
+              },
+              "block14.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 211968,
+                "elements": 768
+              },
+              "block15.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 215040,
+                "elements": 2304
+              },
+              "block15.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 224256,
+                "elements": 2304
+              },
+              "block15.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 233472,
+                "elements": 2304
+              },
+              "block15.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 242688,
+                "elements": 768
+              },
+              "block16.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 245760,
+                "elements": 2304
+              },
+              "block16.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 254976,
+                "elements": 2304
+              },
+              "block16.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 264192,
+                "elements": 2304
+              },
+              "block16.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 273408,
+                "elements": 768
+              },
+              "block17.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 276480,
+                "elements": 2304
+              },
+              "block17.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 285696,
+                "elements": 2304
+              },
+              "block17.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 294912,
+                "elements": 2304
+              },
+              "block17.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 304128,
+                "elements": 768
+              },
+              "block18.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 307200,
+                "elements": 2304
+              },
+              "block18.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 316416,
+                "elements": 2304
+              },
+              "block18.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 325632,
+                "elements": 2304
+              },
+              "block18.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 334848,
+                "elements": 768
+              },
+              "block19.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 337920,
+                "elements": 2304
+              },
+              "block19.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 347136,
+                "elements": 2304
+              },
+              "block19.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 356352,
+                "elements": 2304
+              },
+              "block19.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 365568,
+                "elements": 768
+              },
+              "block2.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 368640,
+                "elements": 2304
+              },
+              "block2.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 377856,
+                "elements": 2304
+              },
+              "block2.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 387072,
+                "elements": 2304
+              },
+              "block2.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 396288,
+                "elements": 768
+              },
+              "block20.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 399360,
+                "elements": 2304
+              },
+              "block20.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 408576,
+                "elements": 2304
+              },
+              "block20.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 417792,
+                "elements": 2304
+              },
+              "block20.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 427008,
+                "elements": 768
+              },
+              "block21.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 430080,
+                "elements": 2304
+              },
+              "block21.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 439296,
+                "elements": 2304
+              },
+              "block21.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 448512,
+                "elements": 2304
+              },
+              "block21.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 457728,
+                "elements": 768
+              },
+              "block22.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 460800,
+                "elements": 2304
+              },
+              "block22.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 470016,
+                "elements": 2304
+              },
+              "block22.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 479232,
+                "elements": 2304
+              },
+              "block22.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 488448,
+                "elements": 768
+              },
+              "block23.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 491520,
+                "elements": 2304
+              },
+              "block23.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 500736,
+                "elements": 2304
+              },
+              "block23.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 509952,
+                "elements": 2304
+              },
+              "block23.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 519168,
+                "elements": 768
+              },
+              "block24.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 522240,
+                "elements": 2304
+              },
+              "block24.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 531456,
+                "elements": 2304
+              },
+              "block24.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 540672,
+                "elements": 2304
+              },
+              "block24.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 549888,
+                "elements": 768
+              },
+              "block25.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 552960,
+                "elements": 2304
+              },
+              "block25.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 562176,
+                "elements": 2304
+              },
+              "block25.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 571392,
+                "elements": 2304
+              },
+              "block25.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 580608,
+                "elements": 768
+              },
+              "block26.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 583680,
+                "elements": 2304
+              },
+              "block26.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 592896,
+                "elements": 2304
+              },
+              "block26.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 602112,
+                "elements": 2304
+              },
+              "block26.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 611328,
+                "elements": 768
+              },
+              "block27.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 614400,
+                "elements": 2304
+              },
+              "block27.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 623616,
+                "elements": 2304
+              },
+              "block27.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 632832,
+                "elements": 2304
+              },
+              "block27.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 642048,
+                "elements": 768
+              },
+              "block28.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 645120,
+                "elements": 2304
+              },
+              "block28.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 654336,
+                "elements": 2304
+              },
+              "block28.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 663552,
+                "elements": 2304
+              },
+              "block28.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 672768,
+                "elements": 768
+              },
+              "block29.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 675840,
+                "elements": 2304
+              },
+              "block29.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 685056,
+                "elements": 2304
+              },
+              "block29.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 694272,
+                "elements": 2304
+              },
+              "block29.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 703488,
+                "elements": 768
+              },
+              "block3.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 706560,
+                "elements": 2304
+              },
+              "block3.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 715776,
+                "elements": 2304
+              },
+              "block3.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 724992,
+                "elements": 2304
+              },
+              "block3.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 734208,
+                "elements": 768
+              },
+              "block4.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 737280,
+                "elements": 2304
+              },
+              "block4.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 746496,
+                "elements": 2304
+              },
+              "block4.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 755712,
+                "elements": 2304
+              },
+              "block4.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 764928,
+                "elements": 768
+              },
+              "block5.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 768000,
+                "elements": 2304
+              },
+              "block5.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 777216,
+                "elements": 2304
+              },
+              "block5.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 786432,
+                "elements": 2304
+              },
+              "block5.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 795648,
+                "elements": 768
+              },
+              "block6.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 798720,
+                "elements": 2304
+              },
+              "block6.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 807936,
+                "elements": 2304
+              },
+              "block6.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 817152,
+                "elements": 2304
+              },
+              "block6.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 826368,
+                "elements": 768
+              },
+              "block7.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 829440,
+                "elements": 2304
+              },
+              "block7.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 838656,
+                "elements": 2304
+              },
+              "block7.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 847872,
+                "elements": 2304
+              },
+              "block7.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 857088,
+                "elements": 768
+              },
+              "block8.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 860160,
+                "elements": 2304
+              },
+              "block8.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 869376,
+                "elements": 2304
+              },
+              "block8.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 878592,
+                "elements": 2304
+              },
+              "block8.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 887808,
+                "elements": 768
+              },
+              "block9.attention.query.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 890880,
+                "elements": 2304
+              },
+              "block9.attention.query.lora.up": {
+                "shape": [
+                  576,
+                  4
+                ],
+                "offset": 900096,
+                "elements": 2304
+              },
+              "block9.attention.value.lora.down": {
+                "shape": [
+                  4,
+                  576
+                ],
+                "offset": 909312,
+                "elements": 2304
+              },
+              "block9.attention.value.lora.up": {
+                "shape": [
+                  192,
+                  4
+                ],
+                "offset": 918528,
+                "elements": 768
+              }
+            }
+          },
+          "logits": {
+            "file": "eval-logits.f32",
+            "sha256": "5d7ef0d959e0b4a107e3c0afff47e8e95b51c1bab4815d80a31d6d61b140c1e1",
+            "tensors": {
+              "logits": {
+                "shape": [
+                  1,
+                  32,
+                  49152
+                ],
+                "offset": 0,
+                "elements": 1572864
+              }
+            }
+          },
+          "loss": 0.4637451171875,
+          "example_split": "train",
+          "example_index": 0,
+          "dropout": "disabled for independent mathematical reference; training uses configured dropout"
+        }
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 0,
+        "max_absolute_error": 0.0,
+        "max_gradient_relative_l2": 0.0,
+        "minimum_gradient_cosine": 1.0,
+        "gate": "ordinary CPU FP32 bits"
+      }
+    },
+    "cpu-scalar:2": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:38:30.729766Z",
+      "provider": "vectrix",
+      "phase": "verify",
+      "checkpoint_blocks": 2,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=vectrix, id=cpu]",
+      "simd": false,
+      "cpu_backend_present": true,
+      "vectrix": "4.1.0",
+      "dynamisgpu": null,
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842860221862793,
+          6.266530990600586,
+          4.670185327529907,
+          3.717071533203125,
+          2.032834053039551,
+          1.6244540214538574,
+          1.0554018020629883,
+          1.0006122589111328
+        ],
+        "training_before": {
+          "loss": 7.640361547470093,
+          "perplexity": 2080.495878631567,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196442604064941,
+          "perplexity": 1.6814293922847507,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.220731616020203,
+          "perplexity": 1367.489171800531,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138635635375977,
+          "perplexity": 1.6717375983118055,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1093217250,
+          "final_save": 1242958583,
+          "adapter_save_including_base_fingerprint": 1269202584,
+          "full_restore": 1899784458,
+          "resumed_final_save": 1249616208
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 0.0,
+        "max_gradient_relative_l2": 0.0,
+        "minimum_gradient_cosine": 1.0,
+        "gate": "ordinary CPU FP32 bits"
+      }
+    },
+    "cpu-simd:0": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:40:58.495384Z",
+      "provider": "vectrix",
+      "phase": "verify",
+      "checkpoint_blocks": 0,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=vectrix, id=cpu]",
+      "simd": true,
+      "cpu_backend_present": true,
+      "vectrix": "4.1.0",
+      "dynamisgpu": null,
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules=jdk.incubator.vector",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842860221862793,
+          6.266530990600586,
+          4.670185327529907,
+          3.717071533203125,
+          2.032834053039551,
+          1.6244540214538574,
+          1.0554018020629883,
+          1.0006122589111328
+        ],
+        "training_before": {
+          "loss": 7.640361547470093,
+          "perplexity": 2080.495878631567,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196442604064941,
+          "perplexity": 1.6814293922847507,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.220731616020203,
+          "perplexity": 1367.489171800531,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138635635375977,
+          "perplexity": 1.6717375983118055,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1091765250,
+          "final_save": 1239626417,
+          "adapter_save_including_base_fingerprint": 1263994708,
+          "full_restore": 1880575417,
+          "resumed_final_save": 1244032792
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 0.0,
+        "max_gradient_relative_l2": 0.0,
+        "minimum_gradient_cosine": 1.0,
+        "gate": "ordinary CPU FP32 bits"
+      }
+    },
+    "cpu-simd:2": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:41:40.930836Z",
+      "provider": "vectrix",
+      "phase": "verify",
+      "checkpoint_blocks": 2,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=vectrix, id=cpu]",
+      "simd": true,
+      "cpu_backend_present": true,
+      "vectrix": "4.1.0",
+      "dynamisgpu": null,
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules=jdk.incubator.vector",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842860221862793,
+          6.266530990600586,
+          4.670185327529907,
+          3.717071533203125,
+          2.032834053039551,
+          1.6244540214538574,
+          1.0554018020629883,
+          1.0006122589111328
+        ],
+        "training_before": {
+          "loss": 7.640361547470093,
+          "perplexity": 2080.495878631567,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196442604064941,
+          "perplexity": 1.6814293922847507,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.220731616020203,
+          "perplexity": 1367.489171800531,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138635635375977,
+          "perplexity": 1.6717375983118055,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1081186875,
+          "final_save": 1240915834,
+          "adapter_save_including_base_fingerprint": 1257538084,
+          "full_restore": 1792219750,
+          "resumed_final_save": 1232997250
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 0.0,
+        "max_gradient_relative_l2": 0.0,
+        "minimum_gradient_cosine": 1.0,
+        "gate": "ordinary CPU FP32 bits"
+      }
+    },
+    "metal-exact:0": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:42:28.223584Z",
+      "provider": "vectrix-gpu-exact",
+      "phase": "verify",
+      "checkpoint_blocks": 0,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=vectrix-gpu-exact, id=METAL:metal:0:Apple M4 Max]",
+      "simd": false,
+      "cpu_backend_present": false,
+      "vectrix": "4.1.0",
+      "dynamisgpu": "1.14.1",
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules=org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842860221862793,
+          6.266530990600586,
+          4.670185327529907,
+          3.717071533203125,
+          2.032834053039551,
+          1.6244540214538574,
+          1.0554018020629883,
+          1.0006122589111328
+        ],
+        "training_before": {
+          "loss": 7.640361547470093,
+          "perplexity": 2080.495878631567,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196442604064941,
+          "perplexity": 1.6814293922847507,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.220731616020203,
+          "perplexity": 1367.489171800531,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138635635375977,
+          "perplexity": 1.6717375983118055,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1317437125,
+          "final_save": 1466025875,
+          "adapter_save_including_base_fingerprint": 1109391917,
+          "full_restore": 1355408709,
+          "resumed_final_save": 1481963000
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 0.0,
+        "max_gradient_relative_l2": 0.0,
+        "minimum_gradient_cosine": 1.0,
+        "gate": "ordinary CPU FP32 bits"
+      }
+    },
+    "metal-exact:2": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:42:46.271445Z",
+      "provider": "vectrix-gpu-exact",
+      "phase": "verify",
+      "checkpoint_blocks": 2,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=vectrix-gpu-exact, id=METAL:metal:0:Apple M4 Max]",
+      "simd": false,
+      "cpu_backend_present": false,
+      "vectrix": "4.1.0",
+      "dynamisgpu": "1.14.1",
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules=org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842860221862793,
+          6.266530990600586,
+          4.670185327529907,
+          3.717071533203125,
+          2.032834053039551,
+          1.6244540214538574,
+          1.0554018020629883,
+          1.0006122589111328
+        ],
+        "training_before": {
+          "loss": 7.640361547470093,
+          "perplexity": 2080.495878631567,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196442604064941,
+          "perplexity": 1.6814293922847507,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.220731616020203,
+          "perplexity": 1367.489171800531,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138635635375977,
+          "perplexity": 1.6717375983118055,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1314141750,
+          "final_save": 1469883333,
+          "adapter_save_including_base_fingerprint": 1110777958,
+          "full_restore": 1334572167,
+          "resumed_final_save": 1499483375
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 0.0,
+        "max_gradient_relative_l2": 0.0,
+        "minimum_gradient_cosine": 1.0,
+        "gate": "ordinary CPU FP32 bits"
+      }
+    },
+    "metal-throughput:0": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:43:06.074321Z",
+      "provider": "dynamis-gpu-throughput",
+      "phase": "verify",
+      "checkpoint_blocks": 0,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+      "simd": false,
+      "cpu_backend_present": false,
+      "vectrix": "4.1.0",
+      "dynamisgpu": "1.14.1",
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules=org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842862844467163,
+          6.266512632369995,
+          4.670167922973633,
+          3.7170469760894775,
+          2.0328383445739746,
+          1.6244640350341797,
+          1.0554242134094238,
+          1.0006227493286133
+        ],
+        "training_before": {
+          "loss": 7.640362918376923,
+          "perplexity": 2080.4987307995316,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196603536605835,
+          "perplexity": 1.6814564521729343,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.22072958946228,
+          "perplexity": 1367.4864005073243,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138819217681885,
+          "perplexity": 1.6717682887378327,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "7ad66ca627502310891887f66e0d0975212faf20baa8b6dac00296a654c985fd",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "de4906aac77fae014e8626072a918ef8d11edddfc5c8e5bd918d82313d2024f6",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1324072875,
+          "final_save": 1517830500,
+          "adapter_save_including_base_fingerprint": 1089708875,
+          "full_restore": 1517138375,
+          "resumed_final_save": 1506200708
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 6.40973448753357e-05,
+        "max_gradient_relative_l2": 0.001084898837511833,
+        "minimum_gradient_cosine": 0.9999994843924964,
+        "gate": "abs <= 3e-4 * max(1,abs(ref)); nontrivial gradient relative L2 <= .003 and cosine >= .9999"
+      }
+    },
+    "metal-throughput:2": {
+      "schema": 1,
+      "accepted": true,
+      "created_utc": "2026-11-29T01:43:25.947090Z",
+      "provider": "dynamis-gpu-throughput",
+      "phase": "verify",
+      "checkpoint_blocks": 2,
+      "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+      "device": "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+      "simd": false,
+      "cpu_backend_present": false,
+      "vectrix": "4.1.0",
+      "dynamisgpu": "1.14.1",
+      "java": "25.0.4+7-LTS",
+      "jvm_arguments": [
+        "-Xms256m",
+        "-Xmx8g",
+        "--add-modules=org.dynamisengine.gpu.metal",
+        "--enable-native-access=org.dynamisengine.gpu.metal",
+        "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api",
+        "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api",
+        "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar",
+        "-Djdk.module.main=example.nnjava.finetuning"
+      ],
+      "configuration": {
+        "sequence": 32,
+        "steps": 8,
+        "accumulation": 2,
+        "learning_rate": 0.003000000026077032,
+        "supervised_tokens_per_update": 4
+      },
+      "scope": "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+      "qualification": {
+        "losses": [
+          7.842862844467163,
+          6.266512632369995,
+          4.670167922973633,
+          3.7170469760894775,
+          2.0328383445739746,
+          1.6244640350341797,
+          1.0554242134094238,
+          1.0006227493286133
+        ],
+        "training_before": {
+          "loss": 7.640362918376923,
+          "perplexity": 2080.4987307995316,
+          "accuracy": 0.0,
+          "supervised_tokens": 16
+        },
+        "training_after": {
+          "loss": 0.5196603536605835,
+          "perplexity": 1.6814564521729343,
+          "accuracy": 0.875,
+          "supervised_tokens": 16
+        },
+        "validation_before": {
+          "loss": 7.22072958946228,
+          "perplexity": 1367.4864005073243,
+          "accuracy": 0.0,
+          "supervised_tokens": 8
+        },
+        "validation_after": {
+          "loss": 0.5138819217681885,
+          "perplexity": 1.6717682887378327,
+          "accuracy": 0.875,
+          "supervised_tokens": 8
+        },
+        "frozen_base_unchanged": true,
+        "frozen_gradients_absent": true,
+        "byte_identical_resume": true,
+        "final_checkpoint_sha256": "a0e1cfe81761abf9403869f507082265d6356d8ff9580e8e97554f32ad7377c3",
+        "adapter_reload": true,
+        "cross_provider_cpu_adapter_reload": true,
+        "merge_parity": true,
+        "bit_exact_unmerge": true,
+        "adapter_sha256": "de4906aac77fae014e8626072a918ef8d11edddfc5c8e5bd918d82313d2024f6",
+        "checkpoint_bytes": 541025468,
+        "persistence_ns": {
+          "partial_save": 1324831708,
+          "final_save": 1487535334,
+          "adapter_save_including_base_fingerprint": 1111443792,
+          "full_restore": 1369804000,
+          "resumed_final_save": 1482526375
+        },
+        "independent_export": null
+      },
+      "correctness": {
+        "passed": true,
+        "compared_values": 1843202,
+        "max_absolute_error": 6.40973448753357e-05,
+        "max_gradient_relative_l2": 0.001084898837511833,
+        "minimum_gradient_cosine": 0.9999994843924964,
+        "gate": "abs <= 3e-4 * max(1,abs(ref)); nontrivial gradient relative L2 <= .003 and cosine >= .9999"
+      }
+    }
+  },
+  "results": [],
+  "exact_checkpoint_sha256_by_policy": {
+    "0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+    "2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012"
+  },
+  "independent_reference": {
+    "schema": 1,
+    "passed": true,
+    "verification_only": true,
+    "versions": {
+      "torch": "2.13.0",
+      "transformers": "5.11.0",
+      "tokenizers": "0.22.2",
+      "safetensors": "0.5.3",
+      "numpy": "2.2.2"
+    },
+    "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+    "cpu_reference_report_sha256": "663c93512fccf99117d3888f1fc76cc075e8ab6bdbf34ba2053fc95f444ce59f",
+    "model": {
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "license": "apache-2.0",
+      "files": {
+        "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+        "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+        "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+        "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+      }
+    },
+    "dtype": "float32",
+    "device": "cpu",
+    "attention": "eager",
+    "dropout": "disabled for this mathematical comparison",
+    "logits_compared": 1572864,
+    "maximum_logit_absolute_error": 0.0004024505615234375,
+    "cross_entropy": 0.4636809229850769,
+    "adapter_gradient_values_compared": 230400,
+    "maximum_gradient_absolute_error": 0.00021128356456756592,
+    "maximum_gradient_relative_l2": 0.0015130180225123742,
+    "minimum_gradient_cosine": 0.9999988772655087,
+    "gates": {
+      "logits": ".003 + .0003 * abs(reference)",
+      "gradient_absolute": "3e-4 * max(1,abs(reference))",
+      "gradient_relative_l2": 0.01,
+      "gradient_cosine": 0.9999
+    },
+    "scope": "Independent evaluation-mode VJP after actual LoRA updates; optimizer/dropout/resume checked separately by the Java workflow. No PyTorch operational dependency."
+  },
+  "scope": "Real pretrained weights, original tiny response-only fixture; bounded pipeline qualification and measured tradeoffs, not general model quality or large-corpus training."
+}

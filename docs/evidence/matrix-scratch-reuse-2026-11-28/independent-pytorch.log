@@ -1,0 +1,2 @@
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 13006.04it/s]
+{"passed": true, "maximum_logit_absolute_error": 0.0004024505615234375, "maximum_gradient_relative_l2": 0.0015130180225123742, "minimum_gradient_cosine": 0.9999988772655087}

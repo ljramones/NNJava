@@ -1,0 +1,9 @@
+dynamis-gpu-throughput checkpoint=0 qualification update 1/8 loss 7.842863
+dynamis-gpu-throughput checkpoint=0 qualification update 2/8 loss 6.266513
+dynamis-gpu-throughput checkpoint=0 qualification update 3/8 loss 4.670168
+dynamis-gpu-throughput checkpoint=0 qualification update 4/8 loss 3.717047
+dynamis-gpu-throughput checkpoint=0 qualification update 5/8 loss 2.032838
+dynamis-gpu-throughput checkpoint=0 qualification update 6/8 loss 1.624464
+dynamis-gpu-throughput checkpoint=0 qualification update 7/8 loss 1.055424
+dynamis-gpu-throughput checkpoint=0 qualification update 8/8 loss 1.000623
+Accepted pretrained fine-tuning: dynamis-gpu-throughput, verify, checkpoint=0

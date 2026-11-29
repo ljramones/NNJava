@@ -5,7 +5,8 @@ establish the baseline for the next implementation batches. This plan prioritize
 measured costs within PERF-01, DATA-02 and LM-14; the broader
 [feature roadmap](roadmap.md) retains independent architecture, precision and
 release milestones. [Batch 1 is implemented, qualified and measured](gradient-readback-batching-validation-2026-11-28.md).
-Batches 2–4 remain planned; allocation/submission reuse is the next implementation batch.
+[Batch 2's first call-scoped reuse slice is also qualified and measured](matrix-scratch-reuse-validation-2026-11-28.md).
+Broader PERF-01 work remains open; the next planned batch measures packing under DATA-02.
 
 ## 1. Batch finite checks and norm readbacks — PERF-01, completed
 
@@ -60,7 +61,7 @@ read their own flag vector before any update. The 120-gradient LoRA recipe fits
 one batch, reducing its 360 validation/norm readbacks to three. Exact norm order,
 overflow recovery and the existing provider subnormal policy remain unchanged.
 
-## 2. Reuse allocation and submission resources — PERF-01
+## 2. Reuse allocation and submission resources — PERF-01, first slice completed
 
 After batch 1, ordinary execution requests 8,099 logical tensor allocations and
 469,479,312 cumulative payload bytes per update. Two-block recomputation requests
@@ -88,8 +89,12 @@ Scratch recording handles close at the end of that logical call; upstream
 commands/recordings retain native storage through execution or abort. There is
 no cross-call cache, new submission grouping, or changed numerical kernel. Native
 tests cover distinct heads, tiled shapes, broadcasts/strides, allocation/submission
-failures, delayed completion and capture/replay/abort. Matched measurements decide
-whether this scoped change is accepted; broader allocation/submission work remains.
+failures, delayed completion and capture/replay/abort. [Matched qualification and measurements](matrix-scratch-reuse-validation-2026-11-28.md)
+now accept this scoped change: ordinary/checkpointed throughput device allocation
+requests fall 35.7%/36.3%, with unchanged original checkpoints and reserved memory.
+Observed throughput timing differences are only 1–2%, with substantial control
+variability. No large end-to-end speedup is claimed. Logical allocations and
+submissions are unchanged; broader allocation/submission work remains open.
 
 ## 3. Measure packing, then add length/token-budget batching — DATA-02
 
