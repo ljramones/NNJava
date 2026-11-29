@@ -36,6 +36,11 @@ Artifacts must remain unchanged through the run.
 Add `--reference-python /path/to/pinned-reference-env/bin/python` to include the
 independent check in the same run before timing workers start. Its dependency
 versions must match the existing reference requirements.
+An interrupted run can retain accepted Java work with
+`--reuse-qualification ORIGINAL_OUTPUT --output NEW_EMPTY_OUTPUT`. Reuse checks
+the exact Java artifact/class hashes, data, manifest, recipe and payload identity;
+it preserves the original source/command provenance separately and runs new
+independent/timing/diagnostic phases. Existing evidence is never overwritten.
 
 The external consumer compiles against the BOM and public pretrained, tokenizer,
 training and IO modules. Its module declaration requires no concrete numerical

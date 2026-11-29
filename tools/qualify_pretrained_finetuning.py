@@ -7,6 +7,8 @@ import math
 import os
 from pathlib import Path
 import platform
+import shutil
+import struct
 import subprocess
 
 from benchmark_inference import ROOT, NNJAVA_VERSION, distribution
@@ -18,6 +20,57 @@ VARIANTS = {"cpu-scalar": ("vectrix", False), "cpu-simd": ("vectrix", True),
 def digest(path):
     with Path(path).open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def reference_interpreter(path):
+    # Resolving a venv's symlink selects its base interpreter and loses the environment.
+    return str(Path(path).absolute())
+
+
+def validate_reuse_identity(previous, current, prepared, recipe):
+    if previous["source_dirty"] is not False:
+        raise ValueError("Reuse requires a clean recorded qualification source")
+    for field in ("consumer_class_sha256", "dataset_sha256", "manifest"):
+        if previous[field] != current[field]:
+            raise ValueError("Qualification identity changed: " + field)
+    if any(previous["artifact_sha256"].get(path) != value for path, value in current["artifact_sha256"].items()):
+        raise ValueError("Qualification artifacts changed")
+    if any(prepared.get(key) != value for key, value in recipe.items()):
+        raise ValueError("Qualification recipe changed")
+
+
+def reuse_qualification(source, output, variants, policies, metadata, recipe):
+    source = source.resolve()
+    if source == output.resolve() or source in output.resolve().parents or output.resolve() in source.parents:
+        raise ValueError("Reuse source and output must be separate directories")
+    previous = json.loads((source / "commands.json").read_text())
+    prepared = json.loads((source / "prepare/prepared.json").read_text())
+    validate_reuse_identity(previous, metadata, prepared, recipe)
+    prepared_hash = digest(source / "prepare/prepared.json")
+    if digest(source / "prepare/initial-adapter.nnj") != prepared["initial_adapter_sha256"]:
+        raise ValueError("Prepared adapter changed")
+    cases = [("cpu-scalar", 0, "reference", "reference")]
+    cases += [(v, p, "verify", f"{v}-p{p}-verify") for v in variants for p in policies if (v, p) != ("cpu-scalar", 0)]
+    qualification = {}
+    for variant, policy, phase, name in cases:
+        report = json.loads((source / name / "report.json").read_text())
+        validate_report(report, variant, phase, policy, prepared_hash)
+        if digest(source / name / "adapter.nnj") != report["qualification"]["adapter_sha256"]:
+            raise ValueError("Qualified adapter changed")
+        qualification[f"{variant}:{policy}"] = report
+    for name in ["prepare", *[item[3] for item in cases]]:
+        shutil.copytree(source / name, output / name)
+        shutil.copyfile(source / (name + ".log"), output / (name + ".log"))
+    reference = qualification["cpu-scalar:0"]
+    for description in reference["qualification"]["independent_export"].values():
+        if isinstance(description, dict) and "sha256" in description:
+            if digest(output / "reference" / description["file"]) != description["sha256"]:
+                raise ValueError("Independent reference payload changed")
+    shutil.copyfile(source / "commands.json", output / "qualification-commands.json")
+    metadata["reused_qualification"] = {"source_directory": str(source), "source_commit": previous["source_commit"], "source_dirty": previous["source_dirty"],
+                                         "commands_sha256": digest(output / "qualification-commands.json"), "prepared_sha256": prepared_hash,
+                                         "copied_file_sha256": {str(path.relative_to(output)): digest(path) for name in ["prepare", *[item[3] for item in cases]] for path in (output / name).rglob("*") if path.is_file()}}
+    return qualification
 
 
 def module_path(repository, variant):
@@ -115,6 +168,7 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=.003)
     parser.add_argument("--worker-timeout-seconds", type=int, default=1800)
     parser.add_argument("--reference-python", type=Path, help="Optional existing environment matching pinned reference requirements; runs the independent PyTorch check")
+    parser.add_argument("--reuse-qualification", type=Path, help="Copy accepted Java qualification into a new empty output after verifying artifacts, classes, data, recipe and payload hashes")
     parser.add_argument("--qualification-only", action="store_true", help="Run the correctness workflow without timing/diagnostic workers")
     args = parser.parse_args()
     variants = args.variants.split(","); policies = [int(x) for x in args.policies.split(",")]
@@ -160,14 +214,21 @@ def main():
         report = json.loads((out / "report.json").read_text())
         validate_report(report, variant, phase, policy, digest(args.output / "prepare/prepared.json"))
         return report
-    worker("cpu-scalar", "prepare", 0, "prepare")
-    reference = worker("cpu-scalar", "reference", 0, "reference")
-    qualification = {"cpu-scalar:0": reference}
-    for variant in variants:
-        for policy in policies:
-            if (variant, policy) == ("cpu-scalar", 0):
-                continue
-            qualification[f"{variant}:{policy}"] = worker(variant, "verify", policy, f"{variant}-p{policy}-verify")
+    if args.reuse_qualification:
+        f32 = lambda value: struct.unpack("f", struct.pack("f", value))[0]
+        recipe = {"sequence": args.sequence, "steps": args.steps, "rank": args.rank, "alpha": 2 * args.rank, "accumulation": 2, "seed": 42,
+                  "dropout": f32(args.dropout), "learning_rate": f32(args.learning_rate)}
+        qualification = reuse_qualification(args.reuse_qualification, args.output, variants, policies, metadata, recipe)
+        print("Reused accepted Java qualification with identical artifacts/classes/data/recipe", flush=True)
+    else:
+        worker("cpu-scalar", "prepare", 0, "prepare")
+        reference = worker("cpu-scalar", "reference", 0, "reference")
+        qualification = {"cpu-scalar:0": reference}
+        for variant in variants:
+            for policy in policies:
+                if (variant, policy) == ("cpu-scalar", 0):
+                    continue
+                qualification[f"{variant}:{policy}"] = worker(variant, "verify", policy, f"{variant}-p{policy}-verify")
     exact_hashes = {}
     for report in qualification.values():
         if report["provider"] != "dynamis-gpu-throughput":
@@ -177,7 +238,7 @@ def main():
     independent = None
     if args.reference_python:
         script = ROOT / "tools/pretrained/generate_finetuning_reference.py"
-        command = [str(args.reference_python.resolve()), str(script), "--model-dir", str(args.model_dir.resolve()),
+        command = [reference_interpreter(args.reference_python), str(script), "--model-dir", str(args.model_dir.resolve()),
                    "--prepared", str((args.output / "prepare/prepared.json").resolve()), "--reference-dir", str((args.output / "reference").resolve()),
                    "--output", str((args.output / "independent-pytorch.json").resolve())]
         metadata["order"].append({"phase": "independent-pytorch", "command": command, "program_sha256": digest(script)})

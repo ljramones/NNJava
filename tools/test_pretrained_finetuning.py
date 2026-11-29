@@ -1,10 +1,30 @@
 import copy
 import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
-from qualify_pretrained_finetuning import java_command, validate_report
+from qualify_pretrained_finetuning import java_command, reference_interpreter, validate_report, validate_reuse_identity
 
 
 class PretrainedFineTuningReportTest(unittest.TestCase):
+    def test_reference_launcher_preserves_virtual_environment_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            environment = Path(directory) / "venv"
+            subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(environment)], check=True, capture_output=True)
+            command = reference_interpreter(environment / "bin/python")
+            prefix = subprocess.check_output([command, "-c", "import sys; print(sys.prefix)"], text=True).strip()
+            self.assertEqual(Path(prefix).resolve(), environment.resolve())
+
+    def test_reuse_rejects_artifact_class_data_or_recipe_drift(self):
+        identity = {"source_dirty": False, "artifact_sha256": {"artifact": "a"}, "consumer_class_sha256": {"class": "b"}, "dataset_sha256": "c", "manifest": {"revision": "d"}}
+        validate_reuse_identity(identity, identity, {"steps": 8}, {"steps": 8})
+        for key in ("artifact_sha256", "consumer_class_sha256", "dataset_sha256", "manifest", "source_dirty"):
+            changed = copy.deepcopy(identity)
+            changed[key] = True if key == "source_dirty" else ({"changed": "x"} if isinstance(changed[key], dict) else "changed")
+            with self.assertRaises(ValueError): validate_reuse_identity(changed, identity, {"steps": 8}, {"steps": 8})
+        with self.assertRaises(ValueError): validate_reuse_identity(identity, identity, {"steps": 4}, {"steps": 8})
     def report(self):
         metrics = {"loss": 2., "perplexity": math.exp(2), "supervised_tokens": 4}
         qualification = {key: True for key in ("frozen_base_unchanged", "frozen_gradients_absent", "byte_identical_resume", "adapter_reload", "merge_parity", "bit_exact_unmerge", "cross_provider_cpu_adapter_reload")}
