@@ -173,5 +173,10 @@ transfers, and sample native memory at public backend boundaries. Tensor payload
 peaks exclude Java objects, provider padding and backend scratch. Native samples
 can miss internal transient peaks and do not establish driver-wide usage.
 Reserved GPU pool memory may remain unchanged when live tensors decrease.
+Untimed Metal workers also wrap the supplied device, queue and encoder interfaces
+to count allocation requests/bytes, submissions, dispatches and copies, with their
+calling backend operation. These are API requests rather than physical driver
+allocations; runtime-internal calls that bypass those interfaces are excluded.
+Diagnostic proxies never run in timing workers.
 Use these measured limits to select subsequent optimization work; do not infer
 large-corpus throughput or memory capacity from the tiny qualification recipe.

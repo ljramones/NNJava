@@ -13,6 +13,8 @@ final class TrainingDiagnostics {
     private final Map<String, Long> counts = new TreeMap<>(), nativePeak = new TreeMap<>();
     private Object rawDevice;
     private Class<?> deviceType;
+    private String boundary = "outside";
+    private final Map<Object, Object> encoders = new IdentityHashMap<>();
     private boolean active;
     private long baseline, peak;
 
@@ -28,7 +30,7 @@ final class TrainingDiagnostics {
             Class<?> mode = Class.forName("org.dynamisengine.nn.backend.gpu.GpuMode");
             Object selection = mode.getField(provider.equals("vectrix-gpu-exact") ? "EXACT" : "THROUGHPUT").get(null);
             try {
-                actual = (Backend) Class.forName("org.dynamisengine.nn.backend.gpu.GpuBackend").getConstructor(deviceType, mode).newInstance(rawDevice, selection);
+                actual = (Backend) Class.forName("org.dynamisengine.nn.backend.gpu.GpuBackend").getConstructor(deviceType, mode).newInstance(nativeProxy(deviceType, rawDevice), selection);
             } catch (Exception error) {
                 deviceType.getMethod("close").invoke(rawDevice);
                 throw error;
@@ -36,10 +38,14 @@ final class TrainingDiagnostics {
         }
         return (Backend) Proxy.newProxyInstance(Backend.class.getClassLoader(), new Class<?>[]{Backend.class}, (proxy, method, args) -> {
             Object result;
+            String previous = boundary;
+            boundary = method.getName().equals("execute") ? ((KernelCall) args[0]).operation().name() : method.getName();
             try {
                 result = method.invoke(actual, args);
             } catch (InvocationTargetException error) {
                 throw error.getCause();
+            } finally {
+                boundary = previous;
             }
             if (method.getName().equals("allocate")) {
                 buffers.add((Buffer) result);
@@ -69,6 +75,43 @@ final class TrainingDiagnostics {
                 sample();
             }
             return result;
+        });
+    }
+
+    private Object nativeProxy(Class<?> type, Object actual) {
+        return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            Object[] forwarded = args;
+            if (type.getSimpleName().equals("GpuQueue") && method.getName().equals("submit") && args != null && encoders.containsKey(args[0])) {
+                forwarded = args.clone();
+                forwarded[0] = encoders.get(args[0]);
+            }
+            Object result;
+            try {
+                result = method.invoke(actual, forwarded);
+            } catch (InvocationTargetException error) {
+                throw error.getCause();
+            }
+            String kind = type.getSimpleName();
+            if (active) {
+                String metric = "device_" + kind + "_" + method.getName();
+                add(metric, 1);
+                add(metric + "_from_" + boundary, 1);
+                if (kind.equals("GpuDevice") && method.getName().equals("allocate")) {
+                    add("device_requested_allocation_bytes", ((Number) args[0].getClass().getMethod("bytes").invoke(args[0])).longValue());
+                }
+            }
+            if (kind.equals("GpuDevice") && method.getName().equals("encoder")) {
+                Object wrapped = nativeProxy(Class.forName("org.dynamisengine.gpu.api.compute.GpuCommandEncoder"), result);
+                encoders.put(wrapped, result);
+                return wrapped;
+            }
+            if (kind.equals("GpuDevice") && method.getName().equals("queue")) {
+                return nativeProxy(Class.forName("org.dynamisengine.gpu.api.compute.GpuQueue"), result);
+            }
+            if (kind.equals("GpuCommandEncoder") && method.getName().equals("close")) {
+                encoders.remove(proxy);
+            }
+            return result == actual ? proxy : result;
         });
     }
 
@@ -102,6 +145,6 @@ final class TrainingDiagnostics {
         sample();
         active = false;
         return Reports.map("baseline_tensor_bytes", baseline, "observed_peak_tensor_bytes", peak, "counts", new TreeMap<>(counts), "observed_native_high_water", new TreeMap<>(nativePeak),
-                "scope", "Separate untimed pass; logical tensor payload excludes Java objects, provider padding and backend scratch. Native memory sampled at backend API boundaries, not a guaranteed driver-wide peak.");
+                "scope", "Separate untimed pass; logical tensor payload excludes Java objects, provider padding and backend scratch. Device counters are calls through supplied API interfaces, not physical driver allocations or runtime-internal calls. Native memory sampled at backend API boundaries, not a guaranteed driver-wide peak.");
     }
 }
