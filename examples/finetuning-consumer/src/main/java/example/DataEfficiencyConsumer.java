@@ -252,7 +252,10 @@ public final class DataEfficiencyConsumer {
         for (String key : List.of("supervised_targets", "materialized_input_slots", "real_input_pairs", "processed_input_slots", "processed_real_pairs", "microbatches", "epoch")) {
             if (((Number) expected.get(key)).longValue() != ((Number) actual.get(key)).longValue()) throw new IllegalStateException("Epoch work changed: " + key);
         }
-        errors.values(new float[]{((Number) expected.get("loss")).floatValue()}, new float[]{((Number) actual.get("loss")).floatValue()}, false);
+        // Reports contain double averages. Restore that precision before narrowing: BigDecimal.floatValue()
+        // can round a serialized halfway value differently from the original Double.floatValue().
+        errors.values(new float[]{(float) ((Number) expected.get("loss")).doubleValue()},
+                new float[]{(float) ((Number) actual.get("loss")).doubleValue()}, false);
     }
 
     static Map<String, Object> qualify(Path preparedPath, Map<String, Object> prepared, ExecutionContext context, String cohort,
