@@ -62,6 +62,11 @@ loader builder. Budgets count padded input positions; `batchSize` remains the ro
 cap. Trainer accumulates and checkpoints using the actual variable batch plan.
 `fields("tokens", "labels")` selects alternative batch names.
 
+For compact language-model targets, [selected-position readout](selected-position-readout.md)
+uses `.fields("tokens", "selected_labels")` with an explicit `BatchForward` and
+different stable forward ID. Existing valid-target weighting, evaluation,
+all-ignored skipping and optimizer-window resume apply to those fields.
+
 Optimizer defaults are AdamW rate `.001`, betas `.9/.999`, epsilon `1e-8`,
 zero decay, and a constant schedule. `Optimizers.sgd()` defaults to rate `.01`,
 zero momentum/decay, and no Nesterov acceleration. `define()` snapshots the

@@ -1,0 +1,10 @@
+{
+  "source": "521cd00c27218e68226113c439b6a66ec13a62b0",
+  "correction_source": "e4d9f112ab23727b29bc5502852436261e023257",
+  "original_loss_double": "5.552067041397095",
+  "direct_decimal_to_float_bits": "40b1aa89",
+  "double_then_float_bits": "40b1aa88",
+  "cause": "JSON decimals parse as BigDecimal. Direct floatValue rounded a halfway double loss average differently from the original Double.floatValue.",
+  "correction": "Restore the reported double before narrowing to the existing FP32 comparison; numerical operations and accuracy gates unchanged.",
+  "scope": "No timing collected in failed preflight. Final evidence is a complete fresh clean-source qualification and paired benchmark."
+}

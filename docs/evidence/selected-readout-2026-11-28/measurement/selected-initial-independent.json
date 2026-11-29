@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "passed": true,
+  "verification_only": true,
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.11.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.5.3",
+    "numpy": "2.2.2"
+  },
+  "prepared_sha256": "0e0f9a7710b4804f992d81d98ce0b4b5a8b5b7bf1ffe2dbd9d22f0ec6bd4a354",
+  "cpu_reference_report_sha256": "0e7882224398e682f99db451ae93486efc0b209a218b165e95ad347efa01b116",
+  "model": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "license": "apache-2.0",
+    "files": {
+      "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+      "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    }
+  },
+  "dtype": "float32",
+  "device": "cpu",
+  "attention": "eager",
+  "dropout": "disabled for this mathematical comparison",
+  "logits_compared": 98304,
+  "maximum_logit_absolute_error": 4.291534423828125e-05,
+  "cross_entropy": 8.761174201965332,
+  "adapter_gradient_values_compared": 230400,
+  "maximum_gradient_absolute_error": 4.057586193084717e-05,
+  "maximum_gradient_relative_l2": 0.00015788924419315304,
+  "minimum_gradient_cosine": 0.9999999875881652,
+  "gates": {
+    "logits": ".003 + .0003 * abs(reference)",
+    "gradient_absolute": "3e-4 * max(1,abs(reference))",
+    "gradient_relative_l2": 0.01,
+    "gradient_cosine": 0.9999
+  },
+  "selected_targets": true,
+  "stage": "initial",
+  "scope": "Independent evaluation-mode VJP at the declared checkpoint; optimizer/dropout/resume checked separately by the Java workflow. No PyTorch operational dependency."
+}

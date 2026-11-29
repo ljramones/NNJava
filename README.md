@@ -42,6 +42,7 @@ mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=causal-lm
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lm-pretraining
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=sft
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=lora
+mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=selected-readout
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=activation-checkpointing
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=autoencoder
 mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=cnn
@@ -100,6 +101,10 @@ evaluation, callbacks, and reproducible mid-epoch checkpoint resume. Explicit
 training loops remain supported. [Sequence batching](docs/sequence-batching.md)
 adds context-preserving packing, dynamic padding, seeded length buckets and
 token budgets with reproducible variable-batch resume.
+For sparse supervision, [selected-position readout](docs/selected-position-readout.md)
+adds compact target fields and vocabulary projection while retaining full decoder
+context. [CPU/Metal results](docs/selected-readout-validation-2026-11-28.md) include
+real-model LoRA and a fully supervised overhead control.
 The [LM pretraining guide](docs/lm-training.md)
 covers file-backed corpora, document masks/positions and optimizer-window resume.
 The [fine-tuning guide](docs/fine-tuning.md) covers selected-parameter SFT, LoRA

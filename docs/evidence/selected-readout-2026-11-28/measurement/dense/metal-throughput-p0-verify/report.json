@@ -1,0 +1,78 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "created_utc" : "2026-11-29T04:35:28.727489Z",
+  "provider" : "dynamis-gpu-throughput",
+  "phase" : "verify",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "device" : "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "cpu_backend_present" : false,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--add-modules=org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal", "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api", "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api", "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "configuration" : {
+    "sequence" : 32,
+    "steps" : 8,
+    "accumulation" : 2,
+    "learning_rate" : 0.003000000026077032,
+    "selected_targets" : false,
+    "supervised_tokens_per_update" : 4
+  },
+  "scope" : "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+  "qualification" : {
+    "losses" : [ 7.842862844467163, 6.266512632369995, 4.670167922973633, 3.7170469760894775, 2.0328383445739746, 1.6244640350341797, 1.0554242134094238, 1.0006227493286133 ],
+    "training_before" : {
+      "loss" : 7.640362918376923,
+      "perplexity" : 2080.4987307995316,
+      "accuracy" : 0.0,
+      "supervised_tokens" : 16
+    },
+    "training_after" : {
+      "loss" : 0.5196603536605835,
+      "perplexity" : 1.6814564521729343,
+      "accuracy" : 0.875,
+      "supervised_tokens" : 16
+    },
+    "validation_before" : {
+      "loss" : 7.22072958946228,
+      "perplexity" : 1367.4864005073243,
+      "accuracy" : 0.0,
+      "supervised_tokens" : 8
+    },
+    "validation_after" : {
+      "loss" : 0.5138819217681885,
+      "perplexity" : 1.6717682887378327,
+      "accuracy" : 0.875,
+      "supervised_tokens" : 8
+    },
+    "frozen_base_unchanged" : true,
+    "frozen_gradients_absent" : true,
+    "byte_identical_resume" : true,
+    "final_checkpoint_sha256" : "7ad66ca627502310891887f66e0d0975212faf20baa8b6dac00296a654c985fd",
+    "adapter_reload" : true,
+    "cross_provider_cpu_adapter_reload" : true,
+    "merge_parity" : true,
+    "bit_exact_unmerge" : true,
+    "adapter_sha256" : "de4906aac77fae014e8626072a918ef8d11edddfc5c8e5bd918d82313d2024f6",
+    "checkpoint_bytes" : 541025468,
+    "persistence_ns" : {
+      "partial_save" : 887036333,
+      "final_save" : 862768125,
+      "adapter_save_including_base_fingerprint" : 1089145167,
+      "full_restore" : 293218166,
+      "resumed_final_save" : 858597209
+    },
+    "independent_export" : null
+  },
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 1843202,
+    "max_absolute_error" : 6.40973448753357E-5,
+    "max_gradient_relative_l2" : 0.001084898837511833,
+    "minimum_gradient_cosine" : 0.9999994843924964,
+    "gate" : "abs <= 3e-4 * max(1,abs(ref)); nontrivial gradient relative L2 <= .003 and cosine >= .9999"
+  }
+}

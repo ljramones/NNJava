@@ -1,0 +1,1307 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "created_utc" : "2026-11-29T04:28:56.764677Z",
+  "provider" : "vectrix",
+  "phase" : "reference",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "0e0f9a7710b4804f992d81d98ce0b4b5a8b5b7bf1ffe2dbd9d22f0ec6bd4a354",
+  "device" : "Device[backend=vectrix, id=cpu]",
+  "simd" : false,
+  "cpu_backend_present" : true,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : null,
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "configuration" : {
+    "sequence" : 32,
+    "steps" : 8,
+    "accumulation" : 2,
+    "learning_rate" : 0.003000000026077032,
+    "selected_targets" : true,
+    "supervised_tokens_per_update" : 4
+  },
+  "scope" : "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+  "qualification" : {
+    "losses" : [ 7.842860221862793, 6.266530990600586, 4.670185327529907, 3.717071533203125, 2.032834053039551, 1.6244540214538574, 1.0554018020629883, 1.0006122589111328 ],
+    "training_before" : {
+      "loss" : 7.640361547470093,
+      "perplexity" : 2080.495878631567,
+      "accuracy" : 0.0,
+      "supervised_tokens" : 16
+    },
+    "training_after" : {
+      "loss" : 0.5196442604064941,
+      "perplexity" : 1.6814293922847507,
+      "accuracy" : 0.875,
+      "supervised_tokens" : 16
+    },
+    "validation_before" : {
+      "loss" : 7.220731616020203,
+      "perplexity" : 1367.489171800531,
+      "accuracy" : 0.0,
+      "supervised_tokens" : 8
+    },
+    "validation_after" : {
+      "loss" : 0.5138635635375977,
+      "perplexity" : 1.6717375983118055,
+      "accuracy" : 0.875,
+      "supervised_tokens" : 8
+    },
+    "frozen_base_unchanged" : true,
+    "frozen_gradients_absent" : true,
+    "byte_identical_resume" : true,
+    "final_checkpoint_sha256" : "1705a875182d2cc416e1c0784008b965aa4156db0967b0c96beaf2cda7106f37",
+    "adapter_reload" : true,
+    "cross_provider_cpu_adapter_reload" : false,
+    "merge_parity" : true,
+    "bit_exact_unmerge" : true,
+    "adapter_sha256" : "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+    "checkpoint_bytes" : 541025499,
+    "persistence_ns" : {
+      "partial_save" : 607114583,
+      "final_save" : 589450875,
+      "adapter_save_including_base_fingerprint" : 1255988458,
+      "full_restore" : 797246083,
+      "resumed_final_save" : 591990334
+    },
+    "independent_export" : {
+      "adapters" : {
+        "file" : "final-adapter.f32",
+        "sha256" : "afd3506bcfd2ff7284c4ad6d6f73682e8de1e0fe211114cb9c49ed0abf80a7b3",
+        "tensors" : {
+          "block0.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 0,
+            "elements" : 2304
+          },
+          "block0.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 9216,
+            "elements" : 2304
+          },
+          "block0.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 18432,
+            "elements" : 2304
+          },
+          "block0.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 27648,
+            "elements" : 768
+          },
+          "block1.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 30720,
+            "elements" : 2304
+          },
+          "block1.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 39936,
+            "elements" : 2304
+          },
+          "block1.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 49152,
+            "elements" : 2304
+          },
+          "block1.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 58368,
+            "elements" : 768
+          },
+          "block10.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 61440,
+            "elements" : 2304
+          },
+          "block10.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 70656,
+            "elements" : 2304
+          },
+          "block10.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 79872,
+            "elements" : 2304
+          },
+          "block10.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 89088,
+            "elements" : 768
+          },
+          "block11.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 92160,
+            "elements" : 2304
+          },
+          "block11.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 101376,
+            "elements" : 2304
+          },
+          "block11.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 110592,
+            "elements" : 2304
+          },
+          "block11.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 119808,
+            "elements" : 768
+          },
+          "block12.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 122880,
+            "elements" : 2304
+          },
+          "block12.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 132096,
+            "elements" : 2304
+          },
+          "block12.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 141312,
+            "elements" : 2304
+          },
+          "block12.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 150528,
+            "elements" : 768
+          },
+          "block13.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 153600,
+            "elements" : 2304
+          },
+          "block13.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 162816,
+            "elements" : 2304
+          },
+          "block13.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 172032,
+            "elements" : 2304
+          },
+          "block13.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 181248,
+            "elements" : 768
+          },
+          "block14.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 184320,
+            "elements" : 2304
+          },
+          "block14.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 193536,
+            "elements" : 2304
+          },
+          "block14.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 202752,
+            "elements" : 2304
+          },
+          "block14.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 211968,
+            "elements" : 768
+          },
+          "block15.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 215040,
+            "elements" : 2304
+          },
+          "block15.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 224256,
+            "elements" : 2304
+          },
+          "block15.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 233472,
+            "elements" : 2304
+          },
+          "block15.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 242688,
+            "elements" : 768
+          },
+          "block16.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 245760,
+            "elements" : 2304
+          },
+          "block16.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 254976,
+            "elements" : 2304
+          },
+          "block16.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 264192,
+            "elements" : 2304
+          },
+          "block16.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 273408,
+            "elements" : 768
+          },
+          "block17.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 276480,
+            "elements" : 2304
+          },
+          "block17.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 285696,
+            "elements" : 2304
+          },
+          "block17.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 294912,
+            "elements" : 2304
+          },
+          "block17.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 304128,
+            "elements" : 768
+          },
+          "block18.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 307200,
+            "elements" : 2304
+          },
+          "block18.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 316416,
+            "elements" : 2304
+          },
+          "block18.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 325632,
+            "elements" : 2304
+          },
+          "block18.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 334848,
+            "elements" : 768
+          },
+          "block19.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 337920,
+            "elements" : 2304
+          },
+          "block19.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 347136,
+            "elements" : 2304
+          },
+          "block19.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 356352,
+            "elements" : 2304
+          },
+          "block19.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 365568,
+            "elements" : 768
+          },
+          "block2.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 368640,
+            "elements" : 2304
+          },
+          "block2.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 377856,
+            "elements" : 2304
+          },
+          "block2.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 387072,
+            "elements" : 2304
+          },
+          "block2.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 396288,
+            "elements" : 768
+          },
+          "block20.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 399360,
+            "elements" : 2304
+          },
+          "block20.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 408576,
+            "elements" : 2304
+          },
+          "block20.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 417792,
+            "elements" : 2304
+          },
+          "block20.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 427008,
+            "elements" : 768
+          },
+          "block21.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 430080,
+            "elements" : 2304
+          },
+          "block21.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 439296,
+            "elements" : 2304
+          },
+          "block21.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 448512,
+            "elements" : 2304
+          },
+          "block21.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 457728,
+            "elements" : 768
+          },
+          "block22.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 460800,
+            "elements" : 2304
+          },
+          "block22.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 470016,
+            "elements" : 2304
+          },
+          "block22.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 479232,
+            "elements" : 2304
+          },
+          "block22.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 488448,
+            "elements" : 768
+          },
+          "block23.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 491520,
+            "elements" : 2304
+          },
+          "block23.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 500736,
+            "elements" : 2304
+          },
+          "block23.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 509952,
+            "elements" : 2304
+          },
+          "block23.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 519168,
+            "elements" : 768
+          },
+          "block24.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 522240,
+            "elements" : 2304
+          },
+          "block24.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 531456,
+            "elements" : 2304
+          },
+          "block24.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 540672,
+            "elements" : 2304
+          },
+          "block24.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 549888,
+            "elements" : 768
+          },
+          "block25.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 552960,
+            "elements" : 2304
+          },
+          "block25.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 562176,
+            "elements" : 2304
+          },
+          "block25.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 571392,
+            "elements" : 2304
+          },
+          "block25.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 580608,
+            "elements" : 768
+          },
+          "block26.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 583680,
+            "elements" : 2304
+          },
+          "block26.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 592896,
+            "elements" : 2304
+          },
+          "block26.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 602112,
+            "elements" : 2304
+          },
+          "block26.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 611328,
+            "elements" : 768
+          },
+          "block27.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 614400,
+            "elements" : 2304
+          },
+          "block27.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 623616,
+            "elements" : 2304
+          },
+          "block27.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 632832,
+            "elements" : 2304
+          },
+          "block27.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 642048,
+            "elements" : 768
+          },
+          "block28.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 645120,
+            "elements" : 2304
+          },
+          "block28.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 654336,
+            "elements" : 2304
+          },
+          "block28.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 663552,
+            "elements" : 2304
+          },
+          "block28.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 672768,
+            "elements" : 768
+          },
+          "block29.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 675840,
+            "elements" : 2304
+          },
+          "block29.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 685056,
+            "elements" : 2304
+          },
+          "block29.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 694272,
+            "elements" : 2304
+          },
+          "block29.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 703488,
+            "elements" : 768
+          },
+          "block3.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 706560,
+            "elements" : 2304
+          },
+          "block3.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 715776,
+            "elements" : 2304
+          },
+          "block3.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 724992,
+            "elements" : 2304
+          },
+          "block3.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 734208,
+            "elements" : 768
+          },
+          "block4.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 737280,
+            "elements" : 2304
+          },
+          "block4.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 746496,
+            "elements" : 2304
+          },
+          "block4.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 755712,
+            "elements" : 2304
+          },
+          "block4.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 764928,
+            "elements" : 768
+          },
+          "block5.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 768000,
+            "elements" : 2304
+          },
+          "block5.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 777216,
+            "elements" : 2304
+          },
+          "block5.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 786432,
+            "elements" : 2304
+          },
+          "block5.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 795648,
+            "elements" : 768
+          },
+          "block6.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 798720,
+            "elements" : 2304
+          },
+          "block6.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 807936,
+            "elements" : 2304
+          },
+          "block6.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 817152,
+            "elements" : 2304
+          },
+          "block6.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 826368,
+            "elements" : 768
+          },
+          "block7.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 829440,
+            "elements" : 2304
+          },
+          "block7.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 838656,
+            "elements" : 2304
+          },
+          "block7.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 847872,
+            "elements" : 2304
+          },
+          "block7.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 857088,
+            "elements" : 768
+          },
+          "block8.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 860160,
+            "elements" : 2304
+          },
+          "block8.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 869376,
+            "elements" : 2304
+          },
+          "block8.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 878592,
+            "elements" : 2304
+          },
+          "block8.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 887808,
+            "elements" : 768
+          },
+          "block9.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 890880,
+            "elements" : 2304
+          },
+          "block9.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 900096,
+            "elements" : 2304
+          },
+          "block9.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 909312,
+            "elements" : 2304
+          },
+          "block9.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 918528,
+            "elements" : 768
+          }
+        }
+      },
+      "gradients" : {
+        "file" : "eval-gradients.f32",
+        "sha256" : "12ee4af6dd3f4d8c565a30a36247923de7526b1ba0b6fc55723453164a63ecd0",
+        "tensors" : {
+          "block0.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 0,
+            "elements" : 2304
+          },
+          "block0.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 9216,
+            "elements" : 2304
+          },
+          "block0.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 18432,
+            "elements" : 2304
+          },
+          "block0.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 27648,
+            "elements" : 768
+          },
+          "block1.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 30720,
+            "elements" : 2304
+          },
+          "block1.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 39936,
+            "elements" : 2304
+          },
+          "block1.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 49152,
+            "elements" : 2304
+          },
+          "block1.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 58368,
+            "elements" : 768
+          },
+          "block10.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 61440,
+            "elements" : 2304
+          },
+          "block10.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 70656,
+            "elements" : 2304
+          },
+          "block10.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 79872,
+            "elements" : 2304
+          },
+          "block10.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 89088,
+            "elements" : 768
+          },
+          "block11.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 92160,
+            "elements" : 2304
+          },
+          "block11.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 101376,
+            "elements" : 2304
+          },
+          "block11.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 110592,
+            "elements" : 2304
+          },
+          "block11.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 119808,
+            "elements" : 768
+          },
+          "block12.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 122880,
+            "elements" : 2304
+          },
+          "block12.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 132096,
+            "elements" : 2304
+          },
+          "block12.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 141312,
+            "elements" : 2304
+          },
+          "block12.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 150528,
+            "elements" : 768
+          },
+          "block13.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 153600,
+            "elements" : 2304
+          },
+          "block13.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 162816,
+            "elements" : 2304
+          },
+          "block13.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 172032,
+            "elements" : 2304
+          },
+          "block13.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 181248,
+            "elements" : 768
+          },
+          "block14.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 184320,
+            "elements" : 2304
+          },
+          "block14.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 193536,
+            "elements" : 2304
+          },
+          "block14.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 202752,
+            "elements" : 2304
+          },
+          "block14.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 211968,
+            "elements" : 768
+          },
+          "block15.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 215040,
+            "elements" : 2304
+          },
+          "block15.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 224256,
+            "elements" : 2304
+          },
+          "block15.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 233472,
+            "elements" : 2304
+          },
+          "block15.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 242688,
+            "elements" : 768
+          },
+          "block16.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 245760,
+            "elements" : 2304
+          },
+          "block16.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 254976,
+            "elements" : 2304
+          },
+          "block16.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 264192,
+            "elements" : 2304
+          },
+          "block16.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 273408,
+            "elements" : 768
+          },
+          "block17.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 276480,
+            "elements" : 2304
+          },
+          "block17.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 285696,
+            "elements" : 2304
+          },
+          "block17.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 294912,
+            "elements" : 2304
+          },
+          "block17.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 304128,
+            "elements" : 768
+          },
+          "block18.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 307200,
+            "elements" : 2304
+          },
+          "block18.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 316416,
+            "elements" : 2304
+          },
+          "block18.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 325632,
+            "elements" : 2304
+          },
+          "block18.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 334848,
+            "elements" : 768
+          },
+          "block19.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 337920,
+            "elements" : 2304
+          },
+          "block19.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 347136,
+            "elements" : 2304
+          },
+          "block19.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 356352,
+            "elements" : 2304
+          },
+          "block19.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 365568,
+            "elements" : 768
+          },
+          "block2.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 368640,
+            "elements" : 2304
+          },
+          "block2.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 377856,
+            "elements" : 2304
+          },
+          "block2.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 387072,
+            "elements" : 2304
+          },
+          "block2.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 396288,
+            "elements" : 768
+          },
+          "block20.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 399360,
+            "elements" : 2304
+          },
+          "block20.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 408576,
+            "elements" : 2304
+          },
+          "block20.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 417792,
+            "elements" : 2304
+          },
+          "block20.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 427008,
+            "elements" : 768
+          },
+          "block21.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 430080,
+            "elements" : 2304
+          },
+          "block21.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 439296,
+            "elements" : 2304
+          },
+          "block21.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 448512,
+            "elements" : 2304
+          },
+          "block21.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 457728,
+            "elements" : 768
+          },
+          "block22.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 460800,
+            "elements" : 2304
+          },
+          "block22.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 470016,
+            "elements" : 2304
+          },
+          "block22.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 479232,
+            "elements" : 2304
+          },
+          "block22.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 488448,
+            "elements" : 768
+          },
+          "block23.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 491520,
+            "elements" : 2304
+          },
+          "block23.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 500736,
+            "elements" : 2304
+          },
+          "block23.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 509952,
+            "elements" : 2304
+          },
+          "block23.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 519168,
+            "elements" : 768
+          },
+          "block24.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 522240,
+            "elements" : 2304
+          },
+          "block24.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 531456,
+            "elements" : 2304
+          },
+          "block24.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 540672,
+            "elements" : 2304
+          },
+          "block24.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 549888,
+            "elements" : 768
+          },
+          "block25.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 552960,
+            "elements" : 2304
+          },
+          "block25.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 562176,
+            "elements" : 2304
+          },
+          "block25.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 571392,
+            "elements" : 2304
+          },
+          "block25.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 580608,
+            "elements" : 768
+          },
+          "block26.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 583680,
+            "elements" : 2304
+          },
+          "block26.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 592896,
+            "elements" : 2304
+          },
+          "block26.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 602112,
+            "elements" : 2304
+          },
+          "block26.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 611328,
+            "elements" : 768
+          },
+          "block27.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 614400,
+            "elements" : 2304
+          },
+          "block27.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 623616,
+            "elements" : 2304
+          },
+          "block27.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 632832,
+            "elements" : 2304
+          },
+          "block27.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 642048,
+            "elements" : 768
+          },
+          "block28.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 645120,
+            "elements" : 2304
+          },
+          "block28.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 654336,
+            "elements" : 2304
+          },
+          "block28.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 663552,
+            "elements" : 2304
+          },
+          "block28.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 672768,
+            "elements" : 768
+          },
+          "block29.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 675840,
+            "elements" : 2304
+          },
+          "block29.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 685056,
+            "elements" : 2304
+          },
+          "block29.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 694272,
+            "elements" : 2304
+          },
+          "block29.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 703488,
+            "elements" : 768
+          },
+          "block3.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 706560,
+            "elements" : 2304
+          },
+          "block3.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 715776,
+            "elements" : 2304
+          },
+          "block3.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 724992,
+            "elements" : 2304
+          },
+          "block3.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 734208,
+            "elements" : 768
+          },
+          "block4.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 737280,
+            "elements" : 2304
+          },
+          "block4.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 746496,
+            "elements" : 2304
+          },
+          "block4.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 755712,
+            "elements" : 2304
+          },
+          "block4.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 764928,
+            "elements" : 768
+          },
+          "block5.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 768000,
+            "elements" : 2304
+          },
+          "block5.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 777216,
+            "elements" : 2304
+          },
+          "block5.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 786432,
+            "elements" : 2304
+          },
+          "block5.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 795648,
+            "elements" : 768
+          },
+          "block6.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 798720,
+            "elements" : 2304
+          },
+          "block6.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 807936,
+            "elements" : 2304
+          },
+          "block6.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 817152,
+            "elements" : 2304
+          },
+          "block6.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 826368,
+            "elements" : 768
+          },
+          "block7.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 829440,
+            "elements" : 2304
+          },
+          "block7.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 838656,
+            "elements" : 2304
+          },
+          "block7.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 847872,
+            "elements" : 2304
+          },
+          "block7.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 857088,
+            "elements" : 768
+          },
+          "block8.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 860160,
+            "elements" : 2304
+          },
+          "block8.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 869376,
+            "elements" : 2304
+          },
+          "block8.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 878592,
+            "elements" : 2304
+          },
+          "block8.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 887808,
+            "elements" : 768
+          },
+          "block9.attention.query.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 890880,
+            "elements" : 2304
+          },
+          "block9.attention.query.lora.up" : {
+            "shape" : [ 576, 4 ],
+            "offset" : 900096,
+            "elements" : 2304
+          },
+          "block9.attention.value.lora.down" : {
+            "shape" : [ 4, 576 ],
+            "offset" : 909312,
+            "elements" : 2304
+          },
+          "block9.attention.value.lora.up" : {
+            "shape" : [ 192, 4 ],
+            "offset" : 918528,
+            "elements" : 768
+          }
+        }
+      },
+      "logits" : {
+        "file" : "eval-logits.f32",
+        "sha256" : "ea816baae28b7697a19a7de7763cfa18b3cb6c0c480122a9f4aa5ac79c9444c2",
+        "tensors" : {
+          "logits" : {
+            "shape" : [ 2, 49152 ],
+            "offset" : 0,
+            "elements" : 98304
+          }
+        }
+      },
+      "loss" : 0.4637451171875,
+      "example_split" : "train",
+      "example_index" : 0,
+      "dropout" : "disabled for independent mathematical reference; training uses configured dropout",
+      "selected_indices" : [ 11, 12 ]
+    }
+  },
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 0,
+    "max_absolute_error" : 0.0,
+    "max_gradient_relative_l2" : 0.0,
+    "minimum_gradient_cosine" : 1.0,
+    "gate" : "ordinary CPU FP32 bits"
+  }
+}

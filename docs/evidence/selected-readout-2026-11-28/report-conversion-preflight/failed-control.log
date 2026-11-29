@@ -1,0 +1,6 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Exception in thread "main" java.lang.IllegalStateException: Numerical reference rejected at 0: 4.76837158203125E-7
+	at example.nnjava.finetuning@1.0-SNAPSHOT/example.DataEfficiencyConsumer$Errors.values(DataEfficiencyConsumer.java:356)
+	at example.nnjava.finetuning@1.0-SNAPSHOT/example.DataEfficiencyConsumer.compareSample(DataEfficiencyConsumer.java:255)
+	at example.nnjava.finetuning@1.0-SNAPSHOT/example.DataEfficiencyConsumer.qualify(DataEfficiencyConsumer.java:267)
+	at example.nnjava.finetuning@1.0-SNAPSHOT/example.DataEfficiencyConsumer.main(DataEfficiencyConsumer.java:339)

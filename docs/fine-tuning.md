@@ -39,6 +39,13 @@ path supports [length buckets and token-budget batching](sequence-batching.md).
 Use `.packing(TokenPacking.PRESERVE_CONTEXT)` when comparing packed/unpacked
 objectives without additional fragment splits. Unbounded streams remain separate work.
 
+For sparse response masks, opt into `.selectedTargets(true)` and
+`CausalLanguageModel.forwardSelected(...)` as shown in the
+[selected-position guide](selected-position-readout.md). Bind `selected_labels`
+and a distinct stable Trainer forward ID. This retains every decoder input but
+projects only supervised rows across the vocabulary. The dense path remains the
+default; compare whole-update cost for your workload.
+
 ## Choose trainable parameters before building a Trainer
 
 ```java

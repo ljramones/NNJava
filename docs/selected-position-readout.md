@@ -108,3 +108,8 @@ supervised rows can pay gather overhead without reducing projected work. Real
 pretrained qualification and the all-supervised control use separate cohorts,
 CPU oracles, independent references, timing and untimed diagnostics. Keep PyTorch
 verification-only. Mixed precision, offloading and QLoRA remain separate work.
+
+The [qualification results and raw evidence](selected-readout-validation-2026-11-28.md)
+record the real SmolLM2 dense/selected comparison and fully supervised control.
+Reproduce both with `tools/qualify_selected_readout.py`; the
+[pretrained consumer guide](pretrained-fine-tuning.md) lists its arguments.

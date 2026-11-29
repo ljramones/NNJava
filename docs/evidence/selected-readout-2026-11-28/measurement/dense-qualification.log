@@ -1,0 +1,10 @@
+Starting prepare
+Starting reference
+Starting cpu-scalar-p2-verify
+Starting cpu-simd-p0-verify
+Starting cpu-simd-p2-verify
+Starting metal-exact-p0-verify
+Starting metal-exact-p2-verify
+Starting metal-throughput-p0-verify
+Starting metal-throughput-p2-verify
+Starting independent PyTorch logits/gradient check

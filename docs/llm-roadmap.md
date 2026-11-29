@@ -160,8 +160,11 @@ policy. [Finite sequence batching](data-efficiency-validation-2026-11-28.md) is 
 implemented and qualified with equal-corpus CPU/Metal measurements and independent
 full-gradient checks. The [next training priorities](training-optimization-next.md)
 now include completed [readout/IO profiling and byte-compatible block archives](readout-and-checkpoint-costs-2026-11-28.md).
-The [selected-position projection design](selected-position-readout.md) is next;
-broader PERF-01 work remains.
+[Selected-position projection](selected-position-readout.md) is now implemented
+and [qualified on CPU/Metal](selected-readout-validation-2026-11-28.md), including
+full decoder context, sparse LoRA supervision, a fully supervised full-parameter
+control, independent gradients and exact resume. Base-bound persistence design
+is next; broader PERF-01 work remains.
 [LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
 segment recomputation with module-state replay and Trainer execution-policy checks.
 Offloading and broader memory/precision policies remain open.

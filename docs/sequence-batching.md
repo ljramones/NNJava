@@ -67,6 +67,11 @@ labels. It borrows the dataset; each build owns an independent ordering/cursor.
 
 ## Trainer and checkpoints
 
+[Selected-position readout](selected-position-readout.md) compacts targets using
+each materialized batch's actual width. It composes with these packing/batching
+policies and keeps all input context. Enable the same fields for validation and
+bind a distinct Trainer forward ID; input budgets continue to count input slots.
+
 Trainer forms accumulation windows from the actual batch plan.
 `remainingBatches()`, `consumedBatches()` and `batchesPerEpoch()` expose batch
 counts; `state().cursor()` still counts consumed rows. Token-weighted

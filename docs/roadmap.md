@@ -82,8 +82,11 @@ unchanged checkpoints and reserved memory; timing differences are small. The
 context-preserving packing, dynamic padding, stable length buckets and padded
 token budgets, with per-cohort CPU/Metal qualification. Broader allocation/submission
 work remains open. [Readout/IO profiling](readout-and-checkpoint-costs-2026-11-28.md)
-now qualifies byte-compatible block checkpoint IO. The [next bounded slice](selected-position-readout.md)
-selects supervised positions at the vocabulary projection boundary.
+now qualifies byte-compatible block checkpoint IO. [Selected-position readout](selected-position-readout.md)
+is implemented and [qualified on CPU/Metal](selected-readout-validation-2026-11-28.md),
+with opt-in compact targets, unchanged decoder context and a fully supervised
+overhead control. Next is the base-bound persistence design; broader memory and
+serving policies retain separate acceptance work.
 
 ## Repository responsibilities
 
@@ -216,7 +219,7 @@ its planned builder or orchestration API already exists.
 | LM-11                         | Supervised fine-tuning with token loss masks and selected trainable parameters                        | Implemented original-token loss masks, response-only fixtures/file-backed masks and selected parameters on CPU/Metal; recipes/data remain caller-defined                                                                       | P1 R5 L4              |
 | LM-12                         | QLoRA with frozen quantized base and trainable adapters                                               | Planned; quantized backward and precision prerequisites                                                           | P2 R5 L5              |
 | LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; CPU token-weighted perplexity, controlled CPU/Metal fixtures and bounded real-model SmolLM2 LoRA qualification/measurements implemented; larger-corpus/full-parameter training remains | P0 R5 L1/L3 |
-| LM-14                         | Token-correct gradient accumulation, activation recomputation, training memory policies               | Token-correct accumulation, optimizer-window resume and configurable FP32 activation recomputation implemented on CPU/Metal, including bounded SmolLM2 LoRA qualification; offloading/advanced memory policies remain                                                          | P1 R5 L3/L5           |
+| LM-14 | Token-correct gradient accumulation, activation recomputation, training memory policies | Accumulation, optimizer-window resume, FP32 recomputation and opt-in selected-position vocabulary projection implemented/qualified on CPU/Metal; full-context sparse-target and all-supervised controls pass; offloading/advanced memory policies remain | P1 R5 L3/L5 |
 | LM-15                         | MoE routing/expert blocks and auxiliary losses                                                        | Planned later expansion; distributed experts require DIST-01                                                      | P2 R5 L6              |
 | LM-16                         | Beam search, constrained-decoding hooks, speculative decoding                                         | Planned later expansion; strategy-specific validation required                                                    | P2 R5 L6              |
 | LM-17 | Weight-name/layout adapters, aliases, quantized placement and loading policies | Explicit mappings/ties/bounded imports, standard Llama safetensors and Q4_0 GGUF inference implemented; broader formats/families remain | P1 R5 L2 |
@@ -234,12 +237,13 @@ its planned builder or orchestration API already exists.
 | EX-13 | Supervised and LoRA fine-tuning examples | Implemented sft/lora runners and isolated real SmolLM2 consumer; frozen-base, byte-identical resume, adapter reload/merge/unmerge, independent reference and eight-case CPU/Metal measurements pass | P1 R5 L4 |
 | EX-14 | Sequence batching and data-efficiency consumer | Implemented three equal-corpus small-decoder cohorts, independent full gradients, 24 CPU/Metal policy cases, isolated timing and diagnostics; original pretrained regression retained | P1 R5 L3 |
 | EX-15 | Readout attribution and checkpoint IO consumer | Implemented synchronized real-model readout diagnostics and separate paired CPU/Metal persistence-stage measurements; gradients, moments and portable checkpoint bytes checked | P2 R7 |
+| EX-16 | Selected-position readout example and matched consumer | Implemented checkpointed LoRA runner, real SmolLM2 dense/selected comparison and fully supervised full-parameter control, with independent references, exact resume and paired CPU/Metal timing | P1 R5 L4 |
 | EXEC-01                       | Vectrix CPU migration (`vectrix-core` and `vectrix-ml`)                                               | Implemented on 4.1.0; scalar/SIMD CPU checks pass                                                                 | P0 before R1/GPU      |
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference, SmolLM2 acceptance and checked packed-transformer training verified on Metal; broader training qualification remains | P1 R6 |
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
-| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model baselines/recomputation, finite/norm batching, call-scoped throughput GEMM reuse and block archive IO qualified/measured; readout costs profiled, selected-position path planned; broader submission/allocation work, CPU GQA and broadcasts remain | P2 R7 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model baselines/recomputation, finite/norm batching, call-scoped throughput GEMM reuse, block archive IO and selected-position readout qualified/measured; base-bound persistence design next; broader submission/allocation work, CPU GQA and broadcasts remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 | REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
@@ -296,5 +300,8 @@ also passes unchanged checkpoints, ownership/completion and memory checks.
 canonical contexts while supporting dynamic padding, length buckets and token
 budgets, with objective/gradient, stochastic resume and separate CPU/Metal
 measurements. [Readout/IO profiling and byte-compatible block archives](readout-and-checkpoint-costs-2026-11-28.md)
-are now qualified. The [next bounded training slice](selected-position-readout.md)
-adds an opt-in supervised-position projection path. Broader PERF-01 work remains open.
+are now qualified. [Selected-position readout](selected-readout-validation-2026-11-28.md)
+now adds opt-in supervised-position projection with full context, independent
+references and matched sparse/all-supervised measurements. The next bounded
+step is the [base-bound persistence design](training-optimization-next.md);
+broader PERF-01 work remains open.

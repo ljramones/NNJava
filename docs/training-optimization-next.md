@@ -165,24 +165,38 @@ copies. Independent mixed-storage fixtures, corruption/failure tests and origina
 pretrained checkpoint hashes qualify it. [Results and paired IO evidence](readout-and-checkpoint-costs-2026-11-28.md)
 retain warm-cache/GC limits and distinguish public IO latency from codec time.
 
-## 5. Select supervised positions before vocabulary projection — LM-14, next
+## 5. Select supervised positions before vocabulary projection — LM-14, finite scope completed
 
-Implement the [selected-position design](selected-position-readout.md) through an
-explicit model method and opt-in data-builder fields. Keep the generic Trainer
-and module dependency boundaries unchanged. Preserve complete decoder context,
+The [selected-position API](selected-position-readout.md) now supplies
+`CausalLanguageModel.forwardSelected(...)` and opt-in `.selectedTargets(true)`
+fields on both token-dataset builders. It preserves complete decoder context,
 original-token masks, token normalization, tied/frozen gradients, recomputation
-and resume. Default dense behavior/checkpoint hashes remain regression gates.
-Use independent references and new per-policy CPU oracles where required;
-measure complete CPU/Metal updates and memory rather than forecasting gain from
-fewer projected rows. Include an all-supervised control for gather overhead.
+and resume, without changing generic Trainer/module boundaries. Default dense
+behavior retains all eight original pretrained checkpoint hashes.
 
-## 6. Base-bound persistence and broader memory policies — later
+The [results and evidence](selected-readout-validation-2026-11-28.md) qualify two
+real SmolLM2 readout cohorts plus a fully supervised small-decoder control.
+They retain initial/final independent references, exact/bounded per-policy gates,
+two fresh alternating timing forks and separate memory/call diagnostics. Fewer
+projected rows reduce vocabulary work; whole-update gain and all-supervised
+overhead remain workload-dependent.
 
-Adapter fingerprinting still reads the entire base. Reuse requires an explicit
-mutation/identity/lifetime contract; block IO does not cache or trust fingerprints.
-Design this separately from selected readout, preserving wrong-base rejection,
-base-mutation detection and portable full archives. Offloading, mixed precision
-and long-context/large-corpus qualification retain separate milestones.
+## 6. Base-bound persistence — next design; broader memory policies remain separate
+
+Adapter fingerprinting still reads the entire base, about 711 ms on CPU and
+900 ms on Metal in the paired IO experiment. Before implementing reuse, decide
+how a verified base identity is bound to immutable assets and a model's lifetime,
+and how writes through parameter aliases, restore and merge/unmerge invalidate
+that binding. A frozen trainability flag alone does not prevent tensor mutation.
+Block IO does not cache or trust fingerprints.
+
+Compare an enforceable immutable-base binding with a base-bound adapter training
+checkpoint format. Keep portable full archives and default fingerprint checks.
+Acceptance must cover wrong assets, base mutation, aliases, rejected restores
+before mutation, ownership/lifetime and byte-identical compatible resume. Measure
+public save/restore time and transfer/capture work separately, including the cost
+of verification. Offloading, mixed precision and long-context/large-corpus
+qualification retain separate milestones.
 
 ## Shared acceptance and boundaries
 

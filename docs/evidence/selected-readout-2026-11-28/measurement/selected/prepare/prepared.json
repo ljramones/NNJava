@@ -1,0 +1,106 @@
+{
+  "schema" : 1,
+  "kind" : "nnjava.pretrained-finetuning.v1",
+  "manifest" : {
+    "model" : "HuggingFaceTB/SmolLM2-135M",
+    "revision" : "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "license" : "apache-2.0",
+    "files" : {
+      "config.json" : "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "tokenizer.json" : "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json" : "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+      "model.safetensors" : "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    }
+  },
+  "data" : {
+    "name" : "nnjava-java-yes-no-v1",
+    "provenance" : "Original deterministic NNJava API qualification fixture; no external dataset. Not a model-quality benchmark.",
+    "source_sha256" : "49d99b3041e7ec285ae3dc3afe5cdcc16fead44e7cbfc377a7aaa68f6390a707",
+    "train" : [ {
+      "id" : "t1",
+      "prompt_ids" : [ 0, 17872, 42, 1431, 11295, 253, 6256, 1789, 47, 198, 21350, 42 ],
+      "response_ids" : [ 9805, 0 ]
+    }, {
+      "id" : "t2",
+      "prompt_ids" : [ 0, 17872, 42, 1978, 11295, 13774, 4249, 1545, 2396, 47, 198, 21350, 42 ],
+      "response_ids" : [ 9805, 0 ]
+    }, {
+      "id" : "t3",
+      "prompt_ids" : [ 0, 17872, 42, 7369, 253, 11295, 1128, 5879, 253, 1502, 47, 198, 21350, 42 ],
+      "response_ids" : [ 9805, 0 ]
+    }, {
+      "id" : "t4",
+      "prompt_ids" : [ 0, 17872, 42, 1978, 253, 11295, 1341, 1003, 253, 1685, 47, 198, 21350, 42 ],
+      "response_ids" : [ 9805, 0 ]
+    }, {
+      "id" : "t5",
+      "prompt_ids" : [ 0, 17872, 42, 1431, 897, 11295, 15328, 3524, 47, 198, 21350, 42 ],
+      "response_ids" : [ 787, 0 ]
+    }, {
+      "id" : "t6",
+      "prompt_ids" : [ 0, 17872, 42, 4184, 511, 11295, 12345, 7964, 47, 198, 21350, 42 ],
+      "response_ids" : [ 787, 0 ]
+    }, {
+      "id" : "t7",
+      "prompt_ids" : [ 0, 17872, 42, 19811, 897, 11295, 1398, 457, 582, 4047, 47, 198, 21350, 42 ],
+      "response_ids" : [ 787, 0 ]
+    }, {
+      "id" : "t8",
+      "prompt_ids" : [ 0, 17872, 42, 7369, 11295, 42769, 511, 18087, 47, 198, 21350, 42 ],
+      "response_ids" : [ 787, 0 ]
+    } ],
+    "validation" : [ {
+      "id" : "v1",
+      "prompt_ids" : [ 0, 17872, 42, 1978, 253, 11295, 5811, 2205, 253, 1230, 47, 198, 21350, 42 ],
+      "response_ids" : [ 9805, 0 ]
+    }, {
+      "id" : "v2",
+      "prompt_ids" : [ 0, 17872, 42, 1978, 253, 11295, 1578, 946, 253, 1341, 47, 198, 21350, 42 ],
+      "response_ids" : [ 9805, 0 ]
+    }, {
+      "id" : "v3",
+      "prompt_ids" : [ 0, 17872, 42, 4184, 511, 11295, 2966, 6708, 47, 198, 21350, 42 ],
+      "response_ids" : [ 787, 0 ]
+    }, {
+      "id" : "v4",
+      "prompt_ids" : [ 0, 17872, 42, 7369, 897, 11295, 5079, 457, 787, 2728, 47, 198, 21350, 42 ],
+      "response_ids" : [ 787, 0 ]
+    } ],
+    "bos" : 0,
+    "eos" : 0,
+    "padding" : 0
+  },
+  "sequence" : 32,
+  "vocabulary" : 49152,
+  "steps" : 8,
+  "accumulation" : 2,
+  "learning_rate" : 0.003000000026077032,
+  "rank" : 4,
+  "alpha" : 8,
+  "dropout" : 0.05000000074505806,
+  "seed" : 42,
+  "uniform_supervised_tokens_per_update" : 4,
+  "data_metrics" : {
+    "train" : {
+      "examples" : 8,
+      "supervised_tokens" : 16,
+      "real_input_tokens" : 111,
+      "padded_input_slots" : 256,
+      "padding_fraction" : 0.56640625
+    },
+    "validation" : {
+      "examples" : 4,
+      "supervised_tokens" : 8,
+      "real_input_tokens" : 58,
+      "padded_input_slots" : 128,
+      "padding_fraction" : 0.546875
+    }
+  },
+  "selected_targets" : true,
+  "base_fingerprint" : "10ddb8897db7254c932fd688fa64882717127afc0d426f1214df9a8b93884c6d",
+  "base_parameter_values" : 134515008,
+  "adapter_parameter_values" : 230400,
+  "initial_adapter_sha256" : "0156b4363185440a96585dd7312eab558f27c8e9eeb796b0ac0e25e3574a0c28",
+  "train_identity" : "packed-tokens:v1:sha256:84f9f86d29e4984e25d62607485430cc58d6367bde4b9cd564f6cedf24d66751:32:49152:0:-100:false:loss-mask:sha256:c34451da97c7d51a53e079db2fcdf28de711f556718a9a131ab55ccae660ab4a:selected-targets:v1",
+  "validation_identity" : "packed-tokens:v1:sha256:16ab68ae84e019c860a6a008d869445e6acda0da00112fd9edb15448921f2a28:32:49152:0:-100:false:loss-mask:sha256:458eb2dc7647a67010d81568065853cac626d0660c4bce906370c213221fe757:selected-targets:v1"
+}

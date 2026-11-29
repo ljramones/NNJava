@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "passed": true,
+  "verification_only": true,
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.11.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.5.3",
+    "numpy": "2.2.2"
+  },
+  "prepared_sha256": "0d773e2682853b4796c1740fdf97c58a4e8a8d2bbc6984c1384d5be868936cd1",
+  "cohorts": {
+    "all-dense": {
+      "passed": true,
+      "supervised_targets": 256,
+      "cross_entropy": 5.550585746765137,
+      "logits_compared": 65536,
+      "maximum_logit_absolute_error": 5.923211574554443e-07,
+      "gradient_values_compared": 26784,
+      "maximum_gradient_absolute_error": 1.2665987014770508e-07,
+      "maximum_gradient_relative_l2": 1.1687893505031817e-06,
+      "minimum_gradient_cosine": 0.9999999999993172
+    },
+    "all-selected": {
+      "passed": true,
+      "supervised_targets": 256,
+      "cross_entropy": 5.550585746765137,
+      "logits_compared": 65536,
+      "maximum_logit_absolute_error": 5.923211574554443e-07,
+      "gradient_values_compared": 26784,
+      "maximum_gradient_absolute_error": 1.2665987014770508e-07,
+      "maximum_gradient_relative_l2": 1.1687893505031817e-06,
+      "minimum_gradient_cosine": 0.9999999999993172
+    }
+  },
+  "dtype": "float32",
+  "device": "cpu",
+  "attention": "eager",
+  "gates": {
+    "logits": ".003 + .0003 * abs(reference)",
+    "gradient_absolute": "3e-4 * max(1,abs(reference))",
+    "gradient_relative_l2": 0.01,
+    "gradient_cosine": 0.9999
+  },
+  "scope": "Full-parameter evaluation-mode VJP on the declared small decoder; Java separately checks dropout, optimizer and resume. No PyTorch operational dependency."
+}

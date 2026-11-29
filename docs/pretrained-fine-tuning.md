@@ -60,6 +60,24 @@ the exact Java artifact/class hashes, data, manifest, recipe and payload identit
 it preserves the original source/command provenance separately and runs new
 independent/timing/diagnostic phases. Existing evidence is never overwritten.
 
+For opt-in selected-position projection, add `--selected-targets`; it creates a
+distinct prepared recipe, compact target fields and Trainer binding. The
+[selected-position guide](selected-position-readout.md) explains the public API.
+To qualify and alternate dense/selected timing on the same real weights and
+fixture, including an independent fully supervised small-decoder control, run:
+
+```sh
+python3 tools/qualify_selected_readout.py \
+  --model-dir /tmp/nnjava-smollm2-validation \
+  --reference-python /path/to/pinned-reference-env/bin/python \
+  --output target/selected-readout-comparison
+```
+
+This driver retains the original dense checkpoint hashes and assigns each policy
+its own CPU oracle. It checks initial/final independent references before timing;
+`--qualification-only` omits measurements. The [results and evidence](selected-readout-validation-2026-11-28.md)
+keep projected rows, decoder inputs and supervised targets separate.
+
 For a matched optimization comparison, preserve the accepted baseline **before**
 installing changed artifacts, then pass its snapshot to the new qualification:
 

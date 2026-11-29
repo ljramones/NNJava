@@ -49,6 +49,12 @@ For packing without additional context fragmentation, choose
 also documents dynamic padding, stable length buckets and padded token budgets.
 These options apply to finite indexed corpora and preserve response loss masks.
 
+Both token-dataset builders also accept `.selectedTargets(true)` to add compact
+`selected_indices`/`selected_labels`. The [selected-position guide](selected-position-readout.md)
+binds them to FP32 vocabulary projection with full decoder context. Input budgets
+still count padded inputs; fully supervised batches may pay gather overhead
+without reducing projected work.
+
 | Batch field | Type/shape | Meaning |
 | --- | --- | --- |
 | `tokens` | INT32 `[B,T]` | Inputs; padding is a valid vocabulary ID |

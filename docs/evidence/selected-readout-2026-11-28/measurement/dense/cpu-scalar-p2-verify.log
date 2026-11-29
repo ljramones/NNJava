@@ -1,0 +1,9 @@
+vectrix checkpoint=2 qualification update 1/8 loss 7.842860
+vectrix checkpoint=2 qualification update 2/8 loss 6.266531
+vectrix checkpoint=2 qualification update 3/8 loss 4.670185
+vectrix checkpoint=2 qualification update 4/8 loss 3.717072
+vectrix checkpoint=2 qualification update 5/8 loss 2.032834
+vectrix checkpoint=2 qualification update 6/8 loss 1.624454
+vectrix checkpoint=2 qualification update 7/8 loss 1.055402
+vectrix checkpoint=2 qualification update 8/8 loss 1.000612
+Accepted pretrained fine-tuning: vectrix, verify, checkpoint=2
