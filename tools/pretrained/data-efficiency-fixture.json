@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "name": "NNJava variable-length Java response fixture",
+  "provenance": "Original caller-owned examples for packing, masking and batching qualification; not a model-quality benchmark.",
+  "train": [
+    {"id":"train-01","prompt":"Java: is int primitive?","response":"yes"},
+    {"id":"train-02","prompt":"Name the Java keyword used to inherit from a class.","response":"extends"},
+    {"id":"train-03","prompt":"In Java, an array has three elements. What exception is thrown when code tries to read the element at index three?","response":"ArrayIndexOutOfBoundsException."},
+    {"id":"train-04","prompt":"Can a Java class directly extend two different classes?","response":"No. A class has one direct superclass."},
+    {"id":"train-05","prompt":"Java: is null an object?","response":"no"},
+    {"id":"train-06","prompt":"A Java method acquires a monitor with synchronized. If the method throws an exception, is the monitor released?","response":"Yes, the monitor is released when execution leaves the synchronized region."},
+    {"id":"train-07","prompt":"Name the Java interface commonly used for an object that can be closed in try-with-resources.","response":"AutoCloseable"},
+    {"id":"train-08","prompt":"Which Java keyword prevents a local variable from being assigned a second value?","response":"final"},
+    {"id":"train-09","prompt":"Java: does String.equals compare text?","response":"yes"},
+    {"id":"train-10","prompt":"In Java, what is the first valid index of a nonempty array?","response":"zero"},
+    {"id":"train-11","prompt":"A Java program has two references to the same mutable list. If one reference adds an element, can the change be observed through the other reference?","response":"Yes. Both references point to the same list."},
+    {"id":"train-12","prompt":"What Java keyword starts an exception handler?","response":"catch"},
+    {"id":"train-13","prompt":"Java: can an interface declare a default method?","response":"yes"},
+    {"id":"train-14","prompt":"A Java resource is created by a try-with-resources statement. Does its close method run when the body exits through a return statement?","response":"Yes. The resource is closed before the method returns."},
+    {"id":"train-15","prompt":"Which Java keyword creates an object using a constructor?","response":"new"},
+    {"id":"train-16","prompt":"When a Java method receives an object reference, is that reference passed by value?","response":"Yes. Java passes the reference value, not the caller's variable."}
+  ],
+  "validation": [
+    {"id":"validation-01","prompt":"Java: is boolean primitive?","response":"yes"},
+    {"id":"validation-02","prompt":"Which Java keyword declares that a class implements an interface?","response":"implements"},
+    {"id":"validation-03","prompt":"A Java string reference is null. What exception results from invoking length on that reference?","response":"NullPointerException."},
+    {"id":"validation-04","prompt":"Can a Java class implement several interfaces?","response":"Yes. A class may implement multiple interfaces."},
+    {"id":"validation-05","prompt":"Java: does an array have a fixed length?","response":"yes"},
+    {"id":"validation-06","prompt":"A Java class has a private field. Can unrelated code directly access that field without reflection?","response":"No. Private access is restricted to the declaring nest."},
+    {"id":"validation-07","prompt":"Which Java keyword names the current object inside an instance method?","response":"this"},
+    {"id":"validation-08","prompt":"A Java method overrides another method. Does dynamic dispatch use the runtime class of the receiver?","response":"Yes. The runtime receiver class selects the overriding implementation."}
+  ]
+}
