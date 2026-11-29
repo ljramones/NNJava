@@ -7,6 +7,8 @@ import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
 
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,6 +26,7 @@ import java.util.zip.CheckedOutputStream;
 public final class StateArchive {
     private static final int MAGIC = 0x4e4e4a43;
     private static final int VERSION = 1;
+    private static final int PAYLOAD_BLOCK_BYTES = 64 * 1024;
 
     private StateArchive() {
     }
@@ -41,7 +44,8 @@ public final class StateArchive {
             try (var stream = new CheckedOutputStream(new BufferedOutputStream(Files.newOutputStream(temporary),64*1024), new CRC32()); var out = new DataOutputStream(stream)) {
                 out.writeInt(MAGIC);
                 out.writeInt(VERSION);
-                writeTensors(out, checkpoint.model.tensors());
+                var block = ByteBuffer.allocate(PAYLOAD_BLOCK_BYTES).order(ByteOrder.BIG_ENDIAN);
+                writeTensors(out, checkpoint.model.tensors(), block);
                 writeStrings(out, checkpoint.model.aliases());
                 writeLongs(out, checkpoint.model.trainingState());
                 writeStrings(out, checkpoint.model.configuration());
@@ -50,7 +54,7 @@ public final class StateArchive {
                     out.writeUTF(checkpoint.auxiliary.kind());
                     writeStrings(out, checkpoint.auxiliary.configuration());
                     writeLongs(out, checkpoint.auxiliary.counters());
-                    writeTensors(out, checkpoint.auxiliary.tensors());
+                    writeTensors(out, checkpoint.auxiliary.tensors(), block);
                 }
                 writeStrings(out, checkpoint.metadata);
                 long crc = stream.getChecksum().getValue();
@@ -74,10 +78,11 @@ public final class StateArchive {
             if (in.readInt() != MAGIC || in.readInt() != VERSION) {
                 throw new IOException("Unsupported NNJava checkpoint header/version");
             }
-            StateDict model = new StateDict(readTensors(in, counted), readStrings(in), readLongs(in), readStrings(in));
+            var block = ByteBuffer.allocate(PAYLOAD_BLOCK_BYTES).order(ByteOrder.BIG_ENDIAN);
+            StateDict model = new StateDict(readTensors(in, counted, block), readStrings(in), readLongs(in), readStrings(in));
             ComponentState auxiliary = null;
             if (in.readBoolean()) {
-                auxiliary = new ComponentState(in.readUTF(), readStrings(in), readLongs(in), readTensors(in, counted));
+                auxiliary = new ComponentState(in.readUTF(), readStrings(in), readLongs(in), readTensors(in, counted, block));
             }
             Map<String, String> metadata = readStrings(in);
             long actual = checked.getChecksum().getValue();
@@ -93,7 +98,7 @@ public final class StateArchive {
         }
     }
 
-    private static void writeTensors(DataOutputStream out, Map<String, TensorSnapshot> tensors) throws IOException {
+    private static void writeTensors(DataOutputStream out, Map<String, TensorSnapshot> tensors, ByteBuffer block) throws IOException {
         out.writeInt(tensors.size());
         for (String name : new TreeSet<>(tensors.keySet())) {
             TensorSnapshot tensor = tensors.get(name);
@@ -107,32 +112,41 @@ public final class StateArchive {
                 out.writeLong(dimension);
             }
             out.writeInt(Math.toIntExact(tensor.shape().elements()));
-            switch (tensor.dtype()) {
-                case FP32 -> {
-                    for (float value : (float[]) tensor.valuesCopy()) {
-                        out.writeFloat(value);
-                    }
-                }
-                case INT32 -> {
-                    for (int value : (int[]) tensor.valuesCopy()) {
-                        out.writeInt(value);
-                    }
-                }
-                case BOOL -> {
-                    for (boolean value : (boolean[]) tensor.valuesCopy()) {
-                        out.writeBoolean(value);
-                    }
-                }
-                case FP16, BF16 -> {
-                    for (short value : tensor.shorts()) {
-                        out.writeShort(value);
-                    }
-                }
-            }
+            writePayload(out, tensor, block);
         }
     }
 
-    private static Map<String, TensorSnapshot> readTensors(DataInputStream in, CountedInput counted) throws IOException {
+    /** One bounded buffer per archive; snapshot copies and v1 NaN canonicalization remain unchanged. */
+    private static void writePayload(DataOutputStream out, TensorSnapshot tensor, ByteBuffer block) throws IOException {
+        Object data = tensor.valuesCopy();
+        int length = Math.toIntExact(tensor.shape().elements()), stride = tensor.dtype().bytes();
+        for (int offset = 0; offset < length; ) {
+            int count = Math.min(length - offset, block.capacity() / stride);
+            block.clear();
+            switch (tensor.dtype()) {
+                case FP32 -> {
+                    var values = (float[]) data;
+                    for (int i = 0; i < count; i++) block.putInt(Float.floatToIntBits(values[offset + i]));
+                }
+                case INT32 -> {
+                    var values = (int[]) data;
+                    for (int i = 0; i < count; i++) block.putInt(values[offset + i]);
+                }
+                case BOOL -> {
+                    var values = (boolean[]) data;
+                    for (int i = 0; i < count; i++) block.put((byte) (values[offset + i] ? 1 : 0));
+                }
+                case FP16, BF16 -> {
+                    var values = (short[]) data;
+                    for (int i = 0; i < count; i++) block.putShort(values[offset + i]);
+                }
+            }
+            out.write(block.array(), 0, count * stride);
+            offset += count;
+        }
+    }
+
+    private static Map<String, TensorSnapshot> readTensors(DataInputStream in, CountedInput counted, ByteBuffer block) throws IOException {
         int count = count(in);
         Map<String, TensorSnapshot> result = new LinkedHashMap<>();
         for (int i = 0; i < count; i++) {
@@ -152,43 +166,52 @@ public final class StateArchive {
             if (shape.elements() != n || Math.multiplyExact((long) n, dtype.bytes()) > counted.remaining() - Long.BYTES) {
                 throw new IOException("Invalid/truncated tensor payload");
             }
-            TensorSnapshot tensor;
-            switch (dtype) {
-                case FP32 -> {
-                    float[] data = new float[n];
-                    for (int j = 0; j < n; j++) {
-                        data[j] = in.readFloat();
-                    }
-                    tensor = new TensorSnapshot(shape, data);
-                }
-                case INT32 -> {
-                    int[] data = new int[n];
-                    for (int j = 0; j < n; j++) {
-                        data[j] = in.readInt();
-                    }
-                    tensor = new TensorSnapshot(shape, data);
-                }
-                case BOOL -> {
-                    boolean[] data = new boolean[n];
-                    for (int j = 0; j < n; j++) {
-                        data[j] = in.readBoolean();
-                    }
-                    tensor = new TensorSnapshot(shape, data);
-                }
-                case FP16, BF16 -> {
-                    short[] data = new short[n];
-                    for (int j = 0; j < n; j++) {
-                        data[j] = in.readShort();
-                    }
-                    tensor = new TensorSnapshot(shape, dtype, data);
-                }
-                default -> throw new IOException("Unknown dtype");
-            }
+            TensorSnapshot tensor = readPayload(in, shape, dtype, n, block);
             if (result.putIfAbsent(name, tensor) != null) {
                 throw new IOException("Duplicate tensor name");
             }
         }
         return result;
+    }
+
+    private static TensorSnapshot readPayload(DataInputStream in, Shape shape, DType dtype, int length, ByteBuffer block) throws IOException {
+        Object data = switch (dtype) {
+            case FP32 -> new float[length];
+            case INT32 -> new int[length];
+            case BOOL -> new boolean[length];
+            case FP16, BF16 -> new short[length];
+        };
+        int stride = dtype.bytes();
+        for (int offset = 0; offset < length; ) {
+            int count = Math.min(length - offset, block.capacity() / stride);
+            in.readFully(block.array(), 0, count * stride);
+            block.clear();
+            switch (dtype) {
+                case FP32 -> {
+                    var values = (float[]) data;
+                    for (int i = 0; i < count; i++) values[offset + i] = Float.intBitsToFloat(block.getInt());
+                }
+                case INT32 -> {
+                    var values = (int[]) data;
+                    for (int i = 0; i < count; i++) values[offset + i] = block.getInt();
+                }
+                case BOOL -> {
+                    var values = (boolean[]) data;
+                    for (int i = 0; i < count; i++) values[offset + i] = block.get() != 0;
+                }
+                case FP16, BF16 -> {
+                    var values = (short[]) data;
+                    for (int i = 0; i < count; i++) values[offset + i] = block.getShort();
+                }
+            }
+            offset += count;
+        }
+        return switch (dtype) {
+            case FP32 -> new TensorSnapshot(shape, (float[]) data);
+            case INT32 -> new TensorSnapshot(shape, (int[]) data);
+            case BOOL -> new TensorSnapshot(shape, (boolean[]) data);
+            case FP16, BF16 -> new TensorSnapshot(shape, dtype, (short[]) data);
+        };
     }
 
     private static int count(DataInputStream in) throws IOException {

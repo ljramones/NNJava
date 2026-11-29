@@ -62,6 +62,15 @@ class TrainingCostReportTest(unittest.TestCase):
         changed = copy.deepcopy(report); changed["seed_sha256"] = "c" * 64
         with self.assertRaises(ValueError): self.validate(changed)
 
+    def test_nonfinite_fractional_or_negative_timing_counters_cannot_pass(self):
+        for value in (float("nan"), float("inf"), 1.5, -1):
+            report = self.report(); report["samples"][0]["synchronized_wall_ns"] = value
+            with self.assertRaises(ValueError): self.validate(report)
+            report = self.report(); report["samples"][0]["attribution"]["operation_ns"]["other_execute"] = value
+            with self.assertRaises(ValueError): self.validate(report)
+            report = self.io_report(); report["samples"][0]["stages"]["archive_read"]["elapsed_ns"] = value
+            with self.assertRaises(ValueError): self.validate(report)
+
 
 if __name__ == "__main__":
     unittest.main()

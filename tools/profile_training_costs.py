@@ -31,12 +31,15 @@ def validate_report(report, variant, phase, policy, prepared_hash, seed_hash):
         if gate["compared_values"] <= 0 or report["diagnostics_only"] is not True or len(report["samples"]) != 1:
             raise ValueError("Missing readout correctness or diagnostic attribution")
         sample = report["samples"][0]; profile = sample["attribution"]
-        if sample["step"] != 4 or sample["supervised_tokens"] != 4 or not math.isfinite(sample["loss"]) or sample["synchronized_wall_ns"] <= 0 or profile["serialized"] is not True:
+        if (sample["step"] != 4 or sample["supervised_tokens"] != 4 or not math.isfinite(sample["loss"])
+                or type(sample["synchronized_wall_ns"]) is not int or sample["synchronized_wall_ns"] <= 0 or profile["serialized"] is not True):
             raise ValueError("Invalid synchronized diagnostic sample")
         for name in ("readout_forward", "readout_input_backward", "cross_entropy_forward", "cross_entropy_backward"):
             if profile["counts"].get(name) != 2 or profile["operation_ns"].get(name, 0) <= 0:
                 raise ValueError("Missing expected two-microbatch readout bucket: " + name)
-        if sum(profile["operation_ns"].values()) > sample["synchronized_wall_ns"] or any(n < 0 for n in profile["operation_ns"].values()):
+        if (any(type(n) is not int or n < 0 for n in profile["operation_ns"].values())
+                or any(type(n) is not int or n < 0 for n in profile["counts"].values())
+                or sum(profile["operation_ns"].values()) > sample["synchronized_wall_ns"]):
             raise ValueError("Invalid attribution sum")
     elif phase == "io-prepare":
         if report["seed_sha256"] != seed_hash or report["seed_bytes"] <= 0 or gate["compared_values"] <= 0:
@@ -48,7 +51,8 @@ def validate_report(report, variant, phase, policy, prepared_hash, seed_hash):
             if sample["iteration"] != index or set(sample["stages"]) != set(STAGES):
                 raise ValueError("Missing IO stage")
             for stage in sample["stages"].values():
-                if stage["elapsed_ns"] <= 0 or stage["gc_millis"] < 0 or stage["transfers"]["serialized"] is not False:
+                if (type(stage["elapsed_ns"]) is not int or stage["elapsed_ns"] <= 0 or type(stage["gc_millis"]) is not int
+                        or stage["gc_millis"] < 0 or stage["transfers"]["serialized"] is not False):
                     raise ValueError("IO timing contains serialized operation instrumentation")
     else:
         raise ValueError("Unknown phase")
@@ -91,6 +95,7 @@ def main():
                 "consumer_class_sha256": {str(p.relative_to(ROOT)): digest(p) for p in paths["cpu-scalar"][0].rglob("*.class")},
                 "prepared_sha256": prepared_hash, "oracle_sha256": oracle_hashes, "qualification_source_commit": qualification["source_commit"],
                 "manifest": qualification["manifest"], "dataset_sha256": qualification["dataset_sha256"], "commands": []}
+    metadata["program_sha256"] = {str(p): digest(p) for p in (ROOT / "tools/profile_training_costs.py", ROOT / "tools/qualify_pretrained_finetuning.py")}
     args.output = args.output.resolve(); args.output.mkdir(parents=True)
     baseline_paths, baseline_hashes = None, {}
     if args.baseline_artifacts:
@@ -133,7 +138,7 @@ def main():
                     key = f"{implementation}:{variant}"
                     io.setdefault(key, []).append(worker(variant, 0, "io", f"{implementation}-{variant}-io-{fork}", implementation))
         if digest(args.seed) != seed_hash: raise ValueError("IO seed changed")
-    for mapping in (metadata["artifact_sha256"], {str(ROOT / p): h for p, h in metadata["consumer_class_sha256"].items()}, oracle_hashes, baseline_hashes):
+    for mapping in (metadata["artifact_sha256"], {str(ROOT / p): h for p, h in metadata["consumer_class_sha256"].items()}, oracle_hashes, baseline_hashes, metadata["program_sha256"]):
         if any(digest(Path(p)) != h for p, h in mapping.items()): raise ValueError("Profile artifacts/oracle changed")
     summary = dict(metadata, accepted=True, readout=readout, io=io, seed_sha256=seed_hash,
                    seed_path=None if args.seed is None else str(args.seed.resolve()),
