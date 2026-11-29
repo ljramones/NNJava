@@ -1,0 +1,34 @@
+import org.dynamisengine.nn.io.*;
+import org.dynamisengine.nn.state.*;
+import org.dynamisengine.nn.tensor.*;
+import java.nio.file.Path;
+import java.util.Map;
+
+// Run only against the preserved scalar-element v1 codec; this generates independent legacy bytes.
+public class ArchiveFixtureWriter {
+    public static void main(String[] args) throws Exception {
+        int[] patterns = {0, 0x80000000, 1, 0x80000001, 0x7f800000, 0xff800000,
+                0x7f7fffff, 0xff7fffff, 0x7fa12345, 0xffc12345, 0x3f800001, 0xbf800001};
+        float[] floats = new float[32769];
+        int[] integers = new int[16385];
+        boolean[] booleans = new boolean[65537];
+        short[] halves = new short[65537], bfloats = new short[65537];
+        for (int i = 0; i < floats.length; i++) floats[i] = Float.intBitsToFloat(patterns[i % patterns.length]);
+        for (int i = 0; i < integers.length; i++) integers[i] = i * 0x9e3779b9;
+        for (int i = 0; i < booleans.length; i++) {
+            booleans[i] = i % 3 != 0;
+            halves[i] = (short) i;
+            bfloats[i] = (short) ~i;
+        }
+        var tensors = Map.of("fp32", new TensorSnapshot(Shape.of(floats.length), floats),
+                "int32", new TensorSnapshot(Shape.of(integers.length), integers),
+                "bool", new TensorSnapshot(Shape.of(booleans.length), booleans),
+                "fp16", new TensorSnapshot(Shape.of(halves.length), DType.FP16, halves),
+                "bf16", new TensorSnapshot(Shape.of(bfloats.length), DType.BF16, bfloats),
+                "empty", new TensorSnapshot(Shape.of(0), new float[0]));
+        var model = new StateDict(tensors, Map.of("tied", "fp32"), Map.of("counter", 7L), Map.of("unicode", "\0\uD83D\uDE00é"));
+        var auxiliary = new ComponentState("fixture", Map.of(), Map.of("steps", 9L),
+                Map.of("scalar", new TensorSnapshot(Shape.of(), new int[]{Integer.MIN_VALUE})));
+        StateArchive.write(Path.of(args[0]), new StateArchive.Loaded(model, auxiliary, Map.of("source", "scalar-element-v1")));
+    }
+}
