@@ -455,7 +455,7 @@ public final class PretrainedFineTuningConsumer {
         System.out.println("Accepted pretrained fine-tuning: " + provider + ", " + phase + ", checkpoint=" + segments);
     }
 
-    private record Settings(Path path, Map<String, Object> document, Path model, Path initial, int sequence, int steps,
+    record Settings(Path path, Map<String, Object> document, Path model, Path initial, int sequence, int steps,
                             int accumulation, float rate, String hash) {
         static Settings read(Path path, Path model) throws Exception {
             var data = JsonDocuments.read(path);
@@ -470,7 +470,7 @@ public final class PretrainedFineTuningConsumer {
         }
     }
 
-    private static final class Run implements AutoCloseable {
+    static final class Run implements AutoCloseable {
         final ExecutionContext context;
         final CausalLanguageModel model;
         final Lora plan;
@@ -569,10 +569,10 @@ public final class PretrainedFineTuningConsumer {
         }
     }
 
-    private record Step(Trainer.Evaluation training, Trainer.Progress progress) {
+    record Step(Trainer.Evaluation training, Trainer.Progress progress) {
     }
 
-    private static final class Errors {
+    static final class Errors {
         final boolean exact;
         long compared;
         double maximum, maxGradientRelative;
