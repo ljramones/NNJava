@@ -144,7 +144,10 @@ module now supplies a standard Llama adapter and [SmolLM2 CPU acceptance](pretra
 CPU L3 workflow acceptance is implemented with the `lm-pretraining` example.
 L4 FP32 acceptance is implemented with the `sft`/`lora` examples, independent factor
 gradient checks, unchanged frozen-base checks and native Metal/external JPMS tests.
-QLoRA, real-model adaptation quality and large-model training remain independent.
+The [pretrained LoRA consumer](pretrained-fine-tuning.md) adds bounded SmolLM2
+adaptation qualification, independent logits/gradients, full resume and measured
+CPU/Metal execution policies. QLoRA, general adaptation quality and full-parameter
+large-model training remain independent.
 [LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
 segment recomputation with module-state replay and Trainer execution-policy checks.
 Offloading and broader memory/precision policies remain open.

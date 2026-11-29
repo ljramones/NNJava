@@ -40,5 +40,6 @@ decoding and broader GPU platforms follow independently. The first CPU
 [LM training workflow](lm-training.md) now covers token data/packing, normalized
 loss/accumulation and evaluation/resume. [FP32 GPU training](gpu-training.md) now
 checks complete Metal updates in both modes and has a recorded scaling baseline.
-Larger training workloads, then SFT and LoRA, follow independently. This inference release does not
+FP32 SFT/LoRA, activation checkpointing and bounded real-model LoRA qualification
+are now implemented. Larger-corpus/full-parameter training follows independently. This inference release does not
 require completing that backlog.

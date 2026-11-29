@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Qualify real pretrained LoRA through an independent JPMS application, with isolated timing/diagnostics."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import subprocess
+
+from benchmark_inference import ROOT, NNJAVA_VERSION, distribution
+
+VARIANTS = {"cpu-scalar": ("vectrix", False), "cpu-simd": ("vectrix", True),
+            "metal-exact": ("vectrix-gpu-exact", False), "metal-throughput": ("dynamis-gpu-throughput", False)}
+
+
+def digest(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def module_path(repository, variant):
+    provider, simd = VARIANTS[variant]
+    def artifact(name, version=NNJAVA_VERSION, classifier=""):
+        suffix = f"-{classifier}" if classifier else ""
+        return repository / "org/dynamisengine" / name / version / f"{name}-{version}{suffix}.jar"
+    paths = [ROOT / "examples/finetuning-consumer/target/classes"]
+    paths += [artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-data", "nnjava-training", "nnjava-formats", "nnjava-pretrained", "nnjava-tokenizers")]
+    paths += [artifact(name, "4.1.0", "simd" if simd else "") for name in ("vectrix-core", "vectrix-ml")]
+    import xml.etree.ElementTree as ET
+    jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
+    paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
+    if provider == "vectrix":
+        paths.append(artifact("nnjava-backend-vectrix"))
+    else:
+        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "4.1.0")]
+        paths += [artifact(name, "1.14.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+    for path in paths:
+        if not path.exists():
+            raise FileNotFoundError(path)
+    return paths
+
+
+def java_command(paths, variant, heap="8g"):
+    provider, simd = VARIANTS[variant]
+    command = ["java", "-Xms256m", f"-Xmx{heap}"]
+    if simd:
+        command += ["--add-modules", "jdk.incubator.vector"]
+    if provider != "vectrix":
+        command += ["--add-modules", "org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal"]
+        for module, package in (("org.dynamisengine.vectrix.compute", "org.dynamisengine.vectrix.compute.kernels"),
+                                ("org.dynamisengine.gpu.primitives", "org.dynamisengine.gpu.primitives.kernels"),
+                                ("org.dynamisengine.gpu.primitives", "org.dynamisengine.gpu.primitives.metal")):
+            command += ["--add-opens", f"{module}/{package}=org.dynamisengine.gpu.api"]
+    return command + ["--module-path", os.pathsep.join(map(str, paths)), "-m", "example.nnjava.finetuning/example.PretrainedFineTuningConsumer"]
+
+
+def validate_report(report, variant, phase, policy, prepared_hash):
+    provider, simd = VARIANTS[variant]
+    if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"], report["simd"], report["prepared_sha256"]) != (1, True, provider, phase, policy, simd, prepared_hash):
+        raise ValueError("Worker identity/configuration mismatch")
+    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "4.1.0" or report["dynamisgpu"] != (None if provider == "vectrix" else "1.14.1"):
+        raise ValueError("Unexpected numerical dependency graph")
+    gate = report["correctness"]
+    if (gate["passed"] is not True or not math.isfinite(gate["max_absolute_error"]) or gate["max_absolute_error"] < 0
+            or phase != "reference" and gate["compared_values"] < 1 or provider != "dynamis-gpu-throughput" and gate["max_absolute_error"] != 0):
+        raise ValueError("Training correctness gate rejected")
+    if (not math.isfinite(gate["max_gradient_relative_l2"]) or not math.isfinite(gate["minimum_gradient_cosine"])
+            or not 0 <= gate["max_gradient_relative_l2"] <= .003 or not .9999 <= gate["minimum_gradient_cosine"] <= 1):
+        raise ValueError("Gradient accuracy gate rejected")
+    if phase in ("reference", "verify"):
+        result = report["qualification"]
+        for key in ("frozen_base_unchanged", "frozen_gradients_absent", "byte_identical_resume", "adapter_reload", "merge_parity", "bit_exact_unmerge"):
+            if result[key] is not True:
+                raise ValueError("Incomplete qualification: " + key)
+        if phase == "verify" and result["cross_provider_cpu_adapter_reload"] is not True:
+            raise ValueError("CPU adapter portability was not checked")
+        if result["training_after"]["loss"] >= result["training_before"]["loss"]:
+            raise ValueError("Training fixture did not learn")
+        for split in ("training_before", "training_after", "validation_before", "validation_after"):
+            if (not math.isfinite(result[split]["loss"]) or not math.isfinite(result[split]["perplexity"]) or result[split]["supervised_tokens"] <= 0):
+                raise ValueError("Invalid evaluation")
+    else:
+        if phase == "diagnostics":
+            if report["samples"] or not report["diagnostics"] or report["diagnostics"]["observed_peak_tensor_bytes"] < report["diagnostics"]["baseline_tensor_bytes"]:
+                raise ValueError("Invalid untimed diagnostics")
+        else:
+            if report["diagnostics"] is not None or len(report["samples"]) < 3:
+                raise ValueError("Timing mixed with diagnostics or missing samples")
+            for sample in report["samples"]:
+                if sample["step_ns"] <= 0 or sample["supervised_tokens"] <= 0 or not math.isfinite(sample["loss"]) or not math.isclose(sample["supervised_tokens_per_second"], sample["supervised_tokens"] * 1e9 / sample["step_ns"], rel_tol=1e-12):
+                    raise ValueError("Invalid timing sample")
+                expected = report["configuration"].get("supervised_tokens_per_update")
+                if expected is not None and sample["supervised_tokens"] != expected:
+                    raise ValueError("Timing reports cumulative epoch targets instead of update targets")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model-dir", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--manifest", type=Path, default=ROOT / "tools/pretrained/smollm2-135m.json")
+    parser.add_argument("--data", type=Path, default=ROOT / "tools/pretrained/finetuning-fixture.json")
+    parser.add_argument("--repository", type=Path, default=Path.home() / ".m2/repository")
+    parser.add_argument("--variants", default=",".join(VARIANTS))
+    parser.add_argument("--policies", default="0,2")
+    parser.add_argument("--forks", type=int, default=2)
+    parser.add_argument("--warmups", type=int, default=3)
+    parser.add_argument("--iterations", type=int, default=5)
+    parser.add_argument("--steps", type=int, default=8)
+    parser.add_argument("--sequence", type=int, default=32)
+    parser.add_argument("--rank", type=int, default=4)
+    parser.add_argument("--dropout", type=float, default=.05)
+    parser.add_argument("--learning-rate", type=float, default=.003)
+    parser.add_argument("--worker-timeout-seconds", type=int, default=1800)
+    parser.add_argument("--reference-python", type=Path, help="Optional existing environment matching pinned reference requirements; runs the independent PyTorch check")
+    parser.add_argument("--qualification-only", action="store_true", help="Run the correctness workflow without timing/diagnostic workers")
+    args = parser.parse_args()
+    variants = args.variants.split(","); policies = [int(x) for x in args.policies.split(",")]
+    if (not variants or len(set(variants)) != len(variants) or any(v not in VARIANTS for v in variants) or not policies or len(set(policies)) != len(policies)
+            or min(policies) < 0 or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.steps < max(2, args.warmups + args.iterations)
+            or args.worker_timeout_seconds < 1 or not 2 <= args.sequence <= 256 or not 1 <= args.rank <= 64 or not 0 <= args.dropout < 1
+            or not math.isfinite(args.learning_rate) or args.learning_rate <= 0):
+        parser.error("Choose unique known variants/policies and bounded positive run dimensions")
+    manifest = json.loads(args.manifest.read_text())
+    for name, expected in manifest["files"].items():
+        if digest(args.model_dir / name) != expected:
+            raise ValueError("Checkpoint asset differs from manifest: " + name)
+    paths = {v: module_path(args.repository, v) for v in set(variants) | {"cpu-scalar"}}
+    artifacts = {str(path): digest(path) for entries in paths.values() for path in entries if path.is_file()}
+    consumer_classes = {str(path.relative_to(ROOT)): digest(path) for path in (ROOT / "examples/finetuning-consumer/target/classes").rglob("*.class")}
+    args.output.mkdir(parents=True, exist_ok=True)
+    if any(args.output.iterdir()):
+        parser.error("Output must be empty; existing evidence is never overwritten")
+    metadata = {"schema": 1, "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)), "platform": platform.platform(),
+                "artifact_sha256": artifacts, "consumer_class_sha256": consumer_classes, "dataset_sha256": digest(args.data), "manifest": manifest, "order": []}
+    def worker(variant, phase, policy, name, extra=()):
+        out = args.output / name
+        command = java_command(paths[variant], variant) + ["--phase", phase, "--model-dir", str(args.model_dir.resolve()), "--output", str(out.resolve())]
+        if phase == "prepare":
+            for key, value in (("manifest", args.manifest.resolve()), ("data", args.data.resolve()), ("sequence", args.sequence), ("steps", args.steps), ("rank", args.rank), ("dropout", args.dropout), ("learning-rate", args.learning_rate)):
+                command += ["--" + key, str(value)]
+        else:
+            command += ["--prepared", str((args.output / "prepare/prepared.json").resolve()), "--provider", VARIANTS[variant][0], "--checkpoint-blocks", str(policy)]
+            if phase != "reference":
+                command += ["--reference", str((args.output / "reference").resolve())]
+            if phase in ("timing", "diagnostics"):
+                command += ["--warmups", str(args.warmups), "--iterations", str(args.iterations)]
+        command += list(extra)
+        metadata["order"].append({"variant": variant, "phase": phase, "policy": policy, "command": command, "output": name, "load_before": os.getloadavg()})
+        (args.output / "commands.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        print(f"Starting {name}", flush=True)
+        with (args.output / (name + ".log")).open("w") as stream:
+            subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=args.worker_timeout_seconds)
+        metadata["order"][-1]["load_after"] = os.getloadavg()
+        if phase == "prepare":
+            return
+        report = json.loads((out / "report.json").read_text())
+        validate_report(report, variant, phase, policy, digest(args.output / "prepare/prepared.json"))
+        return report
+    worker("cpu-scalar", "prepare", 0, "prepare")
+    reference = worker("cpu-scalar", "reference", 0, "reference")
+    qualification = {"cpu-scalar:0": reference}
+    for variant in variants:
+        for policy in policies:
+            if (variant, policy) == ("cpu-scalar", 0):
+                continue
+            qualification[f"{variant}:{policy}"] = worker(variant, "verify", policy, f"{variant}-p{policy}-verify")
+    exact_hashes = {}
+    for report in qualification.values():
+        if report["provider"] != "dynamis-gpu-throughput":
+            exact_hashes.setdefault(str(report["checkpoint_blocks"]), set()).add(report["qualification"]["final_checkpoint_sha256"])
+    if any(len(hashes) != 1 for hashes in exact_hashes.values()):
+        raise ValueError("Exact CPU/Metal checkpoints differ for the same execution policy")
+    independent = None
+    if args.reference_python:
+        script = ROOT / "tools/pretrained/generate_finetuning_reference.py"
+        command = [str(args.reference_python.resolve()), str(script), "--model-dir", str(args.model_dir.resolve()),
+                   "--prepared", str((args.output / "prepare/prepared.json").resolve()), "--reference-dir", str((args.output / "reference").resolve()),
+                   "--output", str((args.output / "independent-pytorch.json").resolve())]
+        metadata["order"].append({"phase": "independent-pytorch", "command": command, "program_sha256": digest(script)})
+        (args.output / "commands.json").write_text(json.dumps(metadata, indent=2) + "\n")
+        print("Starting independent PyTorch logits/gradient check", flush=True)
+        with (args.output / "independent-pytorch.log").open("w") as stream:
+            subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=args.worker_timeout_seconds)
+        independent = json.loads((args.output / "independent-pytorch.json").read_text())
+        if independent["passed"] is not True or independent["prepared_sha256"] != digest(args.output / "prepare/prepared.json"):
+            raise ValueError("Independent reference failed or used another cohort")
+    timing = {}; diagnostics = {}
+    if not args.qualification_only:
+        cohorts = [(variant, policy) for variant in variants for policy in policies]
+        for fork in range(args.forks):
+            for variant, policy in cohorts[fork % len(cohorts):] + cohorts[:fork % len(cohorts)]:
+                key = f"{variant}:p{policy}"
+                timing.setdefault(key, []).append(worker(variant, "timing", policy, f"{variant}-p{policy}-timing-{fork}"))
+        for variant, policy in cohorts:
+            diagnostics[f"{variant}:p{policy}"] = worker(variant, "diagnostics", policy, f"{variant}-p{policy}-diagnostics")
+    if any(digest(path) != checksum for path, checksum in artifacts.items()) or any(digest(ROOT / path) != checksum for path, checksum in consumer_classes.items()):
+        raise ValueError("Artifacts changed during qualification")
+    results = []
+    for cohort, runs in timing.items():
+        samples = [sample for run in runs for sample in run["samples"]]
+        results.append({"cohort": cohort, "forks": len(runs), "samples": len(samples), "step_ms": distribution([s["step_ns"] / 1e6 for s in samples]),
+                        "supervised_tokens_per_second": distribution([s["supervised_tokens_per_second"] for s in samples]), "diagnostics": diagnostics[cohort]["diagnostics"]})
+    summary = {**metadata, "accepted": True, "prepared_sha256": digest(args.output / "prepare/prepared.json"), "qualification": qualification, "results": results,
+               "exact_checkpoint_sha256_by_policy": {policy: next(iter(hashes)) for policy, hashes in exact_hashes.items()},
+               "independent_reference": independent,
+               "scope": "Real pretrained weights, original tiny response-only fixture; bounded pipeline qualification and measured tradeoffs, not general model quality or large-corpus training."}
+    (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (args.output / "commands.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    for result in results:
+        print(result["cohort"], "median step ms", result["step_ms"]["median"], "observed tensor peak", result["diagnostics"]["observed_peak_tensor_bytes"])
+
+
+if __name__ == "__main__":
+    main()

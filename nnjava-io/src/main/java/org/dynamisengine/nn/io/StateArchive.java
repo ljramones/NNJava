@@ -38,7 +38,7 @@ public final class StateArchive {
         Files.createDirectories(parent);
         Path temporary = Files.createTempFile(parent, ".nnjava-", ".tmp");
         try {
-            try (var stream = new CheckedOutputStream(Files.newOutputStream(temporary), new CRC32()); var out = new DataOutputStream(stream)) {
+            try (var stream = new CheckedOutputStream(new BufferedOutputStream(Files.newOutputStream(temporary),64*1024), new CRC32()); var out = new DataOutputStream(stream)) {
                 out.writeInt(MAGIC);
                 out.writeInt(VERSION);
                 writeTensors(out, checkpoint.model.tensors());
@@ -68,7 +68,8 @@ public final class StateArchive {
 
     public static Loaded read(Path path) throws IOException {
         long size = Files.size(path);
-        try (var counted = new CountedInput(Files.newInputStream(path), size);
+        // Buffer below the counter/checksum so read-ahead does not change logical remaining bytes or CRC boundaries.
+        try (var counted = new CountedInput(new BufferedInputStream(Files.newInputStream(path),64*1024), size);
              var checked = new CheckedInputStream(counted, new CRC32()); var in = new DataInputStream(checked)) {
             if (in.readInt() != MAGIC || in.readInt() != VERSION) {
                 throw new IOException("Unsupported NNJava checkpoint header/version");

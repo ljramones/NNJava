@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 
 parser = argparse.ArgumentParser()
@@ -75,6 +76,11 @@ training = [artifact(name, nnjava_version) for name in
              "nnjava-data", "nnjava-io", "nnjava-training", "nnjava-generation", "nnjava-backend-vectrix")]
 run("example.nnjava.training/example.LibraryConsumer",
     [root / "examples/consumer/target/classes", *training, *formats, *numerics])
+with tempfile.TemporaryDirectory(prefix="nnjava-finetuning-consumer-") as temporary:
+    run("example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
+        [root / "examples/finetuning-consumer/target/classes", *training, *formats, *numerics,
+         artifact("nnjava-pretrained", nnjava_version), artifact("nnjava-tokenizers", nnjava_version)],
+        "--phase", "self-test", "--model-dir", str(root / "nnjava-integration-tests/src/test/resources/pretrained/tied-llama"), "--output", temporary)
 inference = [artifact(name, nnjava_version) for name in
              ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-backend-vectrix")]
 run("example.nnjava.inference/example.InferenceConsumer",

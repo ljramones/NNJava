@@ -163,8 +163,10 @@ python3 tools/verify_module_consumers.py --gpu-metal
 The small CPU examples verify response-only learning, unchanged frozen weights,
 byte-identical resume and adapter reload/merge/unmerge. The external GPU-only
 JPMS consumer checks both Metal modes with the CPU numerical backend absent.
-These are deterministic API/correctness fixtures, not real-model quality or
-training-performance measurements.
+These are deterministic API/correctness fixtures. The separate
+[pretrained-model workflow](pretrained-fine-tuning.md) exercises actual SmolLM2
+weights, its full vocabulary and tokenizer, and adds independent gradient checks
+and isolated measurements on a declared small text fixture.
 
 Recorded [2026-11-28 validation](evidence/fine-tuning-2026-11-28.json) contains
 420 passing Java tests in each scalar/Metal and SIMD/Metal suite, 19 portable

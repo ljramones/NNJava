@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "name": "nnjava-java-yes-no-v1",
+  "provenance": "Original deterministic NNJava API qualification fixture; no external dataset. Not a model-quality benchmark.",
+  "train": [
+    {"id":"t1","prompt":"Question: Is Java a programming language?\nAnswer:","response":" yes"},
+    {"id":"t2","prompt":"Question: Can Java arrays store several values?\nAnswer:","response":" yes"},
+    {"id":"t3","prompt":"Question: Does a Java class define a type?\nAnswer:","response":" yes"},
+    {"id":"t4","prompt":"Question: Can a Java method return a value?\nAnswer:","response":" yes"},
+    {"id":"t5","prompt":"Question: Is every Java integer negative?\nAnswer:","response":" no"},
+    {"id":"t6","prompt":"Question: Are all Java strings empty?\nAnswer:","response":" no"},
+    {"id":"t7","prompt":"Question: Must every Java list have one element?\nAnswer:","response":" no"},
+    {"id":"t8","prompt":"Question: Does Java forbid all loops?\nAnswer:","response":" no"}
+  ],
+  "validation": [
+    {"id":"v1","prompt":"Question: Can a Java variable hold a number?\nAnswer:","response":" yes"},
+    {"id":"v2","prompt":"Question: Can a Java program call a method?\nAnswer:","response":" yes"},
+    {"id":"v3","prompt":"Question: Are all Java numbers zero?\nAnswer:","response":" no"},
+    {"id":"v4","prompt":"Question: Does every Java array have no elements?\nAnswer:","response":" no"}
+  ]
+}

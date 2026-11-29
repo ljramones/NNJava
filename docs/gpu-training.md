@@ -119,6 +119,9 @@ The [recorded validation and scaling baseline](gpu-training-validation-2026-11-2
 includes two fixture sizes, both GPU modes, scalar/SIMD CPU controls, raw reports
 and separate memory/transfer diagnostics. The larger fixture reaches about
 7,685/6,858 valid tokens/s on exact/throughput Metal; the smaller remains faster
-on CPU. These results do not predict real-model training performance.
+on CPU. These results do not predict real-model training performance. The separate
+[pretrained LoRA workflow](pretrained-fine-tuning.md) now measures bounded SmolLM2
+adaptation, with its full 49,152-token vocabulary and explicitly declared text
+fixture; it preserves separate qualification for full-parameter pretraining.
 
 The existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged.

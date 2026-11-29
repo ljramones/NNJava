@@ -14,6 +14,7 @@
         <module>formats-consumer</module>
         <module>pretrained-consumer</module>
         <module>text-consumer</module>
+        <module>finetuning-consumer</module>
     </modules>
     <profiles>
         <profile>

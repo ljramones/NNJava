@@ -59,6 +59,11 @@ and truncation. Where a
 numerical primitive is missing, record the Vectrix kernel requirement separately;
 examples must not implement replacement numerical kernels.
 
+The independent [pretrained fine-tuning consumer](pretrained-fine-tuning.md) also
+loads actual SmolLM2 weights/tokenizer, trains LoRA under both execution policies,
+checks adapter portability and full resume, and separates timing from diagnostics.
+Its original tiny data recipe remains application-owned.
+
 The [LLM roadmap](llm-roadmap.md) defines the L1-L6 delivery gates. EX-11 is the
 first real-model GPU inference task, independent of later LM training. It must
 validate reference logits, sampling, and cache growth, and measure the complete

@@ -144,6 +144,8 @@ with the throughput provider in the consumer runner.
 
 This establishes CPU and native Metal pretrained-model acceptance. Quantized
 placement, shared-cache orchestration, batching,
-long-context behavior, corpus training and further model-family adapters remain
-separate milestones. The [verification record](evidence/dependency-security-2026-11-27.json)
+long-context behavior, full-parameter corpus training and further model-family
+adapters remain separate milestones. [Bounded real-model LoRA qualification](pretrained-fine-tuning.md)
+now adds actual pretrained-weight adaptation, independent gradients, checkpoint
+resume and measured CPU/Metal execution policies on a small declared fixture. The [verification record](evidence/dependency-security-2026-11-27.json)
 links the captured scalar/SIMD reports and test commands.
