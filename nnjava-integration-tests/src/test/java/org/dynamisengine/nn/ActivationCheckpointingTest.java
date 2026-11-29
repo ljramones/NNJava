@@ -1,8 +1,5 @@
 package org.dynamisengine.nn;
 
-import java.util.LinkedHashMap;
-import org.dynamisengine.nn.training.Checkpoint;
-
 import org.dynamisengine.nn.data.DataLoader;
 import org.dynamisengine.nn.data.SupervisedTokenDataset;
 import org.dynamisengine.nn.io.StateDict;
@@ -10,6 +7,7 @@ import org.dynamisengine.nn.nn.*;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.Shape;
+import org.dynamisengine.nn.training.Checkpoint;
 import org.dynamisengine.nn.training.Losses;
 import org.dynamisengine.nn.training.Optimizers;
 import org.dynamisengine.nn.training.Trainer;
@@ -20,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -28,53 +27,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class ActivationCheckpointingTest {
     @TempDir
     Path temporary;
-
-    @Test void moduleForwardFailuresRestoreRandomStateAndNoGradientCallsRunOnlyOnce() {
-        try (var context=ExecutionContext.cpu(); var module=new Dropout(context,.2f,42); var input=context.full(Shape.of(2,3),1,true)) {
-            var before=module.trainingState();
-            try (var tape=context.gradientTape()) {
-                assertThrows(IllegalArgumentException.class, () -> Recomputation.apply(List.of(module),List.of(input),values -> {
-                    try (var ignored=module.forward(values.getFirst())) { throw new IllegalArgumentException("after dropout"); }
-                }));
-                assertEquals(before,module.trainingState()); assertSame(tape,context.activeTape());
-            }
-            var calls=new AtomicInteger();
-            try (var value=Recomputation.apply(List.of(module),List.of(input),values -> { calls.incrementAndGet(); return module.forward(values.getFirst()); })) { }
-            assertEquals(1,calls.get());
-        }
-    }
-
-    @Test void deferredRecomputationFailureDrainsAllBuffers() {
-        var backend=new DeferredBackend();
-        var context=ExecutionContext.create(backend);
-        try {
-            try (var x=context.full(Shape.of(2),2,true)) {
-                var calls=new AtomicInteger();
-                try (var tape=context.gradientTape(); var result=tape.checkpoint(List.of(x),List.of(),values -> {
-                    if (calls.incrementAndGet()==2) { backend.failNextKernel=true; }
-                    return Ops.square(values.getFirst());
-                }); var loss=Ops.sum(result)) {
-                    assertThrows(IllegalStateException.class, () -> tape.backward(loss));
-                }
-            }
-        } finally { assertThrows(IllegalStateException.class,context::close); }
-        assertTrue(backend.allocations.stream().allMatch(org.dynamisengine.nn.backend.Buffer::isClosed));
-    }
-
-    @Test void legacyTrainerMetadataOnlyMigratesToDefaultExecutionPolicies() throws Exception {
-        var path=temporary.resolve("legacy-policy.nnj");
-        try (var context=ExecutionContext.cpu(); var model=definition().build(context); var copy=definition().build(context); var data=data();
-             var loader=DataLoader.builder(context,data).batchSize(1).build(); var fresh=DataLoader.builder(context,data).batchSize(1).build(); var trainer=trainer(model)) {
-            trainer.fit(loader,1); trainer.save(path,loader); var current=Checkpoint.read(path);
-            var metadata=new LinkedHashMap<>(current.metadata()); metadata.put("trainer.version","3"); metadata.remove("trainer.execution");
-            Checkpoint.write(path,new Checkpoint.Loaded(current.model(),current.optimizer(),metadata));
-            trainer.restore(path,loader);
-            copy.activationCheckpointing(ActivationCheckpointing.everyBlock()); var before=StateDict.capture(copy);
-            try (var checkpointed=trainer(copy)) { assertThrows(IllegalArgumentException.class, () -> checkpointed.restore(path,fresh)); }
-            assertEquals(0,fresh.state().cursor()); assertEquals(before.trainingState(),copy.trainingState());
-            before.tensors().forEach((name,value) -> { try (var actual=copy.namedParameters().get(name).value()) { assertArrayEquals(value.floats(),actual.toFloatArray()); } });
-        }
-    }
 
     private static CausalLanguageModel.Definition definition() {
         return CausalLanguageModel.builder().name("checkpointing-test").vocabularySize(12).modelWidth(8).blockCount(3).contextLength(8)
@@ -112,6 +64,79 @@ class ActivationCheckpointingTest {
                 }
             }
         });
+    }
+
+    @Test
+    void moduleForwardFailuresRestoreRandomStateAndNoGradientCallsRunOnlyOnce() {
+        try (var context = ExecutionContext.cpu(); var module = new Dropout(context, .2f, 42); var input = context.full(Shape.of(2, 3), 1, true)) {
+            var before = module.trainingState();
+            try (var tape = context.gradientTape()) {
+                assertThrows(IllegalArgumentException.class, () -> Recomputation.apply(List.of(module), List.of(input), values -> {
+                    try (var ignored = module.forward(values.getFirst())) {
+                        throw new IllegalArgumentException("after dropout");
+                    }
+                }));
+                assertEquals(before, module.trainingState());
+                assertSame(tape, context.activeTape());
+            }
+            var calls = new AtomicInteger();
+            try (var value = Recomputation.apply(List.of(module), List.of(input), values -> {
+                calls.incrementAndGet();
+                return module.forward(values.getFirst());
+            })) {
+            }
+            assertEquals(1, calls.get());
+        }
+    }
+
+    @Test
+    void deferredRecomputationFailureDrainsAllBuffers() {
+        var backend = new DeferredBackend();
+        var context = ExecutionContext.create(backend);
+        try {
+            try (var x = context.full(Shape.of(2), 2, true)) {
+                var calls = new AtomicInteger();
+                try (var tape = context.gradientTape(); var result = tape.checkpoint(List.of(x), List.of(), values -> {
+                    if (calls.incrementAndGet() == 2) {
+                        backend.failNextKernel = true;
+                    }
+                    return Ops.square(values.getFirst());
+                }); var loss = Ops.sum(result)) {
+                    assertThrows(IllegalStateException.class, () -> tape.backward(loss));
+                }
+            }
+        } finally {
+            assertThrows(IllegalStateException.class, context::close);
+        }
+        assertTrue(backend.allocations.stream().allMatch(org.dynamisengine.nn.backend.Buffer::isClosed));
+    }
+
+    @Test
+    void legacyTrainerMetadataOnlyMigratesToDefaultExecutionPolicies() throws Exception {
+        var path = temporary.resolve("legacy-policy.nnj");
+        try (var context = ExecutionContext.cpu(); var model = definition().build(context); var copy = definition().build(context); var data = data();
+             var loader = DataLoader.builder(context, data).batchSize(1).build(); var fresh = DataLoader.builder(context, data).batchSize(1).build(); var trainer = trainer(model)) {
+            trainer.fit(loader, 1);
+            trainer.save(path, loader);
+            var current = Checkpoint.read(path);
+            var metadata = new LinkedHashMap<>(current.metadata());
+            metadata.put("trainer.version", "3");
+            metadata.remove("trainer.execution");
+            Checkpoint.write(path, new Checkpoint.Loaded(current.model(), current.optimizer(), metadata));
+            trainer.restore(path, loader);
+            copy.activationCheckpointing(ActivationCheckpointing.everyBlock());
+            var before = StateDict.capture(copy);
+            try (var checkpointed = trainer(copy)) {
+                assertThrows(IllegalArgumentException.class, () -> checkpointed.restore(path, fresh));
+            }
+            assertEquals(0, fresh.state().cursor());
+            assertEquals(before.trainingState(), copy.trainingState());
+            before.tensors().forEach((name, value) -> {
+                try (var actual = copy.namedParameters().get(name).value()) {
+                    assertArrayEquals(value.floats(), actual.toFloatArray());
+                }
+            });
+        }
     }
 
     @Test

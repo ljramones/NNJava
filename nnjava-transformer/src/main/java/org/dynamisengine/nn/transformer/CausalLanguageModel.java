@@ -157,6 +157,36 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
      * Training/full-sequence positions are INT32 [batch,1,time]; inference sessions retain their own offsets.
      */
     public Tensor forward(Tensor tokens, Tensor allowed, Tensor positions) {
+        validateForward(tokens, allowed, positions);
+        return compute(tokens, allowed, null, positions);
+    }
+
+    /**
+     * Full FP32 decoder context with projection only at selected flattened [batch,time] rows.
+     * Indexes are INT32 [N], nonempty, strictly increasing and within tokens.shape().elements().
+     * Returns owned FP32 [N,vocabulary]; original token positions and attention remain unchanged.
+     */
+    public Tensor forwardSelected(Tensor tokens, Tensor allowed, Tensor positions, Tensor selectedRows) {
+        validateForward(tokens, allowed, positions);
+        context.requireContext(selectedRows);
+        if (inferenceOnly) throw new UnsupportedOperationException("Selected readout requires an FP32 parameter model");
+        if (selectedRows.dtype() != DType.INT32 || selectedRows.shape().rank() != 1 || selectedRows.shape().elements() == 0
+                || selectedRows.shape().elements() > tokens.shape().elements()) {
+            throw new IllegalArgumentException("Selected rows must be nonempty INT32 [N] within the flattened token grid");
+        }
+        int previous = -1;
+        for (int row : selectedRows.toIntArray()) {
+            if (row <= previous || row >= tokens.shape().elements()) throw new IllegalArgumentException("Selected rows must be ordered, unique and in range");
+            previous = row;
+        }
+        if (!context.supports(Operation.GATHER, DType.FP32)
+                || context.activeTape() != null && !context.supports(Operation.SCATTER_ADD, DType.FP32)) {
+            throw new UnsupportedOperationException("Selected readout requires gather and its training scatter-add capability");
+        }
+        return compute(tokens, allowed, null, positions, selectedRows);
+    }
+
+    private void validateForward(Tensor tokens, Tensor allowed, Tensor positions) {
         validateTokens(tokens);
         validateMask(allowed, tokens.shape().dimension(0), tokens.shape().dimension(1), tokens.shape().dimension(1));
         if (positions != null) {
@@ -170,7 +200,6 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
                 }
             }
         }
-        return compute(tokens, allowed, null, positions);
     }
 
     /**
@@ -213,6 +242,10 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
     }
 
     private Tensor compute(Tensor tokens, Tensor allowed, CachedAttention[] caches, Tensor positions) {
+        return compute(tokens, allowed, caches, positions, null);
+    }
+
+    private Tensor compute(Tensor tokens, Tensor allowed, CachedAttention[] caches, Tensor positions, Tensor selectedRows) {
         try (Tensor embedded = embedding.forward(tokens)) {
             Tensor hidden = embeddingDropout.forward(embedded);
             try {
@@ -227,6 +260,13 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
                     i += count;
                 }
                 try (Tensor normalized = finalNorm == null ? hidden.retain() : finalNorm.forward(hidden)) {
+                    if (selectedRows != null) {
+                        try (var packed = Ops.contiguous(normalized);
+                             var flat = Ops.reshape(packed, Shape.of(tokens.shape().elements(), definition.modelWidth));
+                             var selected = Ops.gather(flat, 0, selectedRows)) {
+                            return output.forward(selected);
+                        }
+                    }
                     return output.forward(normalized);
                 }
             } finally {

@@ -20,7 +20,7 @@ public final class SupervisedTokenDataset implements SequenceDataset {
         mask = TokenCorpus.of(builder.masks);
         try {
             packed = PackedTokenDataset.builder(tokens).lossMask(mask).sequenceLength(builder.width).vocabularySize(builder.vocabulary)
-                    .paddingToken(builder.padding).ignoreIndex(builder.ignore).packing(builder.packing).build();
+                    .paddingToken(builder.padding).ignoreIndex(builder.ignore).packing(builder.packing).selectedTargets(builder.selectedTargets).build();
         } catch (RuntimeException | Error error) {
             closeHeap(tokens);
             closeHeap(mask);
@@ -76,6 +76,7 @@ public final class SupervisedTokenDataset implements SequenceDataset {
         private final List<int[]> documents = new ArrayList<>(), masks = new ArrayList<>();
         private int width = 128, vocabulary, padding, ignore = -100;
         private TokenPacking packing = TokenPacking.FILL_ROWS;
+        private boolean selectedTargets;
 
         private Builder() {
         }
@@ -145,6 +146,12 @@ public final class SupervisedTokenDataset implements SequenceDataset {
 
         public Builder packing(TokenPacking value) {
             packing = Objects.requireNonNull(value);
+            return this;
+        }
+
+        /** Also emit selected_indices/selected_labels; dense tokens, labels and context fields remain available. */
+        public Builder selectedTargets(boolean value) {
+            selectedTargets = value;
             return this;
         }
 

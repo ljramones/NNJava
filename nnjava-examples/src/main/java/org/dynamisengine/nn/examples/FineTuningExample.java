@@ -33,6 +33,10 @@ public final class FineTuningExample {
     }
 
     public static void run(boolean adapters, boolean checkpointed) throws Exception {
+        run(adapters, checkpointed, false);
+    }
+
+    public static void run(boolean adapters, boolean checkpointed, boolean selected) throws Exception {
         var definition = CausalLanguageModel.builder().name("fine-tuning-example").vocabularySize(10).modelWidth(8).blockCount(2).contextLength(8)
                 .attention(a -> a.queryHeads(2).keyValueHeads(1).rotaryPositions()).feedForward(f -> f.hiddenWidth(12).swiGlu())
                 .tieInputOutputEmbeddings(false).seed(42).define();
@@ -47,7 +51,7 @@ public final class FineTuningExample {
             ModelDefinitions.write(description, definition.specification());
             try (var context = ExecutionContext.cpu(); var model = definition.build(context);
                  var copy = CausalLanguageModel.Definition.fromSpec(ModelDefinitions.read(description)).build(context);
-                 var data = SupervisedTokenDataset.builder().vocabularySize(10).sequenceLength(4)
+                 var data = SupervisedTokenDataset.builder().vocabularySize(10).sequenceLength(4).selectedTargets(selected)
                          .example(new int[]{1, 2}, new int[]{3, 4, 9}).example(new int[]{4, 5}, new int[]{6, 7, 9}).example(new int[]{2}, new int[]{3, 9}).build();
                  var training = DataLoader.builder(context, data).batchSize(1).shuffle(true).seed(123).build();
                  var resumed = DataLoader.builder(context, data).batchSize(1).shuffle(true).seed(123).build()) {
@@ -67,7 +71,7 @@ public final class FineTuningExample {
                     model.activationCheckpointing(org.dynamisengine.nn.transformer.ActivationCheckpointing.everyBlock());
                     copy.activationCheckpointing(org.dynamisengine.nn.transformer.ActivationCheckpointing.everyBlock());
                 }
-                try (var trainer = trainer(model); var restored = trainer(copy)) {
+                try (var trainer = trainer(model, selected); var restored = trainer(copy, selected)) {
                     var before = trainer.evaluate(training);
                     trainer.fit(training, null, 30, 2);
                     trainer.save(partial, training);
@@ -117,7 +121,7 @@ public final class FineTuningExample {
                         }
                     }).sum();
                     System.out.printf("%s response-only perplexity: %.3f -> %.3f; trainable values: %d; frozen base unchanged; exact resume%s%n",
-                            (checkpointed ? "Checkpointed " : "") + (adapters ? "LoRA" : "SFT"), before.perplexity(), after.perplexity(), trainable, adapters ? "; adapter reload/merge/unmerge verified" : "");
+                            (selected ? "Selected " : "") + (checkpointed ? "Checkpointed " : "") + (adapters ? "LoRA" : "SFT"), before.perplexity(), after.perplexity(), trainable, adapters ? "; adapter reload/merge/unmerge verified" : "");
                 }
             }
         } finally {
@@ -139,10 +143,11 @@ public final class FineTuningExample {
         }
     }
 
-    private static Trainer trainer(CausalLanguageModel model) {
-        return Trainer.builder().model(model).fields("tokens", "labels").accumulationSteps(2)
-                .forward("sft-packed:v1", batch -> {
+    private static Trainer trainer(CausalLanguageModel model, boolean selected) {
+        return Trainer.builder().model(model).fields("tokens", selected ? "selected_labels" : "labels").accumulationSteps(2)
+                .forward(selected ? "sft-selected:v1" : "sft-packed:v1", batch -> {
                     try (var t = batch.get("tokens"); var m = batch.get("allowed"); var p = batch.get("positions")) {
+                        if (selected) try (var indexes = batch.get("selected_indices")) { return model.forwardSelected(t, m, p, indexes); }
                         return model.forward(t, m, p);
                     }
                 })

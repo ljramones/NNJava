@@ -17,6 +17,7 @@ public final class Examples {
             System.out.println("sft                Response-only supervision, selected trainable parameters and exact resume");
             System.out.println("lora               Frozen-base LoRA, adapter reload, merge/unmerge and exact resume");
             System.out.println("activation-checkpointing  Recomputed LoRA blocks, response masks and exact resume");
+            System.out.println("selected-readout   Project supervised positions, checkpointed LoRA and exact resume");
             System.out.println("autoencoder        Trainer, shuffled data, evaluation and checkpoint resume");
             System.out.println("cnn                Convolution/pooling image classifier, validation and resume");
             System.out.println("rnn                Vanilla recurrent short-sequence recall, validation and resume");
@@ -35,6 +36,7 @@ public final class Examples {
             case "sft" -> FineTuningExample.run(false);
             case "lora" -> FineTuningExample.run(true);
             case "activation-checkpointing" -> FineTuningExample.run(true, true);
+            case "selected-readout" -> FineTuningExample.run(true, true, true);
             case "autoencoder" -> AutoencoderTrainingExample.main(new String[0]);
             case "cnn" -> CnnTrainingExample.main(new String[0]);
             case "rnn" -> RecurrentTrainingExample.run(org.dynamisengine.nn.nn.RecurrentCell.Kind.RNN);

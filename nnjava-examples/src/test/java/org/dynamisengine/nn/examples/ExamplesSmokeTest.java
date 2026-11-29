@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Test;
  */
 class ExamplesSmokeTest {
     @Test
+    void selectedReadoutTrainsReloadsAndResumes() throws Exception {
+        Examples.main(new String[]{"selected-readout"});
+    }
+
+    @Test
     void checkpointedLoraTrainsReloadsAndResumes() throws Exception {
         Examples.main(new String[]{"activation-checkpointing"});
     }

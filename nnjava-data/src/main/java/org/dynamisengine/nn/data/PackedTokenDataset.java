@@ -16,6 +16,7 @@ public final class PackedTokenDataset implements SequenceDataset {
     private final int width, vocabulary, padding, ignore;
     private final List<List<Fragment>> rows;
     private final String identity;
+    private final boolean selectedTargets;
     private boolean closed;
 
     private PackedTokenDataset(Builder builder) {
@@ -25,6 +26,7 @@ public final class PackedTokenDataset implements SequenceDataset {
         padding = builder.padding;
         ignore = builder.ignore;
         lossMask = builder.lossMask;
+        selectedTargets = builder.selectedTargets;
         if (width < 1 || vocabulary < 1 || padding < 0 || padding >= vocabulary || ignore >= 0 && ignore < vocabulary) {
             throw new IllegalArgumentException("Invalid token dataset width, vocabulary, padding, or ignore index");
         }
@@ -72,7 +74,8 @@ public final class PackedTokenDataset implements SequenceDataset {
         rows = List.copyOf(result);
         identity = "packed-tokens:v1:" + corpus.identity() + ":" + width + ":" + vocabulary + ":" + padding + ":" + ignore + ":" + (builder.packing != TokenPacking.NONE)
                 + (lossMask == null ? "" : ":loss-mask:" + lossMask.identity())
-                + (builder.packing == TokenPacking.PRESERVE_CONTEXT ? ":preserve-context:v1" : "");
+                + (builder.packing == TokenPacking.PRESERVE_CONTEXT ? ":preserve-context:v1" : "")
+                + (selectedTargets ? ":selected-targets:v1" : "");
     }
 
     public static Builder builder(TokenCorpus corpus) {
@@ -97,6 +100,7 @@ public final class PackedTokenDataset implements SequenceDataset {
 
     /**
      * Fields: tokens/labels [B,T], positions [B,1,T], allowed [B,1,T,T]. True means allowed.
+     * With selectedTargets, also emits INT32 selected_indices/selected_labels [N] in flattened row order.
      */
     @Override
     public Batch batch(ExecutionContext context, int[] indices) {
@@ -165,6 +169,19 @@ public final class PackedTokenDataset implements SequenceDataset {
             fields.put("labels", context.tensor(labels, Shape.of(indices.length, width)));
             fields.put("positions", context.tensor(positions, Shape.of(indices.length, 1, width)));
             fields.put("allowed", context.tensor(allowed, Shape.of(indices.length, 1, width, width)));
+            if (selectedTargets) {
+                int count = 0;
+                for (int label : labels) if (label != ignore) count++;
+                int[] selectedIndices = new int[count], selectedLabels = new int[count];
+                for (int i = 0, next = 0; i < labels.length; i++) {
+                    if (labels[i] != ignore) {
+                        selectedIndices[next] = i;
+                        selectedLabels[next++] = labels[i];
+                    }
+                }
+                fields.put("selected_indices", context.tensor(selectedIndices, Shape.of(count)));
+                fields.put("selected_labels", context.tensor(selectedLabels, Shape.of(count)));
+            }
             return new Batch(fields);
         } catch (RuntimeException | Error error) {
             fields.values().forEach(Tensor::close);
@@ -191,6 +208,7 @@ public final class PackedTokenDataset implements SequenceDataset {
         private TokenCorpus lossMask;
         private int width = 128, vocabulary, padding, ignore = -100;
         private TokenPacking packing = TokenPacking.FILL_ROWS;
+        private boolean selectedTargets;
 
         private Builder(TokenCorpus corpus) {
             this.corpus = Objects.requireNonNull(corpus);
@@ -223,6 +241,12 @@ public final class PackedTokenDataset implements SequenceDataset {
 
         public Builder packing(TokenPacking value) {
             packing = Objects.requireNonNull(value);
+            return this;
+        }
+
+        /** Also materialize compact labels and flattened row indexes, without removing decoder context. */
+        public Builder selectedTargets(boolean value) {
+            selectedTargets = value;
             return this;
         }
 

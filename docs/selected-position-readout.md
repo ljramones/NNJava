@@ -1,85 +1,110 @@
 # Selected-position vocabulary readout
 
-Status: planned next implementation slice after the
-[readout and checkpoint profiling batch](readout-and-checkpoint-costs-2026-11-28.md).
-This is an opt-in library primitive for applications that train sparse targets.
+`CausalLanguageModel.forwardSelected` projects only requested token rows across
+the vocabulary. Both token-dataset builders offer `.selectedTargets(true)` to
+prepare matching compact labels and indexes. Full decoder context, attention,
+positions and ordinary Trainer objectives remain available.
 
-## Motivation and boundaries
+## Fluent training binding
 
-The current real-model fixture projects 64 positions per optimizer update across
-49,152 classes but supervises only four targets. Its scalar/SIMD CPU readout has
-material measured cost; Metal's projection cost is much smaller. Smaller logits
-can also reduce activation payload at longer sequence lengths. Qualify actual
-end-to-end gains independently on CPU and Metal before recommending this path.
+```java
+try (var data = SupervisedTokenDataset.builder()
+        .vocabularySize(vocabularySize).sequenceLength(contextLength)
+        .packing(TokenPacking.PRESERVE_CONTEXT).selectedTargets(true)
+        .example(promptIds, responseIds).build();
+     var loader = DataLoader.builder(context, data)
+        .batchSize(4).tokenBudget(512).shuffle(true).seed(42).build();
+     var trainer = Trainer.builder().model(model)
+        .fields("tokens", "selected_labels").accumulationSteps(4)
+        .forward("causal-selected:v1", batch -> {
+            try (var tokens = batch.get("tokens"); var allowed = batch.get("allowed");
+                 var positions = batch.get("positions"); var rows = batch.get("selected_indices")) {
+                return model.forwardSelected(tokens, allowed, positions, rows);
+            }
+        })
+        .optimizer(Optimizers.adamW().learningRate(.001f).define())
+        .clipGlobalNorm(1).build()) {
+    trainer.fit(loader, 10);
+    trainer.save(Path.of("selected-training.nnj"), loader);
+}
+```
 
-Keep every original input token, attention mask and position through the decoder.
-Unsupervised prompt tokens still provide context and can receive input gradients
-from later supervised tokens. Select hidden rows only at the readout boundary.
-Default dense forward, inference sessions and pretrained weight mappings retain
-their behavior. This does not introduce QLoRA, mixed precision or chunked loss.
+Applications supply a matching FP32 model/context, vocabulary, tokenization and
+BOS/EOS policy. Enable the same dataset fields for validation. Ordinary cross
+entropy, accuracy, valid-token weighting and perplexity operate on compact labels
+without changing the generic Trainer or adding transformer dependencies to it.
 
-## Proposed module/API slice
+## Dataset fields and ownership
 
-Names below describe the intended surface and may be refined during implementation.
+The option is supported by `PackedTokenDataset` and `SupervisedTokenDataset`.
+Existing fields remain unchanged:
 
-- `nnjava-transformer`: add an explicit `forwardSelected(tokens, allowed,
-  positions, selectedRows)` returning FP32 `[N,vocabulary]`. INT32 `[N]` indexes
-  address flattened `[batch,time]` rows. Validate context, type, rank, range and
-  ordered unique indexes before stochastic/model execution. Use existing gather
-  and deterministic scatter-add operations. Keep the full decoder and final
-  normalization computation initially, selecting immediately before projection.
-- `nnjava-data`: add an opt-in dataset builder option that emits
-  `selected_indices` and `selected_labels` alongside existing dense fields.
-  Construct these from already available host integer arrays during batch
-  materialization. Index order is the original flattened row order, selecting
-  exactly labels unequal to the configured ignore index. Dynamic padding must
-  use actual batch width. Bind the option in checkpoint identity; defaults and
-  their identities remain unchanged.
-- `nnjava-training`: retain the generic Trainer and ordinary cross entropy.
-  Applications bind `selected_labels` as target and pass `selected_indices` to
-  the new model method in `BatchForward`. No transformer dependency is added to
-  training or data, and no data dependency is added to transformer.
-- `nnjava-examples` and the external pretrained consumer: provide fluent binding
-  examples with a new stable forward identity. Both training and validation
-  datasets enable the same target fields. Empty selections are ignored by Trainer
-  before forward; the direct model method can require a positive selection.
+| Field | Shape/type | Meaning |
+| --- | --- | --- |
+| `tokens`, `labels` | INT32 `[B,T]` | Original inputs and shifted dense targets |
+| `positions` | INT32 `[B,1,T]` | Original fragment-local positions |
+| `allowed` | BOOL `[B,1,T,T]` | Causal document-local attention |
+| `selected_indices` | INT32 `[N]` | Flattened input-grid rows in increasing order |
+| `selected_labels` | INT32 `[N]` | Corresponding labels unequal to the ignore index |
 
-This composition keeps target weighting explicit and avoids extra label downloads
-to discover selected positions during GPU execution. Host integer metadata
-preparation is not numerical CPU fallback. Device capability checks must fail
-explicitly where gather/backward is unavailable; do not silently use a CPU backend.
+Indexes use the **actual padded batch width**, including with dynamic padding,
+length buckets and token budgets. They are constructed from existing host integer
+arrays before upload. Selection does not change packing, split contexts, remove
+prompt inputs or alter response-mask alignment. Budget still counts input slots,
+including unsupervised context; it does not count only selected targets.
 
-## Correctness and persistence gates
+`Batch` owns all fields; `get()` returns a retained handle to close. All-ignored
+batches contain empty compact fields. Trainer skips their forward/optimizer work
+and does not advance model random streams; empty selections need not be passed
+to the model directly. Defaults retain the original four fields and identities.
 
-Compare dense and selected objectives at identical weights, with dropout disabled:
-prompt/response masks, document isolation, fragment boundaries, ignored padding,
-variable widths, batch sizes, tails and all-ignored batches. Verify all trainable
-gradients, including tied embedding/readout accumulation and frozen-base LoRA.
-Invalid selections must not consume random state or mutate leaves.
+## Direct model contract
 
-Retain dropout/recomputation replay, token-normalized accumulation, moments,
-evaluation cursor preservation and byte-identical resume within each policy.
-The existing default dense checkpoints must retain their original hashes. A
-selected consumer uses distinct target fields, dataset identity and forward ID;
-it must reject incompatible Trainer checkpoints before mutation while accepting
-the same portable architecture/weights.
+`forwardSelected(tokens, allowed, positions, selectedRows)` returns an owned FP32
+`[N,vocabulary]` tensor. `selectedRows` must be INT32 `[N]`, nonempty, strictly
+increasing, unique and within flattened `[batch,time]`. All inputs belong to the
+model context. Invalid selection metadata is rejected before stochastic forward
+work or model mutation. INT32 metadata validation may read indexes to the host;
+it does not invoke a CPU numerical backend.
 
-Use the independent pinned FP32 reference for logits at selected positions and
-full parameter/factor gradients. Preserve exact CPU/Metal equality for each
-execution recipe and existing throughput bounds. Do not widen gates to absorb a
-new reduction order. Cover output-weight training as well as frozen projections;
-an inference-only gather check does not establish training correctness.
+The full decoder and final normalization run first; rows are gathered immediately
+before projection. Prompt representations can still receive gradients through
+attention. Gather backward uses existing deterministic scatter-add operations.
+Tied/untied output weights and unmerged FP32 LoRA remain supported. Selecting
+rows does not make quantized inference weights trainable; frozen inference models
+reject this entry point. Required gather/backward capability fails explicitly.
 
-## Measurements and follow-up
+Ordinary dense forward and inference sessions retain their APIs. Architecture
+configuration, parameter names and portable model/adapter weights are unchanged.
 
-Run a separate selected-target cohort with the same original pretrained model,
-initialization, corpus and eight-update recipe. Keep default dense qualification
-as a regression. Use two fresh timing forks with three warmups/five measured
-updates, and separate untimed diagnostics. Report target counts, projected rows,
-logit/gradient payloads, transfer calls, allocations, tensor/native peaks and
-whole-update latency. Retain independent provenance and CPU oracles as needed.
+## Trainer checkpoints and random state
 
-An all-supervised corpus may gain nothing and pay gather overhead; qualify it as
-a control. Full-parameter, long-context and larger-corpus performance remain
-separate evidence. Base-fingerprint reuse and adapter-bound resumable archives
-are later persistence work requiring explicit mutation/identity contracts.
+The dataset option participates in checkpoint identity. Use compact target fields
+and a distinct stable `BatchForward` identity as shown above; the bindings reject
+incompatible Trainer checkpoints before mutation. To change readout policy, start
+a new Trainer run from compatible model/adapter weights. Default dense checkpoints
+remain a separate regression gate.
+
+Dropout before selection retains complete decoder execution. Dropout inside a
+LoRA output projection sees fewer rows and can consume a different stream than
+dense execution. Qualify stochastic trajectories and byte-identical resume within
+each chosen policy. Checkpoint recomputation, token-normalized windows and
+mid-epoch variable-batch resume use the existing Trainer contracts.
+
+## Examples and qualification
+
+```sh
+mvn install
+mvn -f nnjava-examples/pom.xml exec:java -Dexec.args=selected-readout
+```
+
+The small example trains checkpointed LoRA through compact targets, verifies
+unchanged frozen weights, exact resume and adapter reload/merge/unmerge. CPU and
+native Metal checks also cover full trainable tied weights, normalization variants,
+invalid metadata, failure rollback, ignored windows and dense/selected gradients.
+
+Measure whole updates before choosing the option for an application. Fully
+supervised rows can pay gather overhead without reducing projected work. Real
+pretrained qualification and the all-supervised control use separate cohorts,
+CPU oracles, independent references, timing and untimed diagnostics. Keep PyTorch
+verification-only. Mixed precision, offloading and QLoRA remain separate work.
