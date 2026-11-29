@@ -81,6 +81,16 @@ Maintain deterministic accumulation, exact-provider bits and throughput bounds.
 and memory separately. Demonstrate resource cleanup and retained recomputation
 memory benefits; reject speed improvements that silently change memory policy.
 
+The first implementation reuses three role-specific zero-offset buffers within
+one throughput batched matrix product. Each input slice is copied before its
+GEMM, and each result is copied to its output slice before scratch is overwritten.
+Scratch recording handles close at the end of that logical call; upstream
+commands/recordings retain native storage through execution or abort. There is
+no cross-call cache, new submission grouping, or changed numerical kernel. Native
+tests cover distinct heads, tiled shapes, broadcasts/strides, allocation/submission
+failures, delayed completion and capture/replay/abort. Matched measurements decide
+whether this scoped change is accepted; broader allocation/submission work remains.
+
 ## 3. Measure packing, then add length/token-budget batching — DATA-02
 
 The fixed qualification recipe pads 56.6% of training input slots. Existing

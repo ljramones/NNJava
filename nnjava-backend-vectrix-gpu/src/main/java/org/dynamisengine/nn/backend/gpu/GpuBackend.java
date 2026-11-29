@@ -530,10 +530,17 @@ public final class GpuBackend implements Backend {
     }
 
     private void matrixProduct(GpuCommandEncoder encoder, KernelCall call) {
+        GpuGemmScratch workspace = mode == GpuMode.THROUGHPUT ? new GpuGemmScratch(this) : null;
+        try (workspace) {
+            matrixProduct(encoder, call, workspace);
+        }
+    }
+
+    private void matrixProduct(GpuCommandEncoder encoder, KernelCall call, GpuGemmScratch workspace) {
         Shape shape = call.output().layout().shape();
         int rank = shape.rank();
         if (rank == 2) {
-            matrix(encoder, call);
+            matrix(encoder, call, workspace);
             return;
         }
         long m = shape.dimension(rank - 2), n = shape.dimension(rank - 1);
@@ -552,11 +559,11 @@ public final class GpuBackend implements Backend {
             var a = new KernelTensor(call.inputs().getFirst().buffer(), new TensorLayout(Shape.of(m, k), new long[]{left.stride(rank - 2), left.stride(rank - 1)}, ao));
             var b = new KernelTensor(call.inputs().get(1).buffer(), new TensorLayout(Shape.of(k, n), new long[]{right.stride(rank - 2), right.stride(rank - 1)}, bo));
             var out = new KernelTensor(call.output().buffer(), new TensorLayout(Shape.of(m, n), new long[]{n, 1}, call.output().layout().offset() + index * m * n));
-            matrix(encoder, new KernelCall(Operation.MATMUL, List.of(a, b), out, 0));
+            matrix(encoder, new KernelCall(Operation.MATMUL, List.of(a, b), out, 0), workspace);
         }
     }
 
-    private void matrix(GpuCommandEncoder encoder, KernelCall call) {
+    private void matrix(GpuCommandEncoder encoder, KernelCall call, GpuGemmScratch workspace) {
         try (var scratch = new GpuScratch(this)) {
             var a = call.inputs().getFirst();
             var b = call.inputs().get(1);
@@ -566,11 +573,11 @@ public final class GpuBackend implements Backend {
             if (!matrixLayout(b.layout())) {
                 b = GpuScratch.flat(scratch.packed(encoder, b, false), b.layout().shape());
             }
-            matrixProduct2D(encoder, new KernelCall(Operation.MATMUL, List.of(a, b), call.output(), 0));
+            matrixProduct2D(encoder, new KernelCall(Operation.MATMUL, List.of(a, b), call.output(), 0), workspace);
         }
     }
 
-    private void matrixProduct2D(GpuCommandEncoder encoder, KernelCall call) {
+    private void matrixProduct2D(GpuCommandEncoder encoder, KernelCall call, GpuGemmScratch workspace) {
         KernelTensor a = call.inputs().get(0), b = call.inputs().get(1), out = call.output();
         int m = Math.toIntExact(a.layout().shape().dimension(0));
         int k = Math.toIntExact(a.layout().shape().dimension(1));
@@ -596,41 +603,21 @@ public final class GpuBackend implements Backend {
             if (throughputGemm == null) {
                 throughputGemm = GemmF16.create(gpu, GemmF16.Input.FP32, Precision.FP32);
             }
-            List<Allocation> temporary = new ArrayList<>();
-            try {
-                KernelTensor alignedA = zeroOffset(encoder, a, temporary, true);
-                KernelTensor alignedB = zeroOffset(encoder, b, temporary, true);
-                KernelTensor alignedOut = zeroOffset(encoder, out, temporary, false);
-                boolean at = alignedA.layout().stride(1) != 1, bt = alignedB.layout().stride(1) != 1;
-                int astride = Math.toIntExact(alignedA.layout().stride(at ? 1 : 0));
-                int bstride = Math.toIntExact(alignedB.layout().stride(bt ? 1 : 0));
-                var shape = new GemmF16.Shape(m, n, k, astride, bstride, n, 1, 0, bt, 1, 0, 0, 0, at);
-                try (var av = tail(alignedA); var bv = tail(alignedB); var ov = tail(alignedOut)) {
-                    throughputGemm.encode(encoder, av, bv, ov, shape);
-                }
-                if (alignedOut != out) {
-                    copy(encoder, alignedOut, out);
-                }
-            } finally {
-                // Recorded commands retain native storage independently of these handles.
-                temporary.forEach(Allocation::close);
+            KernelTensor alignedA = workspace.zeroOffset(encoder, a, GpuGemmScratch.Slot.LEFT, true);
+            KernelTensor alignedB = workspace.zeroOffset(encoder, b, GpuGemmScratch.Slot.RIGHT, true);
+            KernelTensor alignedOut = workspace.zeroOffset(encoder, out, GpuGemmScratch.Slot.OUTPUT, false);
+            boolean at = alignedA.layout().stride(1) != 1, bt = alignedB.layout().stride(1) != 1;
+            int astride = Math.toIntExact(alignedA.layout().stride(at ? 1 : 0));
+            int bstride = Math.toIntExact(alignedB.layout().stride(bt ? 1 : 0));
+            var shape = new GemmF16.Shape(m, n, k, astride, bstride, n, 1, 0, bt, 1, 0, 0, 0, at);
+            try (var av = tail(alignedA); var bv = tail(alignedB); var ov = tail(alignedOut)) {
+                throughputGemm.encode(encoder, av, bv, ov, shape);
+            }
+            if (alignedOut != out) {
+                copy(encoder, alignedOut, out);
             }
             selected(Operation.MATMUL, "dynamis-gpu-primitives", throughputGemm.contract());
         }
-    }
-
-    private KernelTensor zeroOffset(GpuCommandEncoder encoder, KernelTensor tensor,
-                                    List<Allocation> temporary, boolean input) {
-        if (tensor.layout().offset() == 0) {
-            return tensor;
-        }
-        Allocation allocation = (Allocation) allocate(tensor.buffer().dtype(), tensor.layout().shape().elements());
-        temporary.add(allocation);
-        KernelTensor packed = new KernelTensor(allocation, TensorLayout.contiguous(tensor.layout().shape()));
-        if (input) {
-            copy(encoder, tensor, packed);
-        }
-        return packed;
     }
 
     private GpuBuffer range(KernelTensor tensor) {
