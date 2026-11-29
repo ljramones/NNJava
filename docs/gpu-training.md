@@ -128,7 +128,10 @@ Its [eight-case validation and measurements](pretrained-fine-tuning-validation-2
 pass on scalar/SIMD CPU and both Metal modes, with recomputation off/on. Exact
 Metal takes a median 308 ms per update; two-block recomputation lowers total
 observed live tensor peak by about 11%, with a 17–20% Metal time cost. The
-[next training optimization plan](training-optimization-next.md) starts by batching
-finite checks and norm readbacks, followed by allocation/submission reuse.
+[readback-batching follow-up](gradient-readback-batching-validation-2026-11-28.md)
+now cuts downloads 372→15 and ordinary exact/throughput Metal time by 14.6%/8.8%
+in matched comparisons, retaining checkpoint hashes and memory policy. The
+[next training optimization plan](training-optimization-next.md) continues with
+allocation/submission reuse.
 
 The existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged.

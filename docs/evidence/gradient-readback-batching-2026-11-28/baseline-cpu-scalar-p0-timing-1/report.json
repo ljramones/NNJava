@@ -1,0 +1,69 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "created_utc" : "2026-11-29T01:21:00.296735Z",
+  "provider" : "vectrix",
+  "phase" : "timing",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "device" : "Device[backend=vectrix, id=cpu]",
+  "simd" : false,
+  "cpu_backend_present" : true,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : null,
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/classes:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/vectrix-core-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/vectrix-ml-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/jackson-core-2.21.9.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/gradient-readback-baseline-artifacts/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "configuration" : {
+    "sequence" : 32,
+    "steps" : 8,
+    "accumulation" : 2,
+    "learning_rate" : 0.003000000026077032,
+    "supervised_tokens_per_update" : 4
+  },
+  "scope" : "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+  "samples" : [ {
+    "step" : 4,
+    "step_ns" : 5897321041,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 0.6782740793982154,
+    "processed_token_slots" : 64,
+    "loss" : 3.717071533203125
+  }, {
+    "step" : 5,
+    "step_ns" : 5897058042,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 0.6783043292962725,
+    "processed_token_slots" : 64,
+    "loss" : 2.032834053039551
+  }, {
+    "step" : 6,
+    "step_ns" : 5901344083,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 0.6778116889545212,
+    "processed_token_slots" : 64,
+    "loss" : 1.6244540214538574
+  }, {
+    "step" : 7,
+    "step_ns" : 5902912125,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 0.6776316359274958,
+    "processed_token_slots" : 64,
+    "loss" : 1.0554018020629883
+  }, {
+    "step" : 8,
+    "step_ns" : 5884141084,
+    "supervised_tokens" : 4,
+    "supervised_tokens_per_second" : 0.6797933535068854,
+    "processed_token_slots" : 64,
+    "loss" : 1.0006122589111328
+  } ],
+  "diagnostics" : null,
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 921609,
+    "max_absolute_error" : 0.0,
+    "max_gradient_relative_l2" : 0.0,
+    "minimum_gradient_cosine" : 1.0,
+    "gate" : "ordinary CPU FP32 bits"
+  }
+}

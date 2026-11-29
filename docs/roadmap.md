@@ -72,9 +72,11 @@ The [real SmolLM2 LoRA qualification](pretrained-fine-tuning-validation-2026-11-
 now passes on scalar/SIMD CPU and both Metal modes, with checkpointing off/on and
 an independent PyTorch reference. Controlled updates reach a median 308 ms on
 exact Metal; the tiny response-only fixture does not qualify general model quality
-or full-parameter training. The [next training batches](training-optimization-next.md)
-prioritize batched finite checks/norm readbacks, then allocation/submission reuse
-and measured packing/batching improvements.
+or full-parameter training. [Finite-check/norm batching](gradient-readback-batching-validation-2026-11-28.md)
+now reduces downloads 372→15 and ordinary exact/throughput Metal update time by
+14.6%/8.8%, preserving original checkpoints and memory policy. The
+[next training batches](training-optimization-next.md) prioritize allocation/submission
+reuse, then measured packing/batching improvements.
 
 ## Repository responsibilities
 
@@ -228,7 +230,7 @@ its planned builder or orchestration API already exists.
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
-| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Inference/training and real-model LoRA baselines/recomputation measured; next training batch is finite-check/norm readback batching, then allocation/submission reuse; CPU GQA, broadcasts and readout/replay remain | P2 R7 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model baselines/recomputation and finite/norm batching qualified and measured; next training batch is allocation/submission reuse; CPU GQA, broadcasts and readout/replay remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 | REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
@@ -277,6 +279,7 @@ workloads, mixed precision, offloading and QLoRA retain separate acceptance task
 segments, dropout/LoRA and exact resume on CPU and both Metal modes.
 The [bounded real-model LoRA batch](pretrained-fine-tuning-validation-2026-11-28.md)
 now completes qualification, independent reference, persistence and controlled
-timing/memory comparisons. The next bounded training implementation is
-[batched finite checks and norm readbacks](training-optimization-next.md), keeping
-all eight provider/policy correctness gates before measuring gains.
+timing/memory comparisons. [Batched finite checks/norm readbacks](gradient-readback-batching-validation-2026-11-28.md)
+now pass all eight provider/policy gates and matched measurements. The next
+bounded training implementation is [allocation/submission reuse](training-optimization-next.md),
+preserving completion/ownership, memory limits and the same numerical gates.

@@ -1,0 +1,77 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "created_utc" : "2026-11-29T01:07:30.680920Z",
+  "provider" : "vectrix",
+  "phase" : "verify",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "device" : "Device[backend=vectrix, id=cpu]",
+  "simd" : true,
+  "cpu_backend_present" : true,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : null,
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--add-modules=jdk.incubator.vector", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "configuration" : {
+    "sequence" : 32,
+    "steps" : 8,
+    "accumulation" : 2,
+    "learning_rate" : 0.003000000026077032,
+    "supervised_tokens_per_update" : 4
+  },
+  "scope" : "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.",
+  "qualification" : {
+    "losses" : [ 7.842860221862793, 6.266530990600586, 4.670185327529907, 3.717071533203125, 2.032834053039551, 1.6244540214538574, 1.0554018020629883, 1.0006122589111328 ],
+    "training_before" : {
+      "loss" : 7.640361547470093,
+      "perplexity" : 2080.495878631567,
+      "accuracy" : 0.0,
+      "supervised_tokens" : 16
+    },
+    "training_after" : {
+      "loss" : 0.5196442604064941,
+      "perplexity" : 1.6814293922847507,
+      "accuracy" : 0.875,
+      "supervised_tokens" : 16
+    },
+    "validation_before" : {
+      "loss" : 7.220731616020203,
+      "perplexity" : 1367.489171800531,
+      "accuracy" : 0.0,
+      "supervised_tokens" : 8
+    },
+    "validation_after" : {
+      "loss" : 0.5138635635375977,
+      "perplexity" : 1.6717375983118055,
+      "accuracy" : 0.875,
+      "supervised_tokens" : 8
+    },
+    "frozen_base_unchanged" : true,
+    "frozen_gradients_absent" : true,
+    "byte_identical_resume" : true,
+    "final_checkpoint_sha256" : "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+    "adapter_reload" : true,
+    "cross_provider_cpu_adapter_reload" : true,
+    "merge_parity" : true,
+    "bit_exact_unmerge" : true,
+    "adapter_sha256" : "3e7c4d569f70ace281679624c640786798827926506d8856b396a75deefc7711",
+    "checkpoint_bytes" : 541025468,
+    "persistence_ns" : {
+      "partial_save" : 1094536375,
+      "final_save" : 1269038458,
+      "adapter_save_including_base_fingerprint" : 1203770958,
+      "full_restore" : 1794127625,
+      "resumed_final_save" : 1254444625
+    },
+    "independent_export" : null
+  },
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 1843202,
+    "max_absolute_error" : 0.0,
+    "max_gradient_relative_l2" : 0.0,
+    "minimum_gradient_cosine" : 1.0,
+    "gate" : "ordinary CPU FP32 bits"
+  }
+}

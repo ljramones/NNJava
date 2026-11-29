@@ -4,10 +4,10 @@ The [2026-11-28 real SmolLM2 LoRA measurements](pretrained-fine-tuning-validatio
 establish the baseline for the next implementation batches. This plan prioritizes
 measured costs within PERF-01, DATA-02 and LM-14; the broader
 [feature roadmap](roadmap.md) retains independent architecture, precision and
-release milestones. Batch 1 now has an implementation; its qualification and
-measurements are recorded separately. Batches 2–4 remain planned.
+release milestones. [Batch 1 is implemented, qualified and measured](gradient-readback-batching-validation-2026-11-28.md).
+Batches 2–4 remain planned; allocation/submission reuse is the next implementation batch.
 
-## 1. Batch finite checks and norm readbacks — PERF-01
+## 1. Batch finite checks and norm readbacks — PERF-01, completed
 
 **Why first:** one update downloads only 1,264 logical bytes through 372 calls.
 Clipping checks 120 gradients and reads their 120 norms individually; the
@@ -15,12 +15,11 @@ optimizer separately checks all 120 gradients. This is a latency/coordination
 candidate, not a transfer-bandwidth problem. Counters alone do not measure its
 share of step time.
 
-Implement collection-level validation using existing numerical operations and
-provider capabilities. Batch clipping's finite flags and norm results, then
-batch the optimizer's finite checks independently. Read a compact result vector
-once per phase instead of one scalar per parameter. Keep CPU/Metal provider
-selection explicit. Request missing primitives upstream rather than introducing
-NNJava shaders or float atomics.
+Collection-level validation now uses existing numerical operations and provider
+capabilities. Clipping batches finite flags and norm results; optimizers batch
+their checks independently. Each phase reads a compact result vector instead of
+one scalar per parameter. CPU/Metal selection remains explicit, with no NNJava
+shaders or float atomics.
 
 Preserve these semantics:
 
@@ -47,6 +46,12 @@ per update, retain all numerical/failure gates, and publish the new readback,
 allocation, time and memory reports against the identical recipe. Claim a speed
 gain only if repeated timing supports it; a lower call count is not sufficient.
 
+**Verified result:** all eight real-model cases and independent PyTorch checks
+pass with original final checkpoint hashes. Total downloads fall 372→15;
+ordinary exact/throughput Metal time falls 14.6%/8.8% in alternating two-fork
+comparisons. CPU timing is effectively unchanged, and observed memory peaks
+retain the original policy. See [results and raw evidence](gradient-readback-batching-validation-2026-11-28.md).
+
 The implementation packs existing `IS_FINITE`/`ALL` and `NORM2` scalar results
 using `CONCAT`, without a new backend SPI or numerical kernel. Each batch uses one
 context, at most 256 tensors and 2,097,152 input elements (one larger gradient is
@@ -57,9 +62,9 @@ overflow recovery and the existing provider subnormal policy remain unchanged.
 
 ## 2. Reuse allocation and submission resources — PERF-01
 
-Ordinary execution requests 8,096 logical tensor allocations and 469,478,592
-cumulative payload bytes per update. Two-block recomputation requests 10,406 and
-611,962,512 bytes. These are cumulative requests, not simultaneous resident size.
+After batch 1, ordinary execution requests 8,099 logical tensor allocations and
+469,479,312 cumulative payload bytes per update. Two-block recomputation requests
+10,409 and 611,963,232 bytes. These are cumulative requests, not simultaneous resident size.
 
 Profile provider allocations, kernel/submission scheduling, broadcasts and
 temporary reuse. Apply bounded arena/scratch reuse through the existing
@@ -110,8 +115,9 @@ these IO measurements do not affect the recorded update times.
 
 ## Shared acceptance and boundaries
 
-Use the same pinned model, source/artifact identities, dataset, initialization,
-eight updates and CPU oracle. Run scalar/SIMD CPU and exact/throughput Metal with
+Use the same pinned model, dataset, initialization, eight updates and CPU oracle;
+record separate immutable source/artifact identities for baseline and candidate.
+Run scalar/SIMD CPU and exact/throughput Metal with
 checkpointing off/on; preserve frozen-base, gradient, moment, dropout, portable
 adapter, merge/unmerge and byte-identical resume gates. Repeat the independent
 PyTorch check when mathematical paths change. Keep PyTorch verification-only.

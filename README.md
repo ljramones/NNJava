@@ -109,6 +109,9 @@ and isolated training/memory measurements.
 The [measured results](docs/pretrained-fine-tuning-validation-2026-11-28.md) and
 [next optimization priorities](docs/training-optimization-next.md) record the
 bounded real-model qualification and the next training batches.
+[Readback batching](docs/gradient-readback-batching-validation-2026-11-28.md) now
+reduces update downloads 372→15 and ordinary exact/throughput Metal time by
+14.6%/8.8% in matched comparisons, preserving original training checkpoints.
 The [CNN guide](docs/cnn-guide.md) covers convolution/pooling geometry, gradients,
 fluent builders, and the runnable image-classification example.
 The [recurrent guide](docs/recurrent-guide.md) covers RNN/LSTM/GRU construction,

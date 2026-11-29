@@ -16,8 +16,10 @@ pretraining retain separate qualification.
 The [2026-11-28 qualification results](pretrained-fine-tuning-validation-2026-11-28.md)
 record all eight CPU/Metal provider/policy cases, independent PyTorch verification
 and controlled timing/memory measurements. Exact Metal reaches a 308-ms median
-update on the declared fixture; the [next optimization plan](training-optimization-next.md)
-starts with batched finite checks and gradient-norm readbacks.
+update on the declared fixture. [Readback batching](gradient-readback-batching-validation-2026-11-28.md)
+now reduces complete-update downloads 372→15 and ordinary exact Metal time to
+264 ms in matched comparisons. The [next optimization plan](training-optimization-next.md)
+continues with allocation/submission reuse.
 
 ## Reproduce
 
