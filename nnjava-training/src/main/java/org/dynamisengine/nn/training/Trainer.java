@@ -26,7 +26,7 @@ public final class Trainer implements AutoCloseable {
     private final String forwardId;
     private final int accumulationSteps;
     private final String trainability;
-    private final Map<String,String> execution;
+    private final Map<String, String> execution;
     private final String executionSignature;
     private final String inputField, targetField;
     private final double clipNorm, minimumDelta;
@@ -128,6 +128,22 @@ public final class Trainer implements AutoCloseable {
         modes.forEach(mode -> mode.module.training(mode.training));
     }
 
+    private static String executionSignature(Map<String, String> configuration) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            new java.util.TreeMap<>(configuration).forEach((key, value) -> {
+                for (String item : List.of(key, value)) {
+                    byte[] bytes = item.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array());
+                    digest.update(bytes);
+                }
+            });
+            return java.util.HexFormat.of().formatHex(digest.digest());
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
     public Progress progress() {
         ensureOpen();
         return new Progress(epochs, steps, batches);
@@ -194,9 +210,7 @@ public final class Trainer implements AutoCloseable {
                     break;
                 }
                 var before = training.state();
-                long remaining = before.size() - (long) before.cursor();
-                long available = before.dropLast() ? remaining / before.batchSize() : (remaining + before.batchSize() - 1) / before.batchSize();
-                int window = (int) Math.min(accumulationSteps, available);
+                int window = Math.min(accumulationSteps, training.remainingBatches());
                 if (window > endBatch - batches) {
                     reason = StopReason.BATCH_LIMIT;
                     break;
@@ -360,7 +374,7 @@ public final class Trainer implements AutoCloseable {
         var totals = new Totals();
         try {
             model.training(false);
-            loader.restore(new DataLoader.State(state.seed(), state.epoch(), 0, state.batchSize(), state.shuffle(), state.dropLast(), state.size()));
+            loader.restore(state.atStart());
             while (loader.hasNext()) {
                 try (var batch = loader.next(); var target = batch.get(targetField)) {
                     context.requireContext(target);
@@ -463,8 +477,11 @@ public final class Trainer implements AutoCloseable {
             metadata.putIfAbsent("trainer.trainability", trainability);
         }
         if ("3".equals(metadata.get("trainer.version"))) {
-            if (!execution.isEmpty()) { throw new IllegalArgumentException("Legacy Trainer checkpoint requires default training execution settings"); }
-            metadata.put("trainer.version","4"); metadata.putIfAbsent("trainer.execution",executionSignature);
+            if (!execution.isEmpty()) {
+                throw new IllegalArgumentException("Legacy Trainer checkpoint requires default training execution settings");
+            }
+            metadata.put("trainer.version", "4");
+            metadata.putIfAbsent("trainer.execution", executionSignature);
         }
         configuration().forEach((key, value) -> {
             if (!value.equals(metadata.get(key))) {
@@ -480,7 +497,7 @@ public final class Trainer implements AutoCloseable {
         long restoredBad = counter(metadata, "badEpochs"), weight = counter(metadata, "weight"), epochBatches = counter(metadata, "epochBatches");
         double restoredBest = Double.parseDouble(metadata.get("trainer.bestLoss"));
         double loss = Double.parseDouble(metadata.get("trainer.lossSum")), score = Double.parseDouble(metadata.get("trainer.scoreSum"));
-        long consumedBatches = state.cursor() / state.batchSize();
+        long consumedBatches = training.consumedBatches(state);
         if (!Double.isFinite(loss) || !Double.isNaN(score) && !Double.isFinite(score) || Double.isNaN(restoredBest)
                 || restoredBest == Double.NEGATIVE_INFINITY || restoredSteps > restoredBatches || restoredEpochs > restoredBatches
                 || epochBatches > restoredBatches || epochBatches == 0 && (weight != 0 || loss != 0 || score != 0)
@@ -508,20 +525,8 @@ public final class Trainer implements AutoCloseable {
         var values = new LinkedHashMap<>(Map.of("trainer.version", "4", "trainer.objective", objective.id(), "trainer.input", inputField, "trainer.target", targetField,
                 "trainer.clipNorm", Double.toHexString(clipNorm), "trainer.patience", Integer.toString(patience), "trainer.minimumDelta", Double.toHexString(minimumDelta),
                 "trainer.forward", forwardId, "trainer.accumulationSteps", Integer.toString(accumulationSteps), "trainer.trainability", trainability));
-        values.put("trainer.execution",executionSignature); return Map.copyOf(values);
-    }
-
-    private static String executionSignature(Map<String,String> configuration) {
-        try {
-            var digest=java.security.MessageDigest.getInstance("SHA-256");
-            new java.util.TreeMap<>(configuration).forEach((key,value) -> {
-                for (String item:List.of(key,value)) {
-                    byte[] bytes=item.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                    digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array()); digest.update(bytes);
-                }
-            });
-            return java.util.HexFormat.of().formatHex(digest.digest());
-        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+        values.put("trainer.execution", executionSignature);
+        return Map.copyOf(values);
     }
 
     private void checkLoader(DataLoader loader) {
@@ -544,7 +549,9 @@ public final class Trainer implements AutoCloseable {
         if (!trainability.equals(Parameters.trainabilitySignature(model))) {
             throw new IllegalStateException("Model/trainability changed; rebuild Trainer");
         }
-        if (!execution.equals(model.trainingConfiguration())) { throw new IllegalStateException("Training execution settings changed; rebuild Trainer"); }
+        if (!execution.equals(model.trainingConfiguration())) {
+            throw new IllegalStateException("Training execution settings changed; rebuild Trainer");
+        }
     }
 
     private void ensureIdle() {

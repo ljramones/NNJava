@@ -10,7 +10,7 @@ import java.util.*;
  * Deterministic document-local next-token pairs, optionally packed into fixed-width rows.
  * Borrows its corpus. Only the requested batch is materialized, including its quadratic CPU mask.
  */
-public final class PackedTokenDataset implements Dataset {
+public final class PackedTokenDataset implements SequenceDataset {
     private final TokenCorpus corpus;
     private final TokenCorpus lossMask;
     private final int width, vocabulary, padding, ignore;
@@ -40,7 +40,17 @@ public final class PackedTokenDataset implements Dataset {
             }
             int pairs = Math.max(0, corpus.documentLength(document) - 1), offset = 0;
             while (offset < pairs) {
-                int count = Math.min(width - used, pairs - offset);
+                int count;
+                if (builder.packing == TokenPacking.PRESERVE_CONTEXT) {
+                    count = Math.min(width, pairs - offset);
+                    if (count > width - used) {
+                        result.add(List.copyOf(row));
+                        row.clear();
+                        used = 0;
+                    }
+                } else {
+                    count = Math.min(width - used, pairs - offset);
+                }
                 row.add(new Fragment(document, offset, used, count));
                 used += count;
                 offset += count;
@@ -50,7 +60,7 @@ public final class PackedTokenDataset implements Dataset {
                     used = 0;
                 }
             }
-            if (!builder.pack && used > 0) {
+            if (builder.packing == TokenPacking.NONE && used > 0) {
                 result.add(List.copyOf(row));
                 row.clear();
                 used = 0;
@@ -60,8 +70,9 @@ public final class PackedTokenDataset implements Dataset {
             result.add(List.copyOf(row));
         }
         rows = List.copyOf(result);
-        identity = "packed-tokens:v1:" + corpus.identity() + ":" + width + ":" + vocabulary + ":" + padding + ":" + ignore + ":" + builder.pack
-                + (lossMask == null ? "" : ":loss-mask:" + lossMask.identity());
+        identity = "packed-tokens:v1:" + corpus.identity() + ":" + width + ":" + vocabulary + ":" + padding + ":" + ignore + ":" + (builder.packing != TokenPacking.NONE)
+                + (lossMask == null ? "" : ":loss-mask:" + lossMask.identity())
+                + (builder.packing == TokenPacking.PRESERVE_CONTEXT ? ":preserve-context:v1" : "");
     }
 
     public static Builder builder(TokenCorpus corpus) {
@@ -89,12 +100,29 @@ public final class PackedTokenDataset implements Dataset {
      */
     @Override
     public Batch batch(ExecutionContext context, int[] indices) {
+        return batch(context, indices, width);
+    }
+
+    @Override
+    public int sequenceLength(int index) {
+        ensureOpen();
+        var last = rows.get(index).getLast();
+        return last.column + last.count;
+    }
+
+    @Override
+    public Batch batch(ExecutionContext context, int[] indices, int paddedLength) {
         ensureOpen();
         context.ensureOpen();
         Objects.requireNonNull(indices);
         for (int index : indices) {
             Objects.checkIndex(index, rows.size());
+            if (sequenceLength(index) > paddedLength)
+                throw new IllegalArgumentException("Padded width would truncate a sequence");
         }
+        if (paddedLength < 1 || paddedLength > width)
+            throw new IllegalArgumentException("Padded width must be within the configured sequence length");
+        int width = paddedLength;
         int elements = Math.multiplyExact(indices.length, width);
         int[] tokens = new int[elements], labels = new int[elements], positions = new int[elements];
         boolean[] allowed = new boolean[Math.multiplyExact(elements, width)];
@@ -162,7 +190,7 @@ public final class PackedTokenDataset implements Dataset {
         private final TokenCorpus corpus;
         private TokenCorpus lossMask;
         private int width = 128, vocabulary, padding, ignore = -100;
-        private boolean pack = true;
+        private TokenPacking packing = TokenPacking.FILL_ROWS;
 
         private Builder(TokenCorpus corpus) {
             this.corpus = Objects.requireNonNull(corpus);
@@ -189,7 +217,12 @@ public final class PackedTokenDataset implements Dataset {
         }
 
         public Builder packDocuments(boolean value) {
-            pack = value;
+            packing = value ? TokenPacking.FILL_ROWS : TokenPacking.NONE;
+            return this;
+        }
+
+        public Builder packing(TokenPacking value) {
+            packing = Objects.requireNonNull(value);
             return this;
         }
 

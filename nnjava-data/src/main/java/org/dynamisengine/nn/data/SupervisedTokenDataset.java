@@ -11,7 +11,7 @@ import java.util.Objects;
 /**
  * Copied SFT fixtures; disk workloads can supply two corpora to PackedTokenDataset.lossMask.
  */
-public final class SupervisedTokenDataset implements Dataset {
+public final class SupervisedTokenDataset implements SequenceDataset {
     private final TokenCorpus tokens, mask;
     private final PackedTokenDataset packed;
 
@@ -20,7 +20,7 @@ public final class SupervisedTokenDataset implements Dataset {
         mask = TokenCorpus.of(builder.masks);
         try {
             packed = PackedTokenDataset.builder(tokens).lossMask(mask).sequenceLength(builder.width).vocabularySize(builder.vocabulary)
-                    .paddingToken(builder.padding).ignoreIndex(builder.ignore).packDocuments(builder.pack).build();
+                    .paddingToken(builder.padding).ignoreIndex(builder.ignore).packing(builder.packing).build();
         } catch (RuntimeException | Error error) {
             closeHeap(tokens);
             closeHeap(mask);
@@ -51,6 +51,16 @@ public final class SupervisedTokenDataset implements Dataset {
     }
 
     @Override
+    public int sequenceLength(int index) {
+        return packed.sequenceLength(index);
+    }
+
+    @Override
+    public Batch batch(ExecutionContext context, int[] indices, int paddedLength) {
+        return packed.batch(context, indices, paddedLength);
+    }
+
+    @Override
     public String checkpointIdentity() {
         return packed.checkpointIdentity();
     }
@@ -65,7 +75,7 @@ public final class SupervisedTokenDataset implements Dataset {
     public static final class Builder {
         private final List<int[]> documents = new ArrayList<>(), masks = new ArrayList<>();
         private int width = 128, vocabulary, padding, ignore = -100;
-        private boolean pack = true;
+        private TokenPacking packing = TokenPacking.FILL_ROWS;
 
         private Builder() {
         }
@@ -129,7 +139,12 @@ public final class SupervisedTokenDataset implements Dataset {
         }
 
         public Builder packDocuments(boolean value) {
-            pack = value;
+            packing = value ? TokenPacking.FILL_ROWS : TokenPacking.NONE;
+            return this;
+        }
+
+        public Builder packing(TokenPacking value) {
+            packing = Objects.requireNonNull(value);
             return this;
         }
 

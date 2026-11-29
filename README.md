@@ -97,7 +97,10 @@ See the [implemented NN/LM builder guide](docs/model-builders.md) for reusable
 definitions, layer settings, definition/weight save-load, and cache sessions.
 The [training guide](docs/training-guide.md) covers Trainer configuration, data,
 evaluation, callbacks, and reproducible mid-epoch checkpoint resume. Explicit
-training loops remain supported. The [LM pretraining guide](docs/lm-training.md)
+training loops remain supported. [Sequence batching](docs/sequence-batching.md)
+adds context-preserving packing, dynamic padding, seeded length buckets and
+token budgets with reproducible variable-batch resume.
+The [LM pretraining guide](docs/lm-training.md)
 covers file-backed corpora, document masks/positions and optimizer-window resume.
 The [fine-tuning guide](docs/fine-tuning.md) covers selected-parameter SFT, LoRA
 builders, adapter-only files, full resume and merge/session rules.
