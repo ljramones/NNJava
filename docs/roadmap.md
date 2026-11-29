@@ -78,8 +78,11 @@ now reduces downloads 372→15 and ordinary exact/throughput Metal update time b
 [call-scoped throughput GEMM reuse](matrix-scratch-reuse-validation-2026-11-28.md)
 now reduces ordinary/checkpointed device allocation requests 35.7%/36.3%, with
 unchanged checkpoints and reserved memory; timing differences are small. The
-[next training batch](training-optimization-next.md) measures packing before
-length/token-budget batching. Broader allocation/submission work remains open.
+[sequence-batching batch](data-efficiency-validation-2026-11-28.md) adds
+context-preserving packing, dynamic padding, stable length buckets and padded
+token budgets, with per-cohort CPU/Metal qualification. Broader allocation/submission
+work remains open; [next priorities](training-optimization-next.md) profile the
+vocabulary readout and checkpoint IO.
 
 ## Repository responsibilities
 
@@ -193,7 +196,7 @@ its planned builder or orchestration API already exists.
 | TRAIN-01 | Optimizers, groups, schedules, clipping, and losses | CPU primitives and immutable fluent AdamW/SGD settings implemented; advanced groups use factories | P0 R3 |
 | TRAIN-02 | Trainer, callbacks, validation, early stopping, cancellation | Implemented supervised CPU orchestration for NN/LM modules with weighted evaluation and cooperative stopping | P1 R3 |
 | DATA-01 | Deterministic batching and loader state | Implemented fluent loaders, configuration checks, and reproducible cursor/epoch restore | P0 R3 |
-| DATA-02                       | Sequence padding/packing, length-aware batches, stream adapters                                       | File-backed token corpora, document-aware packing/masks/positions and deterministic resume implemented; unbounded streams/token-budget batching remain                               | P1 R3/R5 L3           |
+| DATA-02                       | Sequence padding/packing, length-aware batches, stream adapters                                       | Finite corpora, context-preserving packing/masks/positions, dynamic padding, length buckets, padded token budgets and deterministic resume implemented/qualified on CPU/Metal; unbounded streams remain                               | P1 R3/R5 L3           |
 | IO-01                         | Definition/model save/load and schema migration                                                       | Definition codec and model archives implemented; automatic schema migration remains planned                                                         | P0 R2/R3              |
 | IO-02 | Full reproducible training resume | Trainer checkpoints include partial metrics, loop/stopping state and loaders; interrupted/resumed final archives match byte for byte | P0 R3 |
 | IO-03 | Extensible external tensor archive codecs | Codec extension points planned; optional explicit family adapters live in pretrained | P2 R5 |
@@ -208,7 +211,7 @@ its planned builder or orchestration API already exists.
 | LM-07 | Greedy/sampled generation, logits processors, stops, streaming, cancellation | Host path implements penalties/processors/log probabilities; explicit device path adds GPU greedy/temperature/top-k/top-p, stops and tensor feedback | P0 R5 L2 |
 | LM-08 | Batched/paged inference, prefix sharing, continuous batching, memory limits | Single-sequence paged FP16 inference and page-boundary replay implemented; shared pools, batching and prefix orchestration pending | P1 R5 L2/L5 |
 | LM-09 | Tokenizer SPI, incremental decoding, optional BPE/SentencePiece providers | Implemented SPI/BPE/UTF-8 streaming, GPT-2/ByteLevel JSON, individual-Digits sequence and sparse alphabets; SentencePiece/further pipelines pending | P1 R5 L2 |
-| LM-10                         | Causal-LM pretraining: shifted labels, token masks, packed document boundaries, token-normalized loss | CPU corpus pretraining and FP32 Metal packed-transformer Trainer steps implemented; broader GPU workload/precision qualification remains                                                            | P0 R5 L3              |
+| LM-10                         | Causal-LM pretraining: shifted labels, token masks, packed document boundaries, token-normalized loss | CPU/Metal FP32 training, context-preserving packing and finite token-budget batches implemented/qualified; larger workload and precision qualification remain                                                            | P0 R5 L3              |
 | LM-11                         | Supervised fine-tuning with token loss masks and selected trainable parameters                        | Implemented original-token loss masks, response-only fixtures/file-backed masks and selected parameters on CPU/Metal; recipes/data remain caller-defined                                                                       | P1 R5 L4              |
 | LM-12                         | QLoRA with frozen quantized base and trainable adapters                                               | Planned; quantized backward and precision prerequisites                                                           | P2 R5 L5              |
 | LM-13 | Perplexity, token-weighted evaluation, reference-logit checks, LLM benchmarks | Reference-logit checks and controlled CPU/Metal inference baseline implemented through 512-token prompts and 40-token decode; CPU token-weighted perplexity, controlled CPU/Metal fixtures and bounded real-model SmolLM2 LoRA qualification/measurements implemented; larger-corpus/full-parameter training remains | P0 R5 L1/L3 |
@@ -228,6 +231,7 @@ its planned builder or orchestration API already exists.
 | EX-11 | Real pretrained-model inference consumer | SmolLM2 acceptance and isolated six-path CPU/Metal benchmark implemented, with repeated samples, longer references and separate allocation/transfer diagnostics | P0 R5 L2 |
 | EX-12 | Small LM pretraining and reproducible resume | Implemented file-backed packed corpus example with held-out perplexity, accumulation and byte-identical resume | P0 R5 L3 |
 | EX-13 | Supervised and LoRA fine-tuning examples | Implemented sft/lora runners and isolated real SmolLM2 consumer; frozen-base, byte-identical resume, adapter reload/merge/unmerge, independent reference and eight-case CPU/Metal measurements pass | P1 R5 L4 |
+| EX-14 | Sequence batching and data-efficiency consumer | Implemented three equal-corpus small-decoder cohorts, independent full gradients, 24 CPU/Metal policy cases, isolated timing and diagnostics; original pretrained regression retained | P1 R5 L3 |
 | EXEC-01                       | Vectrix CPU migration (`vectrix-core` and `vectrix-ml`)                                               | Implemented on 4.1.0; scalar/SIMD CPU checks pass                                                                 | P0 before R1/GPU      |
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference, SmolLM2 acceptance and checked packed-transformer training verified on Metal; broader training qualification remains | P1 R6 |
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
@@ -267,7 +271,7 @@ The text workflow, scoped memory contract and controlled floating/Q4_0 benchmark
 are implemented. Next resolve the longer Q4_0/FP16 numerical rejection and finish
 bounded [inference v1](inference-v1.md) release acceptance and packaging.
 Shared-cache orchestration, additional formats/families,
-branched/residual builders, token-budget batching and unbounded token streams
+branched/residual builders and unbounded token streams
 follow independently. Preserve separate correctness and performance milestones
 for real-model inference and LM training. Keep nonlinear classifiers
 and caller-configured causal models as consumer API tests.
@@ -286,5 +290,8 @@ timing/memory comparisons. [Batched finite checks/norm readbacks](gradient-readb
 now pass all eight provider/policy gates and matched measurements.
 [Call-scoped throughput GEMM reuse](matrix-scratch-reuse-validation-2026-11-28.md)
 also passes unchanged checkpoints, ownership/completion and memory checks.
-The next bounded training batch [measures existing document packing](training-optimization-next.md)
-before adding length/token-budget policies. Broader PERF-01 work remains open.
+[Finite sequence batching](data-efficiency-validation-2026-11-28.md) now preserves
+canonical contexts while supporting dynamic padding, length buckets and token
+budgets, with objective/gradient, stochastic resume and separate CPU/Metal
+measurements. The [next bounded training batch](training-optimization-next.md)
+profiles vocabulary readout and checkpoint IO. Broader PERF-01 work remains open.

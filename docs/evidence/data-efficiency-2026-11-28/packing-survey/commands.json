@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "source_commit": "5cd14e93b1ce72c3a8fde6c8301aa7301196b220",
+  "source_dirty": false,
+  "artifact_sha256": {
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar": "48d98cddf261834e07b67edca244a701ee3baf513ee19b63f8d2a0cd54e69576",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar": "ea8e8d053632bb7a2ddc135ef36d9b427a771c41eff24532aa920681f1d4260f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar": "0375308892a73b3eb515c6d173819e45577415a7b1db9f43a3204c23ccf44689",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar": "1297f9e87a6442e293848abd1b12f9df6dd487e086d0f721e956e327d6fa69b1",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar": "f6cf99b10e1054dbdc8ac795a0d06219014324299ee5e1a5d548cfef1ec4067c",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar": "e7c652f26d3af6c74ad74215be80b07da411b2ae7494e8b9d6dfb4178e4aa0ff",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar": "9e5f34fa7c84ff3eeaf71428e7c64ae3b629dd4937ccb90a6d3b7f380598f53f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar": "482d5b6cc47d1ed7e1640cd864b3aac796af89840b9d6fa92e1fbdee5786bc55",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar": "7eeb3605d0355fb81e000f9374d6169b0bc828f2926008b80b17c0ce59eed93f",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar": "a8a6f539102fbdf876f8720dada1d03d4ffa30a25dd3cb15668aff56fa34d489",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar": "e051e7ad84457bf1500e5a13b00b9401c2f3e912235a21484a85917e708d573a",
+    "/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar": "755ce7fe06e54a8d61ce52f91d39324da17a854ff8debbb0c553912a8c304a00",
+    "/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar": "94bed5de649fa6fa54eaf646010abbf7e9d3d7026203c5c3d855367b7f56e191"
+  },
+  "consumer_class_sha256": {
+    "examples/finetuning-consumer/target/classes/module-info.class": "1748391190627e3106904201631675fa471e00c16b7d082875ca58c1d0d7c6ab",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Step.class": "a06d496e83e953785a25f06584f02c7a37454bc85eabad28254f39209e467b97",
+    "examples/finetuning-consumer/target/classes/example/PackingSurveyConsumer.class": "b99bc129809fa880c90f370b10ffad3badba34b1be2e2b0890a2610140b13f15",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Settings.class": "b20a0cd450fc5a116ccb66bf24db6c4673e7a5818e28e9127271c1bd0366dc3c",
+    "examples/finetuning-consumer/target/classes/example/TrainingDiagnostics.class": "a284b6d87b1d9cbaf46563db627472eedcd99cd708508cf9d6dbadca40e7577f",
+    "examples/finetuning-consumer/target/classes/example/FineTuningData.class": "2fb3d4c7486fb8839d369a702192c039a761641a89832ab34afc7e93afcf1b86",
+    "examples/finetuning-consumer/target/classes/example/Reports.class": "f041eb2e25d2c65e8f8e14da79d3f2d4e0d95d2a7457d6cf58bc63819cb99b7a",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer.class": "b07c8a7fd478f62fc8063f34d36baad90ce29857fef32629922a87013d59bca8",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Run.class": "f7909feeb3b7c5a2e60f967ff84b42920f3c15c2742918337be940ab1aa3615d",
+    "examples/finetuning-consumer/target/classes/example/PretrainedFineTuningConsumer$Errors.class": "9cdcd899806d48d340de287f59d4b9829f11cf88c89f101169377cd99b39dd07"
+  },
+  "command": [
+    "java",
+    "-Xms256m",
+    "-Xmx8g",
+    "--module-path",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar",
+    "-m",
+    "example.nnjava.finetuning/example.PackingSurveyConsumer",
+    "--model-dir",
+    "/private/tmp/nnjava-smollm2-validation",
+    "--data",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/tools/pretrained/data-efficiency-fixture.json",
+    "--output",
+    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/data-efficiency-survey-baseline/prepared.json",
+    "--sequence",
+    "32"
+  ],
+  "prepared_sha256": "830e6a903aa649b56fd2b09c18efe50ccc70b818899614283c04777c90f3303f"
+}

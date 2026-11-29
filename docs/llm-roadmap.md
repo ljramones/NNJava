@@ -95,7 +95,10 @@ unsupported device capabilities must be reported explicitly.
 
 The first CPU LM-10 workflow uses file-backed finite corpora, document-local
 labels/masks/reset positions, deterministic row shuffling and corpus-checked resume.
-Token-budget batching and unbounded streams remain extensions.
+[Sequence batching](sequence-batching.md) now adds context-preserving packing,
+dynamic padding, stable seeded length buckets and padded token budgets for finite
+corpora. CPU/Metal checks cover token-weighted objectives, variable-batch resume
+and recomputation. Unbounded streams remain an extension.
 
 ### Weights, formats, and quantized inference
 
@@ -153,8 +156,10 @@ now pass. [Batched finite checks and gradient-norm readbacks](gradient-readback-
 retain original checkpoints and improve Metal update time; the
 [call-scoped throughput GEMM workspace](matrix-scratch-reuse-validation-2026-11-28.md)
 also reduces device allocation requests while preserving checkpoints and memory
-policy. The [next training priorities](training-optimization-next.md) start with
-measured packing, then length/token-budget batching; broader PERF-01 work remains.
+policy. [Finite sequence batching](data-efficiency-validation-2026-11-28.md) is now
+implemented and qualified with equal-corpus CPU/Metal measurements and independent
+full-gradient checks. The [next training priorities](training-optimization-next.md)
+profile vocabulary readout and checkpoint IO; broader PERF-01 work remains.
 [LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
 segment recomputation with module-state replay and Trainer execution-policy checks.
 Offloading and broader memory/precision policies remain open.

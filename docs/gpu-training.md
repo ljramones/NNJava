@@ -135,7 +135,8 @@ in matched comparisons, retaining checkpoint hashes and memory policy. The
 reuses three call-scoped throughput GEMM buffers, reducing device allocation
 requests 35.7%/36.3% with unchanged checkpoints and reserved native memory.
 Logical allocation and submission counts remain unchanged; timing differences
-are small. The [next training batch](training-optimization-next.md) measures
-packing before length/token-budget batching; broader PERF-01 work remains open.
+are small. [Finite sequence batching](data-efficiency-validation-2026-11-28.md) now adds
+context-preserving packing, length buckets, dynamic padding and padded token
+budgets. Broader PERF-01 work remains open.
 
 The existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged.

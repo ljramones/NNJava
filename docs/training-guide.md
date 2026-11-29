@@ -55,6 +55,11 @@ and `CausalLanguageModel` implement the same `UnaryModule` boundary. Language-mo
 datasets supply already shifted INT32 inputs/targets shaped `[batch, time]`;
 the application chooses tokenization and boundary policy, or uses the
 `PackedTokenDataset` helpers described in the LM guide.
+
+For finite sequence datasets, [sequence batching](sequence-batching.md) adds
+`.dynamicPadding(true)`, `.lengthBucketSize(64)` and `.tokenBudget(1024)` to the
+loader builder. Budgets count padded input positions; `batchSize` remains the row
+cap. Trainer accumulates and checkpoints using the actual variable batch plan.
 `fields("tokens", "labels")` selects alternative batch names.
 
 Optimizer defaults are AdamW rate `.001`, betas `.9/.999`, epsilon `1e-8`,

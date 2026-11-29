@@ -1,0 +1,82 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "phase" : "timing",
+  "cohort" : "unpacked-budget",
+  "provider" : "vectrix",
+  "checkpoint_blocks" : 2,
+  "prepared_sha256" : "35a292734014fb8190b9c6a82457451ada24b75e8c438b665280e67a0d2337e4",
+  "created_utc" : "2026-11-29T03:03:00.438707Z",
+  "simd" : false,
+  "cpu_backend_present" : true,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : null,
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "scope" : "Caller-configured small decoder and compact vocabulary; data-efficiency qualification, not pretrained or general model quality.",
+  "device" : "Device[backend=vectrix, id=cpu]",
+  "samples" : [ {
+    "loss" : 5.292014915064762,
+    "supervised_targets" : 95,
+    "materialized_input_slots" : 395,
+    "real_input_pairs" : 335,
+    "processed_input_slots" : 395,
+    "processed_real_pairs" : 335,
+    "microbatches" : 8,
+    "epoch" : 4,
+    "step_ns" : 56655125,
+    "supervised_targets_per_second" : 1676.8121154088
+  }, {
+    "loss" : 5.219279183839497,
+    "supervised_targets" : 95,
+    "materialized_input_slots" : 392,
+    "real_input_pairs" : 335,
+    "processed_input_slots" : 392,
+    "processed_real_pairs" : 335,
+    "microbatches" : 8,
+    "epoch" : 5,
+    "step_ns" : 56993417,
+    "supervised_targets_per_second" : 1666.8591742797244
+  }, {
+    "loss" : 5.151238742627595,
+    "supervised_targets" : 95,
+    "materialized_input_slots" : 397,
+    "real_input_pairs" : 335,
+    "processed_input_slots" : 397,
+    "processed_real_pairs" : 335,
+    "microbatches" : 8,
+    "epoch" : 6,
+    "step_ns" : 55284208,
+    "supervised_targets_per_second" : 1718.393071670666
+  }, {
+    "loss" : 5.089762215865286,
+    "supervised_targets" : 95,
+    "materialized_input_slots" : 407,
+    "real_input_pairs" : 335,
+    "processed_input_slots" : 407,
+    "processed_real_pairs" : 335,
+    "microbatches" : 8,
+    "epoch" : 7,
+    "step_ns" : 54845417,
+    "supervised_targets_per_second" : 1732.141083000609
+  }, {
+    "loss" : 5.006595651726974,
+    "supervised_targets" : 95,
+    "materialized_input_slots" : 392,
+    "real_input_pairs" : 335,
+    "processed_input_slots" : 392,
+    "processed_real_pairs" : 335,
+    "microbatches" : 8,
+    "epoch" : 8,
+    "step_ns" : 56133333,
+    "supervised_targets_per_second" : 1692.3990599311107
+  } ],
+  "diagnostics" : null,
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 107144,
+    "max_absolute_error" : 0.0,
+    "max_gradient_relative_l2" : 0.0,
+    "minimum_gradient_cosine" : 1.0
+  }
+}

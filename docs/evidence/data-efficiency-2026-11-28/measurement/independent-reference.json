@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "passed": true,
+  "verification_only": true,
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.11.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.5.3",
+    "numpy": "2.2.2"
+  },
+  "prepared_sha256": "35a292734014fb8190b9c6a82457451ada24b75e8c438b665280e67a0d2337e4",
+  "cohorts": {
+    "unpacked-fixed": {
+      "passed": true,
+      "supervised_targets": 95,
+      "cross_entropy": 5.561072083523399,
+      "logits_compared": 163840,
+      "maximum_logit_absolute_error": 5.130423232913017e-07,
+      "gradient_values_compared": 26784,
+      "maximum_gradient_absolute_error": 2.1606683731079102e-07,
+      "maximum_gradient_relative_l2": 1.3888699326270214e-06,
+      "minimum_gradient_cosine": 0.9999999999990359
+    },
+    "packed-preserve": {
+      "passed": true,
+      "supervised_targets": 95,
+      "cross_entropy": 5.561072203987523,
+      "logits_compared": 98304,
+      "maximum_logit_absolute_error": 5.130423232913017e-07,
+      "gradient_values_compared": 26784,
+      "maximum_gradient_absolute_error": 2.1606683731079102e-07,
+      "maximum_gradient_relative_l2": 1.3909634008298933e-06,
+      "minimum_gradient_cosine": 0.9999999999990328
+    },
+    "unpacked-budget": {
+      "passed": true,
+      "supervised_targets": 95,
+      "cross_entropy": 5.561072239122892,
+      "logits_compared": 103680,
+      "maximum_logit_absolute_error": 5.527399480342865e-07,
+      "gradient_values_compared": 26784,
+      "maximum_gradient_absolute_error": 1.8998980522155762e-07,
+      "maximum_gradient_relative_l2": 1.2711081938369346e-06,
+      "minimum_gradient_cosine": 0.9999999999992034
+    }
+  },
+  "dtype": "float32",
+  "device": "cpu",
+  "attention": "eager",
+  "gates": {
+    "logits": ".003 + .0003 * abs(reference)",
+    "gradient_absolute": "3e-4 * max(1,abs(reference))",
+    "gradient_relative_l2": 0.01,
+    "gradient_cosine": 0.9999
+  },
+  "scope": "Full-parameter evaluation-mode VJP on the declared small decoder; Java separately checks dropout, optimizer and resume. No PyTorch operational dependency."
+}

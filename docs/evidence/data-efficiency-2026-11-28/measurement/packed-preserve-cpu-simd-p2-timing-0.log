@@ -1,0 +1,2 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+Accepted data efficiency: packed-preserve, vectrix, timing, checkpoint=2

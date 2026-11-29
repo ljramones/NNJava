@@ -21,7 +21,9 @@ now reduces complete-update downloads 372→15 and ordinary exact Metal time to
 264 ms in matched comparisons. [Call-scoped batched GEMM scratch reuse](matrix-scratch-reuse-validation-2026-11-28.md)
 now cuts throughput device allocation requests 35.7%/36.3% for ordinary/checkpointed
 updates; timing differences are small. The [next optimization plan](training-optimization-next.md)
-continues with measured packing before length/token-budget batching.
+now includes [context-preserving packing and length/token-budget batches](data-efficiency-validation-2026-11-28.md)
+on a separately declared small-decoder cohort. The original pretrained checkpoint
+and independent-reference gates remain unchanged.
 
 ## Reproduce
 

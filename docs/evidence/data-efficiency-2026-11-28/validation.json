@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "accepted": true,
+  "local_date": "2026-11-28",
+  "source_commit": "c2b6c2269873bcf1335bdff01b69e00a464f1d2e",
+  "source_dirty": false,
+  "dependencies": {
+    "jdk": 25,
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1"
+  },
+  "java_tests": {
+    "scalar_metal": 481,
+    "simd_metal": 481,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "commands": [
+      "mvn -B -q -o -Pgpu,benchmarks,metal install",
+      "mvn -B -q -o -Psimd,gpu,benchmarks,metal test"
+    ],
+    "new_tests": {
+      "SequenceBatchingTest": 9,
+      "SequenceTrainingTest": 6,
+      "GpuSequenceBatchingHardwareTest": 2
+    }
+  },
+  "python_tests": {
+    "count": 40,
+    "passed": true,
+    "command": "python3 -m unittest discover -s tools -p 'test_*.py'"
+  },
+  "external_consumers": {
+    "examples_verify": true,
+    "packaged_jpms_cpu_metal": true
+  },
+  "measurement": {
+    "qualification_cases": 24,
+    "timing_workers": 48,
+    "samples": 240,
+    "diagnostics_workers": 24,
+    "targets_per_update": 95,
+    "independent_gradient_values_per_cohort": 26784
+  },
+  "pretrained_regression": {
+    "source_commit": "259f8305c3519c06f8d8b5b8746009450baa31d2",
+    "cases": 8,
+    "independent_reference_passed": true,
+    "all_original_checkpoint_hashes_preserved": true,
+    "golden_summary": "docs/evidence/matrix-scratch-reuse-2026-11-28/summary.json",
+    "golden_summary_sha256": "f031b61b46ffa200d1f88d67a55a9e080fcf41afbd4c885571a2484c3672b5a0",
+    "checkpoint_sha256": {
+      "cpu-scalar:0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+      "cpu-scalar:2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+      "cpu-simd:0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+      "cpu-simd:2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+      "metal-exact:0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+      "metal-exact:2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+      "metal-throughput:0": "7ad66ca627502310891887f66e0d0975212faf20baa8b6dac00296a654c985fd",
+      "metal-throughput:2": "a0e1cfe81761abf9403869f507082265d6356d8ff9580e8e97554f32ad7377c3"
+    }
+  },
+  "rc1": {
+    "path": "target/release-rc1-verified/nnjava-0.1.0-rc1-maven.zip",
+    "sha256": "b6ff7f92a29cc9b95d1ead9b0e3e91011dd1142588cf539655cc7b2aac8e3df5",
+    "unchanged": true
+  },
+  "scope": "Small configured-decoder batching measurement plus separate original pretrained regression. Binary tensors/archives omitted; recorded SHA-256 descriptors retained. No precision/release-gate change."
+}

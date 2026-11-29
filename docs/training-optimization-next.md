@@ -6,7 +6,9 @@ measured costs within PERF-01, DATA-02 and LM-14; the broader
 [feature roadmap](roadmap.md) retains independent architecture, precision and
 release milestones. [Batch 1 is implemented, qualified and measured](gradient-readback-batching-validation-2026-11-28.md).
 [Batch 2's first call-scoped reuse slice is also qualified and measured](matrix-scratch-reuse-validation-2026-11-28.md).
-Broader PERF-01 work remains open; the next planned batch measures packing under DATA-02.
+[Batch 3's finite sequence batching is implemented and qualified](data-efficiency-validation-2026-11-28.md).
+Broader PERF-01 and unbounded-stream DATA-02 work remain open; batch 4 profiles
+vocabulary readout and checkpoint costs before selecting an implementation.
 
 ## 1. Batch finite checks and norm readbacks — PERF-01, completed
 
@@ -96,15 +98,15 @@ Observed throughput timing differences are only 1–2%, with substantial control
 variability. No large end-to-end speedup is claimed. Logical allocations and
 submissions are unchanged; broader allocation/submission work remains open.
 
-## 3. Measure packing, then add length/token-budget batching — DATA-02
+## 3. Measure packing, then add length/token-budget batching — DATA-02, finite scope completed
 
-The fixed qualification recipe pads 56.6% of training input slots. Existing
-document-aware packing already supplies attention masks, positions, loss masks
-and deterministic resume. First measure it on a declared, less sparse corpus;
-then implement length-aware/token-budget batching if measurements justify it.
+The original fixed qualification recipe pads 56.6% of training input slots.
+Existing document-aware packing supplies attention masks, positions, loss masks
+and deterministic resume. This batch first surveyed it on a declared, less sparse
+corpus, then added explicit context-preserving packing and sequence batch policies.
 
 Packed documents must preserve attention isolation, original-token response
-masks, valid-token weighting and exact mid-window resume. Report supervised
+masks, valid-token weighting and exact resume at optimizer-window boundaries. Report supervised
 tokens, actual input tokens and padded slots separately. A new corpus or batching
 policy forms a new benchmark cohort, with new hashes and its own CPU oracle;
 do not compare changed work to the current update rate as a kernel speedup.
@@ -112,6 +114,24 @@ do not compare changed work to the current update rate as a kernel speedup.
 **Completion:** packed and unpacked objective/gradient checks, varying token
 counts and partial batches, restored loader/shuffle state, padding/utilization
 metrics, and matched CPU/Metal measurements on the new cohort.
+
+**Delivered:** `TokenPacking.PRESERVE_CONTEXT` keeps canonical fragments intact;
+`SequenceDataset` supplies immutable length metadata; fluent loaders offer dynamic
+padding, stable seeded length buckets and padded input-token budgets. Trainer uses
+the actual batch plan for accumulation and resume, retaining legacy fixed-size
+metadata/default behavior. Failure, tail, ignored-window and mid-epoch resume
+checks pass on CPU/Metal. Partially accumulated windows are not serialized.
+
+The declared fixture shows why preserving context matters: greedy packing cuts
+padding 47.66%→4.83% but retains only 19/95 canonical supervised contexts. The new
+preserving policy retains all 95 and reduces padding to 12.76%. Each timed update
+covers the same complete corpus; independent logits/full gradients and per-cohort
+stochastic training/resume are checked separately. The [results and evidence](data-efficiency-validation-2026-11-28.md)
+keep this small configured decoder separate from the unchanged real SmolLM2
+regression. Ordinary exact/throughput Metal time falls 28.4%/22.8% with preserving
+packing in this fixture. Token budgets lower observed tensor peaks but increase
+Metal latency through smaller batches. Unbounded streams and large-corpus/
+long-context qualification remain open.
 
 ## 4. Profile vocabulary readout and checkpoint costs — LM-14 / PERF-01
 
@@ -132,6 +152,8 @@ these IO measurements do not affect the recorded update times.
 
 Use the same pinned model, dataset, initialization, eight updates and CPU oracle;
 record separate immutable source/artifact identities for baseline and candidate.
+Data-efficiency comparisons declare their own corpus/model cohorts and retain the
+original pretrained regression separately; their rates must not be combined.
 Run scalar/SIMD CPU and exact/throughput Metal with
 checkpointing off/on; preserve frozen-base, gradient, moment, dropout, portable
 adapter, merge/unmerge and byte-identical resume gates. Repeat the independent
