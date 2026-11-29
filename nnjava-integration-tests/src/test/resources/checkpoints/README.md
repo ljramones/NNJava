@@ -18,7 +18,7 @@ the installed `nnjava-io` JAR SHA-256
 (library source through `988f17c`). Fixture SHA-256:
 `021f3b26dbcd42de87d2ce4450e24e572e6a839f898487abc4c09edbe4feece1`.
 
-The 524,612 bytes cover multiple 64-KiB boundaries in every storage type, all
+The 524,612 bytes cross 64-KiB boundaries in every storage type and cover all
 65,536 raw FP16/BF16 patterns, FP32 NaN canonicalization, signed zero, subnormals,
 infinities, INT32 wraparound, BOOL, empty/scalar tensors, aliases, component state
 and modified-UTF metadata. `ArchiveFixtureWriter.java.txt` records the producer;

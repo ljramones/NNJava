@@ -1,0 +1,24 @@
+Starting cpu-scalar-p0-readout-0
+Starting cpu-scalar-p2-readout-0
+Starting cpu-simd-p0-readout-0
+Starting cpu-simd-p2-readout-0
+Starting metal-exact-p0-readout-0
+Starting metal-exact-p2-readout-0
+Starting metal-throughput-p0-readout-0
+Starting metal-throughput-p2-readout-0
+Starting metal-throughput-p2-readout-1
+Starting metal-throughput-p0-readout-1
+Starting metal-exact-p2-readout-1
+Starting metal-exact-p0-readout-1
+Starting cpu-simd-p2-readout-1
+Starting cpu-simd-p0-readout-1
+Starting cpu-scalar-p2-readout-1
+Starting cpu-scalar-p0-readout-1
+Starting seed
+Starting candidate-cpu-scalar-io-0
+Starting candidate-metal-exact-io-0
+Starting candidate-metal-throughput-io-0
+Starting candidate-metal-throughput-io-1
+Starting candidate-metal-exact-io-1
+Starting candidate-cpu-scalar-io-1
+{"accepted": true, "readout_cases": 8, "io_cases": 3}

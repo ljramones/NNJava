@@ -81,8 +81,9 @@ unchanged checkpoints and reserved memory; timing differences are small. The
 [sequence-batching batch](data-efficiency-validation-2026-11-28.md) adds
 context-preserving packing, dynamic padding, stable length buckets and padded
 token budgets, with per-cohort CPU/Metal qualification. Broader allocation/submission
-work remains open; [next priorities](training-optimization-next.md) profile the
-vocabulary readout and checkpoint IO.
+work remains open. [Readout/IO profiling](readout-and-checkpoint-costs-2026-11-28.md)
+now qualifies byte-compatible block checkpoint IO. The [next bounded slice](selected-position-readout.md)
+selects supervised positions at the vocabulary projection boundary.
 
 ## Repository responsibilities
 
@@ -197,7 +198,7 @@ its planned builder or orchestration API already exists.
 | TRAIN-02 | Trainer, callbacks, validation, early stopping, cancellation | Implemented supervised CPU orchestration for NN/LM modules with weighted evaluation and cooperative stopping | P1 R3 |
 | DATA-01 | Deterministic batching and loader state | Implemented fluent loaders, configuration checks, and reproducible cursor/epoch restore | P0 R3 |
 | DATA-02                       | Sequence padding/packing, length-aware batches, stream adapters                                       | Finite corpora, context-preserving packing/masks/positions, dynamic padding, length buckets, padded token budgets and deterministic resume implemented/qualified on CPU/Metal; unbounded streams remain                               | P1 R3/R5 L3           |
-| IO-01                         | Definition/model save/load and schema migration                                                       | Definition codec and model archives implemented; automatic schema migration remains planned                                                         | P0 R2/R3              |
+| IO-01                         | Definition/model save/load and schema migration                                                       | Definition codec and byte-compatible block model archives implemented/qualified; automatic schema migration remains planned                                                         | P0 R2/R3              |
 | IO-02 | Full reproducible training resume | Trainer checkpoints include partial metrics, loop/stopping state and loaders; interrupted/resumed final archives match byte for byte | P0 R3 |
 | IO-03 | Extensible external tensor archive codecs | Codec extension points planned; optional explicit family adapters live in pretrained | P2 R5 |
 | IO-04 | GGUF container reader: neutral tensor/metadata/quantized-block descriptors | Implemented mapped v3 reader; standard Llama Q4_0 and mixed F32/F16 placement now supported | P1 R5 L2 with EXEC-05 |
@@ -232,12 +233,13 @@ its planned builder or orchestration API already exists.
 | EX-12 | Small LM pretraining and reproducible resume | Implemented file-backed packed corpus example with held-out perplexity, accumulation and byte-identical resume | P0 R5 L3 |
 | EX-13 | Supervised and LoRA fine-tuning examples | Implemented sft/lora runners and isolated real SmolLM2 consumer; frozen-base, byte-identical resume, adapter reload/merge/unmerge, independent reference and eight-case CPU/Metal measurements pass | P1 R5 L4 |
 | EX-14 | Sequence batching and data-efficiency consumer | Implemented three equal-corpus small-decoder cohorts, independent full gradients, 24 CPU/Metal policy cases, isolated timing and diagnostics; original pretrained regression retained | P1 R5 L3 |
+| EX-15 | Readout attribution and checkpoint IO consumer | Implemented synchronized real-model readout diagnostics and separate paired CPU/Metal persistence-stage measurements; gradients, moments and portable checkpoint bytes checked | P2 R7 |
 | EXEC-01                       | Vectrix CPU migration (`vectrix-core` and `vectrix-ml`)                                               | Implemented on 4.1.0; scalar/SIMD CPU checks pass                                                                 | P0 before R1/GPU      |
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference, SmolLM2 acceptance and checked packed-transformer training verified on Metal; broader training qualification remains | P1 R6 |
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
-| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model baselines/recomputation, finite/norm batching and call-scoped throughput GEMM reuse qualified/measured; broader submission/allocation work, CPU GQA, broadcasts and readout/replay remain | P2 R7 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Real-model baselines/recomputation, finite/norm batching, call-scoped throughput GEMM reuse and block archive IO qualified/measured; readout costs profiled, selected-position path planned; broader submission/allocation work, CPU GQA and broadcasts remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 | REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
@@ -293,5 +295,6 @@ also passes unchanged checkpoints, ownership/completion and memory checks.
 [Finite sequence batching](data-efficiency-validation-2026-11-28.md) now preserves
 canonical contexts while supporting dynamic padding, length buckets and token
 budgets, with objective/gradient, stochastic resume and separate CPU/Metal
-measurements. The [next bounded training batch](training-optimization-next.md)
-profiles vocabulary readout and checkpoint IO. Broader PERF-01 work remains open.
+measurements. [Readout/IO profiling and byte-compatible block archives](readout-and-checkpoint-costs-2026-11-28.md)
+are now qualified. The [next bounded training slice](selected-position-readout.md)
+adds an opt-in supervised-position projection path. Broader PERF-01 work remains open.

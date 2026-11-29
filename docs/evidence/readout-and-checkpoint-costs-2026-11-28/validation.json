@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "accepted": true,
+  "local_date": "2026-11-28",
+  "source_commit": "575580b8493fb88cdab1b29a862ff6df599e770f",
+  "source_dirty": false,
+  "baseline_source_commit": "bb51634c4a1eab5e29d58c8d72f1e5dc88e25997",
+  "dependencies": {
+    "jdk": 25,
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1"
+  },
+  "java_tests": {
+    "scalar_metal": 486,
+    "simd_metal": 486,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "new_compatibility_tests": 5,
+    "commands": [
+      "mvn -B -q -o -Pgpu,benchmarks,metal install",
+      "mvn -B -q -o -Psimd,gpu,benchmarks,metal test"
+    ]
+  },
+  "python_tests": {
+    "count": 47,
+    "passed": true,
+    "command": "python3 -m unittest discover -s tools -p 'test_*.py'"
+  },
+  "external_consumers": {
+    "examples_maven_verify": true,
+    "packaged_jpms_cpu_and_metal": true
+  },
+  "readout_profile": {
+    "cases": 8,
+    "workers": 16,
+    "diagnostic_updates": 16,
+    "ordinary_warmups_per_worker": 3,
+    "all_eight_updates_checked": true,
+    "per_operation_completions_awaited": true,
+    "scope": "Serialized attribution, not ordinary end-to-end percentages; first/final gradients, moments and state checked against original CPU oracle."
+  },
+  "paired_io": {
+    "implementations": 2,
+    "providers": 3,
+    "forks": 2,
+    "workers": 12,
+    "warmup_iterations_per_worker": 1,
+    "samples_per_worker": 3,
+    "measured_iterations": 36,
+    "measured_stage_records": 288,
+    "seed_sha256": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+    "checkpoint_bytes": 541025469,
+    "all_roundtrips_byte_identical": true,
+    "all_backend_call_and_transfer_element_counts_unchanged": true,
+    "scope": "Alternating baseline/candidate, identical consumer bytecode, warmed filesystem cache, buffered atomic replacement, no fsync durability claim."
+  },
+  "legacy_fixture": {
+    "path": "nnjava-integration-tests/src/test/resources/checkpoints/mixed-types-v1.nnj",
+    "sha256": "021f3b26dbcd42de87d2ce4450e24e572e6a839f898487abc4c09edbe4feece1",
+    "bytes": 524612,
+    "producer_io_jar_sha256": "1297f9e87a6442e293848abd1b12f9df6dd487e086d0f721e956e327d6fa69b1",
+    "all_sixteen_bit_patterns": true,
+    "old_codec_passed_before_change": true
+  },
+  "pretrained_regression": {
+    "cases": 8,
+    "independent_reference_passed": true,
+    "all_original_checkpoint_hashes_preserved": true,
+    "golden_summary": "docs/evidence/matrix-scratch-reuse-2026-11-28/summary.json",
+    "golden_summary_sha256": "f031b61b46ffa200d1f88d67a55a9e080fcf41afbd4c885571a2484c3672b5a0",
+    "checkpoint_sha256": {
+      "cpu-scalar:0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+      "cpu-scalar:2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+      "cpu-simd:0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+      "cpu-simd:2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+      "metal-exact:0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+      "metal-exact:2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012",
+      "metal-throughput:0": "7ad66ca627502310891887f66e0d0975212faf20baa8b6dac00296a654c985fd",
+      "metal-throughput:2": "a0e1cfe81761abf9403869f507082265d6356d8ff9580e8e97554f32ad7377c3"
+    }
+  },
+  "codec": {
+    "version": 1,
+    "extra_payload_scratch_bytes_per_archive": 65536,
+    "public_api_unchanged": true,
+    "snapshot_copy_policy_unchanged": true
+  },
+  "rc1": {
+    "path": "target/release-rc1-verified/nnjava-0.1.0-rc1-maven.zip",
+    "sha256": "b6ff7f92a29cc9b95d1ead9b0e3e91011dd1142588cf539655cc7b2aac8e3df5",
+    "unchanged": true
+  },
+  "scope": "Persistence-only optimization; no changed numerical kernels, training recipe, tolerances or release gate. Binary checkpoints, weights and saved runtime jars omitted; their recorded hashes/descriptors retained."
+}

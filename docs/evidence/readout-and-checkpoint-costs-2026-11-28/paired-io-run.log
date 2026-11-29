@@ -1,0 +1,13 @@
+Starting baseline-cpu-scalar-io-0
+Starting candidate-cpu-scalar-io-0
+Starting baseline-metal-exact-io-0
+Starting candidate-metal-exact-io-0
+Starting baseline-metal-throughput-io-0
+Starting candidate-metal-throughput-io-0
+Starting candidate-metal-throughput-io-1
+Starting baseline-metal-throughput-io-1
+Starting candidate-metal-exact-io-1
+Starting baseline-metal-exact-io-1
+Starting candidate-cpu-scalar-io-1
+Starting baseline-cpu-scalar-io-1
+{"accepted": true, "readout_cases": 0, "io_cases": 6}

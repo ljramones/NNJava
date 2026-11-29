@@ -159,7 +159,9 @@ also reduces device allocation requests while preserving checkpoints and memory
 policy. [Finite sequence batching](data-efficiency-validation-2026-11-28.md) is now
 implemented and qualified with equal-corpus CPU/Metal measurements and independent
 full-gradient checks. The [next training priorities](training-optimization-next.md)
-profile vocabulary readout and checkpoint IO; broader PERF-01 work remains.
+now include completed [readout/IO profiling and byte-compatible block archives](readout-and-checkpoint-costs-2026-11-28.md).
+The [selected-position projection design](selected-position-readout.md) is next;
+broader PERF-01 work remains.
 [LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
 segment recomputation with module-state replay and Trainer execution-policy checks.
 Offloading and broader memory/precision policies remain open.

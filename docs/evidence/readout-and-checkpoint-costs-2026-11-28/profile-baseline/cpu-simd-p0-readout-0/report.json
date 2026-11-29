@@ -1,0 +1,58 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "phase" : "readout",
+  "provider" : "vectrix",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "simd" : true,
+  "cpu_backend_present" : true,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : null,
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--add-modules=jdk.incubator.vector", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-SNAPSHOT/nnjava-backend-vectrix-0.1.0-SNAPSHOT.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "device" : "Device[backend=vectrix, id=cpu]",
+  "samples" : [ {
+    "step" : 4,
+    "synchronized_wall_ns" : 1721328833,
+    "supervised_tokens" : 4,
+    "loss" : 3.717071533203125,
+    "attribution" : {
+      "counts" : {
+        "cross_entropy_backward" : 2,
+        "cross_entropy_forward" : 2,
+        "download" : 15,
+        "other_execute" : 8141,
+        "readout_forward" : 2,
+        "readout_input_backward" : 2,
+        "update" : 120,
+        "upload" : 190
+      },
+      "operation_ns" : {
+        "cross_entropy_backward" : 8141542,
+        "cross_entropy_forward" : 8121750,
+        "download" : 32039,
+        "other_execute" : 1275532450,
+        "readout_forward" : 73534541,
+        "readout_input_backward" : 324411916,
+        "update" : 980632,
+        "upload" : 664791
+      },
+      "transfer_elements" : {
+        "download" : 496,
+        "upload" : 64762
+      },
+      "serialized" : true
+    }
+  } ],
+  "diagnostics_only" : true,
+  "scope" : "One synchronized diagnostic update after three ordinary warmups. Every active backend completion is awaited. Buckets attribute this serialized pass, not shares of ordinary overlapped step time; allocator/Java overhead is outside execute buckets.",
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 1843210,
+    "max_absolute_error" : 0.0,
+    "max_gradient_relative_l2" : 0.0,
+    "minimum_gradient_cosine" : 1.0,
+    "gate" : "ordinary CPU FP32 bits"
+  }
+}

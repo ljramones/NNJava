@@ -1,0 +1,400 @@
+{
+  "schema" : 1,
+  "accepted" : true,
+  "phase" : "io",
+  "provider" : "vectrix-gpu-exact",
+  "checkpoint_blocks" : 0,
+  "prepared_sha256" : "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+  "simd" : false,
+  "cpu_backend_present" : false,
+  "vectrix" : "4.1.0",
+  "dynamisgpu" : "1.14.1",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx8g", "--add-modules=org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal", "--add-opens=org.dynamisengine.vectrix.compute/org.dynamisengine.vectrix.compute.kernels=org.dynamisengine.gpu.api", "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.kernels=org.dynamisengine.gpu.api", "--add-opens=org.dynamisengine.gpu.primitives/org.dynamisengine.gpu.primitives.metal=org.dynamisengine.gpu.api", "--module-path=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/examples/finetuning-consumer/target/classes:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-io/0.1.0-SNAPSHOT/nnjava-io-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-data/0.1.0-SNAPSHOT/nnjava-data-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-training/0.1.0-SNAPSHOT/nnjava-training-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-formats/0.1.0-SNAPSHOT/nnjava-formats-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-pretrained/0.1.0-SNAPSHOT/nnjava-pretrained-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-SNAPSHOT/nnjava-tokenizers-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/nnjava-backend-vectrix-gpu/0.1.0-SNAPSHOT/nnjava-backend-vectrix-gpu-0.1.0-SNAPSHOT.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-gpu/4.1.0/vectrix-gpu-4.1.0.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-api/1.14.1/dynamis-gpu-api-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-primitives/1.14.1/dynamis-gpu-primitives-1.14.1.jar:/Users/larrymitchell/.m2/repository/org/dynamisengine/dynamis-gpu-metal/1.14.1/dynamis-gpu-metal-1.14.1.jar", "-Djdk.module.main=example.nnjava.finetuning" ],
+  "device" : "Device[backend=vectrix-gpu-exact, id=METAL:metal:0:Apple M4 Max]",
+  "samples" : [ {
+    "iteration" : 0,
+    "stages" : {
+      "model_capture" : {
+        "elapsed_ns" : 421360125,
+        "gc_millis" : 7,
+        "transfers" : {
+          "counts" : {
+            "download" : 392
+          },
+          "operation_ns" : {
+            "download" : 4096496
+          },
+          "transfer_elements" : {
+            "download" : 134745408
+          },
+          "serialized" : false
+        }
+      },
+      "optimizer_capture" : {
+        "elapsed_ns" : 32456959,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : {
+            "download" : 240
+          },
+          "operation_ns" : {
+            "download" : 1876003
+          },
+          "transfer_elements" : {
+            "download" : 460800
+          },
+          "serialized" : false
+        }
+      },
+      "archive_write" : {
+        "elapsed_ns" : 719101417,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : { },
+          "operation_ns" : { },
+          "transfer_elements" : { },
+          "serialized" : false
+        }
+      },
+      "archive_read" : {
+        "elapsed_ns" : 1201594333,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : { },
+          "operation_ns" : { },
+          "transfer_elements" : { },
+          "serialized" : false
+        }
+      },
+      "state_apply" : {
+        "elapsed_ns" : 140576000,
+        "gc_millis" : 4,
+        "transfers" : {
+          "counts" : {
+            "other_execute" : 632,
+            "upload" : 632
+          },
+          "operation_ns" : {
+            "other_execute" : 7705707,
+            "upload" : 71171376
+          },
+          "transfer_elements" : {
+            "upload" : 135206208
+          },
+          "serialized" : false
+        }
+      },
+      "trainer_restore" : {
+        "elapsed_ns" : 1354916375,
+        "gc_millis" : 11,
+        "transfers" : {
+          "counts" : {
+            "other_execute" : 632,
+            "upload" : 632
+          },
+          "operation_ns" : {
+            "other_execute" : 6882619,
+            "upload" : 71732214
+          },
+          "transfer_elements" : {
+            "upload" : 135206208
+          },
+          "serialized" : false
+        }
+      },
+      "adapter_save" : {
+        "elapsed_ns" : 922402708,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : {
+            "download" : 392
+          },
+          "operation_ns" : {
+            "download" : 4186620
+          },
+          "transfer_elements" : {
+            "download" : 134745408
+          },
+          "serialized" : false
+        }
+      },
+      "trainer_save" : {
+        "elapsed_ns" : 1367536167,
+        "gc_millis" : 1,
+        "transfers" : {
+          "counts" : {
+            "download" : 632
+          },
+          "operation_ns" : {
+            "download" : 5955322
+          },
+          "transfer_elements" : {
+            "download" : 135206208
+          },
+          "serialized" : false
+        }
+      }
+    }
+  }, {
+    "iteration" : 1,
+    "stages" : {
+      "model_capture" : {
+        "elapsed_ns" : 414417791,
+        "gc_millis" : 4,
+        "transfers" : {
+          "counts" : {
+            "download" : 392
+          },
+          "operation_ns" : {
+            "download" : 4257509
+          },
+          "transfer_elements" : {
+            "download" : 134745408
+          },
+          "serialized" : false
+        }
+      },
+      "optimizer_capture" : {
+        "elapsed_ns" : 26004541,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : {
+            "download" : 240
+          },
+          "operation_ns" : {
+            "download" : 1953431
+          },
+          "transfer_elements" : {
+            "download" : 460800
+          },
+          "serialized" : false
+        }
+      },
+      "archive_write" : {
+        "elapsed_ns" : 890772375,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : { },
+          "operation_ns" : { },
+          "transfer_elements" : { },
+          "serialized" : false
+        }
+      },
+      "archive_read" : {
+        "elapsed_ns" : 1202950542,
+        "gc_millis" : 4,
+        "transfers" : {
+          "counts" : { },
+          "operation_ns" : { },
+          "transfer_elements" : { },
+          "serialized" : false
+        }
+      },
+      "state_apply" : {
+        "elapsed_ns" : 128644458,
+        "gc_millis" : 7,
+        "transfers" : {
+          "counts" : {
+            "other_execute" : 632,
+            "upload" : 632
+          },
+          "operation_ns" : {
+            "other_execute" : 6589096,
+            "upload" : 60288581
+          },
+          "transfer_elements" : {
+            "upload" : 135206208
+          },
+          "serialized" : false
+        }
+      },
+      "trainer_restore" : {
+        "elapsed_ns" : 1348876250,
+        "gc_millis" : 11,
+        "transfers" : {
+          "counts" : {
+            "other_execute" : 632,
+            "upload" : 632
+          },
+          "operation_ns" : {
+            "other_execute" : 6526950,
+            "upload" : 61055359
+          },
+          "transfer_elements" : {
+            "upload" : 135206208
+          },
+          "serialized" : false
+        }
+      },
+      "adapter_save" : {
+        "elapsed_ns" : 893274083,
+        "gc_millis" : 1,
+        "transfers" : {
+          "counts" : {
+            "download" : 392
+          },
+          "operation_ns" : {
+            "download" : 4061496
+          },
+          "transfer_elements" : {
+            "download" : 134745408
+          },
+          "serialized" : false
+        }
+      },
+      "trainer_save" : {
+        "elapsed_ns" : 1332249916,
+        "gc_millis" : 4,
+        "transfers" : {
+          "counts" : {
+            "download" : 632
+          },
+          "operation_ns" : {
+            "download" : 6084523
+          },
+          "transfer_elements" : {
+            "download" : 135206208
+          },
+          "serialized" : false
+        }
+      }
+    }
+  }, {
+    "iteration" : 2,
+    "stages" : {
+      "model_capture" : {
+        "elapsed_ns" : 436771041,
+        "gc_millis" : 1,
+        "transfers" : {
+          "counts" : {
+            "download" : 392
+          },
+          "operation_ns" : {
+            "download" : 3725461
+          },
+          "transfer_elements" : {
+            "download" : 134745408
+          },
+          "serialized" : false
+        }
+      },
+      "optimizer_capture" : {
+        "elapsed_ns" : 30584708,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : {
+            "download" : 240
+          },
+          "operation_ns" : {
+            "download" : 1732955
+          },
+          "transfer_elements" : {
+            "download" : 460800
+          },
+          "serialized" : false
+        }
+      },
+      "archive_write" : {
+        "elapsed_ns" : 882747625,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : { },
+          "operation_ns" : { },
+          "transfer_elements" : { },
+          "serialized" : false
+        }
+      },
+      "archive_read" : {
+        "elapsed_ns" : 1200563083,
+        "gc_millis" : 7,
+        "transfers" : {
+          "counts" : { },
+          "operation_ns" : { },
+          "transfer_elements" : { },
+          "serialized" : false
+        }
+      },
+      "state_apply" : {
+        "elapsed_ns" : 118336375,
+        "gc_millis" : 0,
+        "transfers" : {
+          "counts" : {
+            "other_execute" : 632,
+            "upload" : 632
+          },
+          "operation_ns" : {
+            "other_execute" : 6146094,
+            "upload" : 59668286
+          },
+          "transfer_elements" : {
+            "upload" : 135206208
+          },
+          "serialized" : false
+        }
+      },
+      "trainer_restore" : {
+        "elapsed_ns" : 1322518834,
+        "gc_millis" : 6,
+        "transfers" : {
+          "counts" : {
+            "other_execute" : 632,
+            "upload" : 632
+          },
+          "operation_ns" : {
+            "other_execute" : 5964214,
+            "upload" : 61194129
+          },
+          "transfer_elements" : {
+            "upload" : 135206208
+          },
+          "serialized" : false
+        }
+      },
+      "adapter_save" : {
+        "elapsed_ns" : 899107792,
+        "gc_millis" : 5,
+        "transfers" : {
+          "counts" : {
+            "download" : 392
+          },
+          "operation_ns" : {
+            "download" : 4958214
+          },
+          "transfer_elements" : {
+            "download" : 134745408
+          },
+          "serialized" : false
+        }
+      },
+      "trainer_save" : {
+        "elapsed_ns" : 1331602083,
+        "gc_millis" : 3,
+        "transfers" : {
+          "counts" : {
+            "download" : 632
+          },
+          "operation_ns" : {
+            "download" : 5208251
+          },
+          "transfer_elements" : {
+            "download" : 135206208
+          },
+          "serialized" : false
+        }
+      }
+    }
+  } ],
+  "seed_sha256" : "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+  "checkpoint_bytes" : 541025469,
+  "byte_identical_roundtrips" : true,
+  "scope" : "One discarded warmup and three samples. Capture, codec, apply and public Trainer/adapter IO are separate non-additive experiments; warmed filesystem cache, buffered atomic replacement, no fsync durability measurement. Native copies synchronize before stop; GC deltas reported.",
+  "correctness" : {
+    "passed" : true,
+    "compared_values" : 0,
+    "max_absolute_error" : 0.0,
+    "max_gradient_relative_l2" : 0.0,
+    "minimum_gradient_cosine" : 1.0,
+    "gate" : "ordinary CPU FP32 bits"
+  }
+}

@@ -25,6 +25,12 @@ now includes [context-preserving packing and length/token-budget batches](data-e
 on a separately declared small-decoder cohort. The original pretrained checkpoint
 and independent-reference gates remain unchanged.
 
+[Readout and checkpoint-cost measurements](readout-and-checkpoint-costs-2026-11-28.md)
+now qualify block archive IO with unchanged original checkpoint hashes. The
+readout attribution pass synchronizes operations and does not establish ordinary
+step-time percentages; [selected-position projection](selected-position-readout.md)
+is a planned follow-on.
+
 ## Reproduce
 
 Acquire or verify the pinned local assets using the existing manifest:

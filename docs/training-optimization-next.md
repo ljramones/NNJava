@@ -7,8 +7,10 @@ measured costs within PERF-01, DATA-02 and LM-14; the broader
 release milestones. [Batch 1 is implemented, qualified and measured](gradient-readback-batching-validation-2026-11-28.md).
 [Batch 2's first call-scoped reuse slice is also qualified and measured](matrix-scratch-reuse-validation-2026-11-28.md).
 [Batch 3's finite sequence batching is implemented and qualified](data-efficiency-validation-2026-11-28.md).
-Broader PERF-01 and unbounded-stream DATA-02 work remain open; batch 4 profiles
-vocabulary readout and checkpoint costs before selecting an implementation.
+[Batch 4 profiles vocabulary readout and checkpoint costs](readout-and-checkpoint-costs-2026-11-28.md)
+and delivers a byte-compatible block archive codec. Broader PERF-01 and
+unbounded-stream DATA-02 work remain open. The next bounded slice is
+[selected-position readout](selected-position-readout.md).
 
 ## 1. Batch finite checks and norm readbacks — PERF-01, completed
 
@@ -133,7 +135,7 @@ packing in this fixture. Token budgets lower observed tensor peaks but increase
 Metal latency through smaller batches. Unbounded streams and large-corpus/
 long-context qualification remain open.
 
-## 4. Profile vocabulary readout and checkpoint costs — LM-14 / PERF-01
+## 4. Profile vocabulary readout and checkpoint costs — profiling and block IO completed
 
 The 49,152-token dense readout still processes positions with ignored targets.
 Profile its forward/backward cost before selecting a selected-position or
@@ -148,6 +150,40 @@ adapter training-checkpoint format after the hot-path batches. Any design must
 detect base mutation/wrong assets and retain existing portable full archives;
 these IO measurements do not affect the recorded update times.
 
+**Delivered:** external synchronized readout attribution covers the original
+eight-update SmolLM2 trajectory on scalar/SIMD CPU and both Metal modes, with
+recomputation off/on. Each diagnostic update waits for backend completions;
+these buckets are not percentages of ordinary overlapped step time. Readout
+forward/input backward costs about 1,276/401 ms on scalar/SIMD CPU and 17/7 ms on
+ordinary exact/throughput Metal in that pass.
+
+Persistence profiling separates capture, serialization, parsing, application,
+public Trainer save/restore and full-fingerprint adapter save. Serialization and
+parsing justified a bounded implementation: one 64-KiB payload buffer per archive,
+unchanged version-1 bytes/checksum/atomic replacement, and unchanged snapshot
+copies. Independent mixed-storage fixtures, corruption/failure tests and original
+pretrained checkpoint hashes qualify it. [Results and paired IO evidence](readout-and-checkpoint-costs-2026-11-28.md)
+retain warm-cache/GC limits and distinguish public IO latency from codec time.
+
+## 5. Select supervised positions before vocabulary projection — LM-14, next
+
+Implement the [selected-position design](selected-position-readout.md) through an
+explicit model method and opt-in data-builder fields. Keep the generic Trainer
+and module dependency boundaries unchanged. Preserve complete decoder context,
+original-token masks, token normalization, tied/frozen gradients, recomputation
+and resume. Default dense behavior/checkpoint hashes remain regression gates.
+Use independent references and new per-policy CPU oracles where required;
+measure complete CPU/Metal updates and memory rather than forecasting gain from
+fewer projected rows. Include an all-supervised control for gather overhead.
+
+## 6. Base-bound persistence and broader memory policies — later
+
+Adapter fingerprinting still reads the entire base. Reuse requires an explicit
+mutation/identity/lifetime contract; block IO does not cache or trust fingerprints.
+Design this separately from selected readout, preserving wrong-base rejection,
+base-mutation detection and portable full archives. Offloading, mixed precision
+and long-context/large-corpus qualification retain separate milestones.
+
 ## Shared acceptance and boundaries
 
 Use the same pinned model, dataset, initialization, eight updates and CPU oracle;
@@ -159,11 +195,14 @@ checkpointing off/on; preserve frozen-base, gradient, moment, dropout, portable
 adapter, merge/unmerge and byte-identical resume gates. Repeat the independent
 PyTorch check when mathematical paths change. Keep PyTorch verification-only.
 
-For each accepted change, retain two fresh timing forks with three warmups and
+For training-update changes, retain two fresh timing forks with three warmups and
 five measured updates each, plus separate untimed diagnostics. Alternate matched
 baseline/candidate runs when evaluating small gains. Report raw samples, logical
 counts, native memory observations and their measurement limits; never time a
-diagnostic proxy. Keep dependencies at Vectrix 4.1.0 / DynamisGPU 1.14.1 unless a
+diagnostic proxy. Persistence-only experiments declare their own warmup/sample
+counts and compare identical files with alternating baseline/candidate workers;
+record GC, cache and durability scope separately. Keep dependencies at Vectrix
+4.1.0 / DynamisGPU 1.14.1 unless a
 separate upstream change becomes necessary and is documented.
 
 Full-parameter real-model training, QLoRA, mixed precision, offloading,
