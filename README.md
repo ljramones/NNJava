@@ -106,6 +106,9 @@ segment policies, reusable module regions and dropout-safe backward recomputatio
 The [real-model LoRA qualification guide](docs/pretrained-fine-tuning.md) covers the
 standalone SmolLM2 training consumer, independent gradient reference, full resume
 and isolated training/memory measurements.
+The [measured results](docs/pretrained-fine-tuning-validation-2026-11-28.md) and
+[next optimization priorities](docs/training-optimization-next.md) record the
+bounded real-model qualification and the next training batches.
 The [CNN guide](docs/cnn-guide.md) covers convolution/pooling geometry, gradients,
 fluent builders, and the runnable image-classification example.
 The [recurrent guide](docs/recurrent-guide.md) covers RNN/LSTM/GRU construction,

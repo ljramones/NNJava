@@ -1,0 +1,334 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "scope": "Real SmolLM2 FP32 LoRA pipeline qualification on an original eight-training/four-validation-example response-only fixture; not general model-quality or full-parameter corpus-training qualification",
+  "java_qualification_source": "45abdb8ee5380fb60cab8f60fae2cab592932b2a",
+  "measurement_driver_source": "091ccb152376dea79a982d4e2ea33bb822af7da5",
+  "clean_sources": true,
+  "provenance": "Accepted Java qualification reused after fixing virtual-environment interpreter symlink handling; artifact/class/data/recipe/payload hashes validated. Java artifacts unchanged. Original and measurement command provenance retained separately.",
+  "java": "25.0.4",
+  "hardware": "Apple M4 Max",
+  "vectrix": "4.1.0",
+  "dynamisgpu": "1.14.1",
+  "model": {
+    "model": "HuggingFaceTB/SmolLM2-135M",
+    "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+    "license": "apache-2.0",
+    "files": {
+      "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+      "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+      "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+    }
+  },
+  "base_parameter_values": 134515008,
+  "trainable_adapter_values": 230400,
+  "recipe": {
+    "sequence": 32,
+    "steps": 8,
+    "accumulation": 2,
+    "learning_rate": 0.003000000026077032,
+    "rank": 4,
+    "alpha": 8,
+    "dropout": 0.05000000074505806,
+    "seed": 42
+  },
+  "data_metrics": {
+    "train": {
+      "examples": 8,
+      "supervised_tokens": 16,
+      "real_input_tokens": 111,
+      "padded_input_slots": 256,
+      "padding_fraction": 0.56640625
+    },
+    "validation": {
+      "examples": 4,
+      "supervised_tokens": 8,
+      "real_input_tokens": 58,
+      "padded_input_slots": 128,
+      "padding_fraction": 0.546875
+    }
+  },
+  "verification": [
+    {
+      "command": "mvn -B -q -o -Pgpu,benchmarks,metal install",
+      "status": "passed",
+      "results": {
+        "tests": 442,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "mvn -B -q -o -Psimd,gpu,benchmarks,metal test",
+      "status": "passed",
+      "results": {
+        "tests": 442,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "command": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "status": "passed",
+      "tests": 29
+    },
+    {
+      "command": "mvn -B -q -o -f examples/pom.xml -Pgpu verify",
+      "status": "passed"
+    },
+    {
+      "command": "python3 tools/verify_module_consumers.py --gpu-metal",
+      "status": "passed",
+      "checks": [
+        "new public fine-tuning self-test",
+        "window target counts rather than cumulative epoch metrics",
+        "existing format/tokenizer/inference isolation",
+        "GPU-only native training and inference consumers"
+      ]
+    },
+    {
+      "command": "python3 tools/qualify_pretrained_finetuning.py --model-dir /private/tmp/nnjava-smollm2-validation --output target/pretrained-finetuning-2026-11-28 --reference-python /private/tmp/nnjava-dependency-remediation/reference-env/bin/python",
+      "status": "Java qualification passed; subsequent reference launcher failed before PyTorch execution; retained as reuse provenance"
+    },
+    {
+      "command": "python3 tools/qualify_pretrained_finetuning.py --model-dir /private/tmp/nnjava-smollm2-validation --output target/pretrained-finetuning-measured-2026-11-28 --reuse-qualification target/pretrained-finetuning-2026-11-28 --reference-python /private/tmp/nnjava-dependency-remediation/reference-env/bin/python",
+      "status": "passed",
+      "qualification_cases": 8,
+      "timing_workers": 16,
+      "diagnostic_workers": 8
+    }
+  ],
+  "acceptance": [
+    "pinned full 30-layer checkpoint and 49,152-token vocabulary; BF16 storage expanded to FP32",
+    "CPU-generated Vectrix adapter initialization loaded without a CPU backend in GPU worker graphs",
+    "all base bits/names/shapes/aliases/configuration preserve the preparation fingerprint; no frozen leaf gradients",
+    "first/final adapter weights, gradients, optimizer moments/counters and dropout state compared with ordinary CPU",
+    "byte-identical full checkpoint resume for every provider/policy",
+    "exact-provider final checkpoint hashes agree for each policy across scalar/SIMD CPU and Metal",
+    "adapter-only reload and cross-provider CPU-adapter portability",
+    "merge logits pass fixed FP32 bound; unmerge restores original logits and base bits",
+    "per-update loss/token metrics and immutable artifact cohorts",
+    "separate timing/diagnostics with explicit logical/native measurement limits",
+    "independent pinned PyTorch final-weight logits, cross-entropy and unclipped factor gradients"
+  ],
+  "exact_checkpoint_sha256_by_policy": {
+    "0": "744de6ba00ca3986aaa2de472527da19cafbf6743f091eef5ec8475eaecb638f",
+    "2": "955d6a16e7c275053c9b67ca55a6780a5483a13726705325220b005cc30a3012"
+  },
+  "maximum_throughput_training_absolute_error": 6.40973448753357e-05,
+  "maximum_throughput_gradient_relative_l2": 0.001084898837511833,
+  "independent_reference": {
+    "schema": 1,
+    "passed": true,
+    "verification_only": true,
+    "versions": {
+      "torch": "2.13.0",
+      "transformers": "5.11.0",
+      "tokenizers": "0.22.2",
+      "safetensors": "0.5.3",
+      "numpy": "2.2.2"
+    },
+    "prepared_sha256": "58dafee7c5d9fba16c65c2e73912c50d8dd115220d7a80da40d521d5001dae17",
+    "cpu_reference_report_sha256": "0765c19861ca821d2b274caaf59a2f75294e01787796634022dc5a6a4c819af5",
+    "model": {
+      "model": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "license": "apache-2.0",
+      "files": {
+        "config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+        "tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+        "tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+        "model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+      }
+    },
+    "dtype": "float32",
+    "device": "cpu",
+    "attention": "eager",
+    "dropout": "disabled for this mathematical comparison",
+    "logits_compared": 1572864,
+    "maximum_logit_absolute_error": 0.0004024505615234375,
+    "cross_entropy": 0.4636809229850769,
+    "adapter_gradient_values_compared": 230400,
+    "maximum_gradient_absolute_error": 0.00021128356456756592,
+    "maximum_gradient_relative_l2": 0.0015130180225123742,
+    "minimum_gradient_cosine": 0.9999988772655087,
+    "gates": {
+      "logits": ".003 + .0003 * abs(reference)",
+      "gradient_absolute": "3e-4 * max(1,abs(reference))",
+      "gradient_relative_l2": 0.01,
+      "gradient_cosine": 0.9999
+    },
+    "scope": "Independent evaluation-mode VJP after actual LoRA updates; optimizer/dropout/resume checked separately by the Java workflow. No PyTorch operational dependency.",
+    "cross_entropy_absolute_difference": 6.41942024230957e-05
+  },
+  "evaluation": {
+    "training_before": {
+      "loss": 7.640361547470093,
+      "perplexity": 2080.495878631567,
+      "accuracy": 0.0,
+      "supervised_tokens": 16
+    },
+    "training_after": {
+      "loss": 0.5196442604064941,
+      "perplexity": 1.6814293922847507,
+      "accuracy": 0.875,
+      "supervised_tokens": 16
+    },
+    "validation_before": {
+      "loss": 7.220731616020203,
+      "perplexity": 1367.489171800531,
+      "accuracy": 0.0,
+      "supervised_tokens": 8
+    },
+    "validation_after": {
+      "loss": 0.5138635635375977,
+      "perplexity": 1.6717375983118055,
+      "accuracy": 0.875,
+      "supervised_tokens": 8
+    }
+  },
+  "measurements": [
+    {
+      "variant": "cpu-scalar",
+      "ordinary_median_step_ms": 5847.7211875,
+      "checkpointed_median_step_ms": 7977.642541499999,
+      "step_cost_percent": 36.42310031047455,
+      "ordinary_observed_tensor_peak_bytes": 624608076,
+      "checkpointed_observed_tensor_peak_bytes": 555731592,
+      "tensor_peak_reduction_percent": 11.027152329039048,
+      "warm_baseline_tensor_bytes": 541746432,
+      "additional_peak_reduction_percent": 83.12227548852398
+    },
+    {
+      "variant": "cpu-simd",
+      "ordinary_median_step_ms": 1694.8405415,
+      "checkpointed_median_step_ms": 2140.0658955,
+      "step_cost_percent": 26.269453857054792,
+      "ordinary_observed_tensor_peak_bytes": 624608076,
+      "checkpointed_observed_tensor_peak_bytes": 555731592,
+      "tensor_peak_reduction_percent": 11.027152329039048,
+      "warm_baseline_tensor_bytes": 541746432,
+      "additional_peak_reduction_percent": 83.12227548852398
+    },
+    {
+      "variant": "metal-exact",
+      "ordinary_median_step_ms": 308.219292,
+      "checkpointed_median_step_ms": 360.6660625,
+      "step_cost_percent": 17.016057028643104,
+      "ordinary_observed_tensor_peak_bytes": 629008208,
+      "checkpointed_observed_tensor_peak_bytes": 559104796,
+      "tensor_peak_reduction_percent": 11.113275011508271,
+      "warm_baseline_tensor_bytes": 541746432,
+      "additional_peak_reduction_percent": 80.10771176603144
+    },
+    {
+      "variant": "metal-throughput",
+      "ordinary_median_step_ms": 381.1279165,
+      "checkpointed_median_step_ms": 458.580146,
+      "step_cost_percent": 20.321846326887982,
+      "ordinary_observed_tensor_peak_bytes": 627606352,
+      "checkpointed_observed_tensor_peak_bytes": 559065884,
+      "tensor_peak_reduction_percent": 10.920932807894845,
+      "warm_baseline_tensor_bytes": 541746432,
+      "additional_peak_reduction_percent": 79.82824582179904
+    }
+  ],
+  "supervised_tokens_per_update": 4,
+  "processed_padded_slots_per_update": 64,
+  "input_padding_fraction": 0.56640625,
+  "measured_hot_path": {
+    "download_calls_per_update": 372,
+    "logical_download_bytes_per_update": 1264,
+    "is_finite_calls": 240,
+    "all_reductions": 240,
+    "per_gradient_norms": 120,
+    "parameter_updates": 120,
+    "ordinary_matmul_calls": 1912,
+    "checkpointed_matmul_calls": 2692,
+    "ordinary_tensor_allocation_requests": 8096,
+    "checkpointed_tensor_allocation_requests": 10406,
+    "cause": "Gradients.clipGlobalNorm and BaseOptimizer.step each check 120 gradients separately; clipping also reads 120 individual norms. Counts identify optimization targets, not isolated wall-time attribution."
+  },
+  "checkpoint_io": {
+    "cpu-scalar:0": {
+      "partial_save": 1310024750,
+      "final_save": 1226112208,
+      "adapter_save_including_base_fingerprint": 1162355417,
+      "full_restore": 1900475834,
+      "resumed_final_save": 1388690167
+    },
+    "cpu-scalar:2": {
+      "partial_save": 1083901792,
+      "final_save": 1254311167,
+      "adapter_save_including_base_fingerprint": 1256334334,
+      "full_restore": 1805002292,
+      "resumed_final_save": 1396020083
+    },
+    "cpu-simd:0": {
+      "partial_save": 1086503625,
+      "final_save": 1254826041,
+      "adapter_save_including_base_fingerprint": 1255576667,
+      "full_restore": 1797407958,
+      "resumed_final_save": 1387318334
+    },
+    "cpu-simd:2": {
+      "partial_save": 1082830875,
+      "final_save": 1251101292,
+      "adapter_save_including_base_fingerprint": 1272022167,
+      "full_restore": 1797287583,
+      "resumed_final_save": 1389693959
+    },
+    "metal-exact:0": {
+      "partial_save": 1320478625,
+      "final_save": 1468022083,
+      "adapter_save_including_base_fingerprint": 1094260083,
+      "full_restore": 1517372458,
+      "resumed_final_save": 1484819459
+    },
+    "metal-exact:2": {
+      "partial_save": 1318952667,
+      "final_save": 1506489750,
+      "adapter_save_including_base_fingerprint": 1109719250,
+      "full_restore": 1530605917,
+      "resumed_final_save": 1470704958
+    },
+    "metal-throughput:0": {
+      "partial_save": 1314947125,
+      "final_save": 1504400000,
+      "adapter_save_including_base_fingerprint": 1106736084,
+      "full_restore": 1438836834,
+      "resumed_final_save": 1476661792
+    },
+    "metal-throughput:2": {
+      "partial_save": 1312274834,
+      "final_save": 1484454792,
+      "adapter_save_including_base_fingerprint": 1117834750,
+      "full_restore": 1351167500,
+      "resumed_final_save": 1467420375
+    }
+  },
+  "checkpoint_bytes": 541025468,
+  "archive_compatibility_fixture_sha256": "7dd6b1e8f2a551f4ad5b09e575176c437eb53c9ae07a0cf1833ace7ccf851ad4",
+  "next_priorities": [
+    "batch finite flags and norm readbacks while preserving pre-update failure semantics and exact ordering",
+    "reduce step allocation/submission overhead under explicit completion/ownership and memory limits",
+    "measure existing document packing and later token-budget/length-aware batching",
+    "profile dense vocabulary readout before considering selected-position/chunked objectives; keep checkpoint/fingerprint optimization outside the training hot path"
+  ],
+  "raw_payload_policy": "Model weights, trained adapters, full checkpoints and FP32 reference tensor payloads stay outside Git. Selected reports retain their hashes/descriptors; regenerate using the recorded commands.",
+  "preserved_rc1": {
+    "sha256": "b6ff7f92a29cc9b95d1ead9b0e3e91011dd1142588cf539655cc7b2aac8e3df5",
+    "regenerated_or_published": false
+  },
+  "limitations": [
+    "original tiny yes/no/EOS fixture; perplexity improvements do not establish general adaptation quality",
+    "LoRA only: 230,400 trainable values over 134,515,008 frozen base values",
+    "two timing forks and one diagnostic pass per variant/policy; no confidence-interval or driver-wide peak claim",
+    "tensor peaks exclude Java overhead/provider padding/backend scratch; native samples are at public backend boundaries",
+    "no full-parameter real-model training, large corpus, long-context training, QLoRA, mixed precision, Vulkan or distributed qualification",
+    "existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged"
+  ]
+}

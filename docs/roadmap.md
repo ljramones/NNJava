@@ -68,6 +68,13 @@ and mixed precision retain separate milestones. [Activation checkpointing](activ
 now recomputes FP32 decoder segments/module regions with module-state replay on
 CPU and Metal; the [eight-block measurements](activation-checkpointing-validation-2026-11-28.md)
 record the memory/time tradeoff. Larger-workload qualification remains independent.
+The [real SmolLM2 LoRA qualification](pretrained-fine-tuning-validation-2026-11-28.md)
+now passes on scalar/SIMD CPU and both Metal modes, with checkpointing off/on and
+an independent PyTorch reference. Controlled updates reach a median 308 ms on
+exact Metal; the tiny response-only fixture does not qualify general model quality
+or full-parameter training. The [next training batches](training-optimization-next.md)
+prioritize batched finite checks/norm readbacks, then allocation/submission reuse
+and measured packing/batching improvements.
 
 ## Repository responsibilities
 
@@ -215,13 +222,13 @@ its planned builder or orchestration API already exists.
 | EX-10                         | Encoder/decoder sequence example                                                                      | Planned later architecture expansion                                                                              | P2 R5 L6              |
 | EX-11 | Real pretrained-model inference consumer | SmolLM2 acceptance and isolated six-path CPU/Metal benchmark implemented, with repeated samples, longer references and separate allocation/transfer diagnostics | P0 R5 L2 |
 | EX-12 | Small LM pretraining and reproducible resume | Implemented file-backed packed corpus example with held-out perplexity, accumulation and byte-identical resume | P0 R5 L3 |
-| EX-13                         | Supervised and LoRA fine-tuning examples                                                              | Implemented sft/lora runners, frozen-base checks, byte-identical resume and adapter reload/merge/unmerge; GPU-only external consumer verified                                                                       | P1 R5 L4              |
+| EX-13 | Supervised and LoRA fine-tuning examples | Implemented sft/lora runners and isolated real SmolLM2 consumer; frozen-base, byte-identical resume, adapter reload/merge/unmerge, independent reference and eight-case CPU/Metal measurements pass | P1 R5 L4 |
 | EXEC-01                       | Vectrix CPU migration (`vectrix-core` and `vectrix-ml`)                                               | Implemented on 4.1.0; scalar/SIMD CPU checks pass                                                                 | P0 before R1/GPU      |
 | EXEC-02 | GPU adapter, exact mode (vectrix-gpu on the DynamisGPU runtime) | Supplied-weight construction, full FP32 transformer/device-cache inference, SmolLM2 acceptance and checked packed-transformer training verified on Metal; broader training qualification remains | P1 R6 |
 | EXEC-04 | GPU adapter, throughput mode (`dynamis-gpu-primitives`) | Bounded/exact-tier selections and full SmolLM2 inference/cache/generation and packed-transformer training verified on Metal; broader training and serving optimizations remain | P1 R6 |
 | EXEC-05 | GPU inference path: `PagedKvCache`, GPU `Sampler`, recorded decode steps (`GpuRecording`) | Single-sequence sampling, FP16 paging, recorded decoding and local controlled benchmarks implemented; shared serving orchestration remains | P1 R5/R6 |
 | EXEC-03                       | Mixed precision and quantized execution policies                                                      | Q4_0 frozen inference with explicit FP16 activation rounding implemented; broader precision/formats and G-T9 training remain                                | P2 after R6           |
-| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Inference/training baselines and measured FP32 activation recomputation implemented; CPU GQA allocation, broadcasts, readout/replay and training submission/scratch/finite-check batching remain | P2 R7 |
+| PERF-01 | Worker scheduling, memory planning, fusion, recomputation | Inference/training and real-model LoRA baselines/recomputation measured; next training batch is finite-check/norm readback batching, then allocation/submission reuse; CPU GQA, broadcasts and readout/replay remain | P2 R7 |
 | DIST-01                       | Distributed training/execution                                                                        | Separate future design                                                                                            | P3                    |
 | REL-01 | Coordinated candidate distribution and consumer qualification | Local 0.1.0-rc1 bundle qualified with source/Javadocs, local installer, fresh Maven/JPMS consumers and pinned models; final numerical acceptance/publication remain | P0 R7 |
 
@@ -268,3 +275,8 @@ adapter portability and exact-resume gates on CPU and Metal. Larger training
 workloads, mixed precision, offloading and QLoRA retain separate acceptance tasks.
 [FP32 activation checkpointing](activation-checkpointing.md) now supports configurable
 segments, dropout/LoRA and exact resume on CPU and both Metal modes.
+The [bounded real-model LoRA batch](pretrained-fine-tuning-validation-2026-11-28.md)
+now completes qualification, independent reference, persistence and controlled
+timing/memory comparisons. The next bounded training implementation is
+[batched finite checks and norm readbacks](training-optimization-next.md), keeping
+all eight provider/policy correctness gates before measuring gains.

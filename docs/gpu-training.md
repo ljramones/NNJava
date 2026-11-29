@@ -123,5 +123,11 @@ on CPU. These results do not predict real-model training performance. The separa
 [pretrained LoRA workflow](pretrained-fine-tuning.md) now measures bounded SmolLM2
 adaptation, with its full 49,152-token vocabulary and explicitly declared text
 fixture; it preserves separate qualification for full-parameter pretraining.
+Its [eight-case validation and measurements](pretrained-fine-tuning-validation-2026-11-28.md)
+pass on scalar/SIMD CPU and both Metal modes, with recomputation off/on. Exact
+Metal takes a median 308 ms per update; two-block recomputation lowers total
+observed live tensor peak by about 11%, with a 17–20% Metal time cost. The
+[next training optimization plan](training-optimization-next.md) starts by batching
+finite checks and norm readbacks, followed by allocation/submission reuse.
 
 The existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged.

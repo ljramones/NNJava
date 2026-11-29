@@ -148,6 +148,9 @@ The [pretrained LoRA consumer](pretrained-fine-tuning.md) adds bounded SmolLM2
 adaptation qualification, independent logits/gradients, full resume and measured
 CPU/Metal execution policies. QLoRA, general adaptation quality and full-parameter
 large-model training remain independent.
+The [eight-case real-model results](pretrained-fine-tuning-validation-2026-11-28.md)
+now pass; [next training priorities](training-optimization-next.md) start with
+batched finite checks and gradient-norm readbacks before allocation/submission reuse.
 [LM-14 activation checkpointing](activation-checkpointing.md) now provides FP32
 segment recomputation with module-state replay and Trainer execution-policy checks.
 Offloading and broader memory/precision policies remain open.

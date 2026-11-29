@@ -13,6 +13,12 @@ RoPE and tied readout. This is LoRA adaptation of real pretrained weights;
 quantized backward, mixed-precision training and full-parameter large-model
 pretraining retain separate qualification.
 
+The [2026-11-28 qualification results](pretrained-fine-tuning-validation-2026-11-28.md)
+record all eight CPU/Metal provider/policy cases, independent PyTorch verification
+and controlled timing/memory measurements. Exact Metal reaches a 308-ms median
+update on the declared fixture; the [next optimization plan](training-optimization-next.md)
+starts with batched finite checks and gradient-norm readbacks.
+
 ## Reproduce
 
 Acquire or verify the pinned local assets using the existing manifest:
