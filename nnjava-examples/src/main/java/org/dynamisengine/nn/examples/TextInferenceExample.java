@@ -2,10 +2,10 @@ package org.dynamisengine.nn.examples;
 
 import org.dynamisengine.nn.backend.BackendProvider;
 import org.dynamisengine.nn.generation.GenerationSession;
-import org.dynamisengine.nn.inference.TextModel;
 import org.dynamisengine.nn.inference.InferenceLimits;
-import org.dynamisengine.nn.runtime.TensorAllocationLimit;
+import org.dynamisengine.nn.inference.TextModel;
 import org.dynamisengine.nn.runtime.ExecutionContext;
+import org.dynamisengine.nn.runtime.TensorAllocationLimit;
 import org.dynamisengine.nn.tokenizers.TokenizerAssets;
 
 import java.nio.file.Path;

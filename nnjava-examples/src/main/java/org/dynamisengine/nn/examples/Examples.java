@@ -34,7 +34,7 @@ public final class Examples {
             case "lm-pretraining" -> LanguageModelPretrainingExample.main(new String[0]);
             case "sft" -> FineTuningExample.run(false);
             case "lora" -> FineTuningExample.run(true);
-            case "activation-checkpointing" -> FineTuningExample.run(true,true);
+            case "activation-checkpointing" -> FineTuningExample.run(true, true);
             case "autoencoder" -> AutoencoderTrainingExample.main(new String[0]);
             case "cnn" -> CnnTrainingExample.main(new String[0]);
             case "rnn" -> RecurrentTrainingExample.run(org.dynamisengine.nn.nn.RecurrentCell.Kind.RNN);

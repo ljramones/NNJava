@@ -155,7 +155,10 @@ public final class PretrainedConsumer {
                 throw new IOException("Reference tolerances exceed acceptance contract");
             }
             // Separate whole-model FP16 gate. FP32 retains the unchanged pinned reference bound.
-            if (!policy.equals("fp32")) { absolute = .03; relative = .003; }
+            if (!policy.equals("fp32")) {
+                absolute = .03;
+                relative = .003;
+            }
             for (Object value : JsonDocuments.array(reference.get("cases"), "cases")) {
                 var test = JsonDocuments.object(value, "case");
                 int[] prompt = integers(test.get("ids")), generated = integers(test.get("generated_ids"));
@@ -191,7 +194,9 @@ public final class PretrainedConsumer {
                     }
                     int[] all = Arrays.copyOf(prompt, prompt.length + generated.length);
                     var stats = session.replayStats();
-                    replay[0] += stats.recordings(); replay[1] += stats.runs(); replay[2] = stats.dispatches();
+                    replay[0] += stats.recordings();
+                    replay[1] += stats.runs();
+                    replay[2] = stats.dispatches();
                     System.arraycopy(generated, 0, all, prompt.length, generated.length);
                     try (var input = context.tensor(all, Shape.of(1, all.length)); var logits = model.forward(input)) {
                         cacheErrors.compare(last, last(logits), absolute, relative);
@@ -243,7 +248,9 @@ public final class PretrainedConsumer {
             }
             if (options.recordDecode()) {
                 verifyPageCrossing(model);
-                if (context.liveAllocations() != baseline) { throw new AssertionError("Page-boundary validation leaked allocations"); }
+                if (context.liveAllocations() != baseline) {
+                    throw new AssertionError("Page-boundary validation leaked allocations");
+                }
             }
         }
         if (!provider.equals("vectrix") && (deviceChecks.tokenReads.get() != 12 || deviceChecks.scalarUploads.get() != 0)) {
@@ -316,15 +323,21 @@ public final class PretrainedConsumer {
     }
 
     private static void verifyPageCrossing(org.dynamisengine.nn.transformer.CausalLanguageModel model) {
-        var context = model.executionContext(); int[] ids = new int[31]; Arrays.fill(ids, 2);
+        var context = model.executionContext();
+        int[] ids = new int[31];
+        Arrays.fill(ids, 2);
         try (var prompt = context.tensor(ids, Shape.of(1, ids.length));
              var plain = model.newSession(1, InferenceOptions.pagedFp16());
              var replay = model.newSession(1, InferenceOptions.pagedFp16().withRecordedDecode());
              var a = plain.prefill(prompt); var b = replay.prefill(prompt)) {
-            if (!Arrays.equals(a.toFloatArray(), b.toFloatArray())) { throw new AssertionError("Page-boundary prefill differs"); }
+            if (!Arrays.equals(a.toFloatArray(), b.toFloatArray())) {
+                throw new AssertionError("Page-boundary prefill differs");
+            }
             for (int step = 0; step < 4; step++) {
                 try (var token = context.tensor(new int[]{step + 7}, Shape.of(1, 1)); var x = plain.decode(token); var y = replay.decode(token)) {
-                    if (!Arrays.equals(x.toFloatArray(), y.toFloatArray())) { throw new AssertionError("Real-model replay differs at length " + replay.length()); }
+                    if (!Arrays.equals(x.toFloatArray(), y.toFloatArray())) {
+                        throw new AssertionError("Real-model replay differs at length " + replay.length());
+                    }
                 }
             }
             if (replay.length() != 35 || replay.replayStats().recordings() != 2 || replay.replayStats().runs() != 4) {
