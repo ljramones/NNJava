@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Qualify real pretrained LoRA through an independent JPMS application, with isolated timing/diagnostics."""
+from gpu_benchmark_lock import lock_for_variants
 import argparse
 import hashlib
 import json
@@ -221,6 +222,11 @@ def main():
     parser.add_argument("--selected-targets", action="store_true", help="Use compact labels and selected-position vocabulary readout as a separate cohort")
     parser.add_argument("--baseline-artifacts", type=Path, help="Verified snapshot of an accepted baseline; alternate original/candidate timing JVMs and run separate diagnostics for both")
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants = args.variants.split(","); policies = [int(x) for x in args.policies.split(",")]
     if (not variants or len(set(variants)) != len(variants) or any(v not in VARIANTS for v in variants) or not policies or len(set(policies)) != len(policies)
             or min(policies) < 0 or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.steps < max(2, args.warmups + args.iterations)

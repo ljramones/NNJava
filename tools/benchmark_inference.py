@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run isolated real-model timing and diagnostics workers; write raw JSON plus comparable JSON/CSV summaries."""
+from gpu_benchmark_lock import lock_for_variants
 import argparse
 import csv
 import hashlib
@@ -121,6 +122,11 @@ def main():
     parser.add_argument("--max-heap", default="4g")
     parser.add_argument("--worker-timeout-seconds", type=int, default=900)
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants = args.variants.split(",")
     if any(v not in VARIANTS for v in variants) or len(set(variants)) != len(variants) or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.worker_timeout_seconds < 1:
         parser.error("Choose unique known variants, positive forks/warm-ups and at least three iterations")

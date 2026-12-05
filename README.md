@@ -261,3 +261,9 @@ architecture examples remain planned in the roadmap. Mixed precision,
 nested/higher-order differentiation, graph retention, distributed execution, and
 further performance work remain later extensions. A production LLM and its
 application behavior belong in the downstream model repository.
+
+
+### Shared Apple GPU timings
+
+The inference, training and finetuning benchmark drivers hold `/tmp/dynamis-gpu-benchmark.lock` for runs
+that include Metal. This serializes measurements with DynamisGPU on the shared M4 Max. CPU-only runs can proceed independently.

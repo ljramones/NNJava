@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run correctness-gated training workers in fresh JVMs; timing and diagnostics are separate passes."""
+from gpu_benchmark_lock import lock_for_variants
 import argparse
 import hashlib
 import json
@@ -72,6 +73,11 @@ def main():
     for name, default in [("width", 32), ("vocabulary", 64), ("sequence", 16), ("batch", 2), ("accumulation", 2), ("blocks", 2)]:
         parser.add_argument("--" + name, type=int, default=default)
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants = args.variants.split(",")
     config = {name: getattr(args, name) for name in ("width", "vocabulary", "sequence", "batch", "accumulation", "blocks")}
     if args.checkpoint_blocks > 0:

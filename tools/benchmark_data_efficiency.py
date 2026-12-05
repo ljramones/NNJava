@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Qualify context-preserving sequence batching, then measure equal-corpus updates."""
+from gpu_benchmark_lock import lock_for_variants
 import argparse
 import json
 import math
@@ -95,6 +96,11 @@ def main():
     parser.add_argument("--qualification-only", action="store_true")
     parser.add_argument("--forks", type=int, default=2)
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants, cohorts = args.variants.split(","), args.cohorts.split(",")
     if (not variants or len(set(variants)) != len(variants) or set(variants) - VARIANTS.keys()
             or variants[0] != "cpu-scalar" or not cohorts or len(set(cohorts)) != len(cohorts)
