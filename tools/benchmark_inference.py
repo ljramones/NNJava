@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run isolated real-model timing and diagnostics workers; write raw JSON plus comparable JSON/CSV summaries."""
+from benchmark_support import lock_for_variants
 import argparse
 import csv
 import hashlib
@@ -91,15 +92,15 @@ def classpath(repository, variant):
     if not benchmark.is_file():
         raise FileNotFoundError(f"Build -Pbenchmarks first: {benchmark}")
     paths = [benchmark, *[artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-formats", "nnjava-pretrained")]]
-    paths += [artifact(name, "4.1.0", "simd" if simd else "") for name in ("vectrix-core", "vectrix-ml")]
+    paths += [artifact(name, "5.0.0-alpha.1", "simd" if simd else "") for name in ("vectrix-core", "vectrix-ml")]
     ns = "{http://maven.apache.org/POM/4.0.0}"
     jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext(f"{ns}properties/{ns}jackson.version")
     paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
-        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "4.1.0")]
-        paths += [artifact(name, "1.17.0") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
+        paths += [artifact(name, "1.17.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
     for path in paths:
         if not path.is_file():
             raise FileNotFoundError(path)
@@ -121,6 +122,11 @@ def main():
     parser.add_argument("--max-heap", default="4g")
     parser.add_argument("--worker-timeout-seconds", type=int, default=900)
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants = args.variants.split(",")
     if any(v not in VARIANTS for v in variants) or len(set(variants)) != len(variants) or args.forks < 1 or args.warmups < 1 or args.iterations < 3 or args.worker_timeout_seconds < 1:
         parser.error("Choose unique known variants, positive forks/warm-ups and at least three iterations")

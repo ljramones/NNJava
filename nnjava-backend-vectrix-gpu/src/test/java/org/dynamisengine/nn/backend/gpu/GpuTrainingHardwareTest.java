@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -11,7 +13,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.gpu.primitives.Optimizer;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.backend.OptimizerCall;
@@ -36,12 +37,6 @@ class GpuTrainingHardwareTest {
     @TempDir
     Path temporary;
 
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static void compare(float[] expected, float[] actual, GpuMode mode) {
         assertEquals(expected.length, actual.length);

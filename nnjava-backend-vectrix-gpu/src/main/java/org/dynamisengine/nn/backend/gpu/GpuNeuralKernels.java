@@ -85,7 +85,7 @@ final class GpuNeuralKernels implements AutoCloseable {
 
     static AccuracyContract exactContract(Operation op) {
         return new AccuracyContract(op.name(), List.of("FP32"), "FP32, Vectrix/NNJava CPU order", "FP32",
-                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "NNJava CPU " + op + " using Vectrix 4.1.0");
+                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "NNJava CPU " + op + " using Vectrix 5.0.0-alpha.1");
     }
 
     void encode(GpuCommandEncoder encoder, KernelCall call) {

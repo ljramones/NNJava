@@ -6,10 +6,9 @@ runs:
     - uses: actions/checkout@v4
       with:
         repository: ljramones/DynamicGPU
-        ref: 48e299d2cad674945bbf11d9e4198a6e22924e93
+        ref: d04bd5dd885e4e276d7063518508b656d1ca9708
         path: .ci/gpu-build-tools
-        sparse-checkout: scripts/ci-maven.sh
-        sparse-checkout-cone-mode: false
+        sparse-checkout: scripts
         persist-credentials: false
     - shell: bash
       run: bash .ci/gpu-build-tools/scripts/ci-maven.sh

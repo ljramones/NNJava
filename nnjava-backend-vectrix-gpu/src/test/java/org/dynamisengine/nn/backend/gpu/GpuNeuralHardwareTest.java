@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -10,7 +12,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.function.Function;
 
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
@@ -33,13 +34,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuNeuralHardwareTest {
-    private static GpuDevice device() throws Exception {
-        String platform = System.getProperty("nn.gpu.backend");
-        var provider = (GpuProvider) Class.forName(platform.equals("METAL") ? "org.dynamisengine.gpu.metal.MetalProvider"
-                : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty(), "Requested GPU is unavailable");
-        return provider.adapters().getFirst().open();
-    }
 
     private static Derivative derivative(ExecutionContext context, float[] values, Shape shape, boolean transpose,
                                          Function<Tensor, Tensor> operation) {

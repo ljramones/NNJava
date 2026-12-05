@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Qualify context-preserving sequence batching, then measure equal-corpus updates."""
+from benchmark_support import lock_for_variants
 import argparse
 import json
 import math
@@ -35,8 +36,8 @@ def validate_report(report, variant, phase, policy, cohort, prepared_hash, targe
     if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"],
             report["simd"], report["prepared_sha256"], report["cohort"]) != (1, True, provider, phase, policy, simd, prepared_hash, cohort):
         raise ValueError("Worker identity differs")
-    if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "4.1.0"
-            or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.0")
+    if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.1"
+            or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.1")
             or provider != "vectrix" and "METAL" not in report["device"]):
         raise ValueError("Numerical dependency/device graph differs")
     gate = report["correctness"]
@@ -95,6 +96,11 @@ def main():
     parser.add_argument("--qualification-only", action="store_true")
     parser.add_argument("--forks", type=int, default=2)
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants, cohorts = args.variants.split(","), args.cohorts.split(",")
     if (not variants or len(set(variants)) != len(variants) or set(variants) - VARIANTS.keys()
             or variants[0] != "cpu-scalar" or not cohorts or len(set(cohorts)) != len(cohorts)

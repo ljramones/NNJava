@@ -1,11 +1,12 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.*;
 
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.gpu.primitives.*;
 import org.dynamisengine.nn.backend.QuantizedWeightState;
 import org.dynamisengine.nn.inference.*;
@@ -21,12 +22,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuMemoryHardwareTest {
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static Path fixture() throws Exception {
         return Path.of(GpuMemoryHardwareTest.class.getResource("/pretrained/gguf/q4/model.gguf").toURI());

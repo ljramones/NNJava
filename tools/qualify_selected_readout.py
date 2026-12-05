@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Qualify and measure dense/selected pretrained readout, with an all-supervised control."""
+from benchmark_support import lock_for_variants
 import argparse
 import array
 import json
 import math
+import os
 from pathlib import Path
 import statistics
 import subprocess
@@ -78,7 +80,14 @@ def main():
     parser.add_argument("--repository", type=Path, default=Path.home()/".m2/repository")
     parser.add_argument("--qualification-only", action="store_true")
     parser.add_argument("--reuse-qualification", type=Path, help="Reuse accepted real-model cohort qualification with identical artifacts/classes/recipe")
-    args = parser.parse_args(); args.output = args.output.resolve(); args.output.mkdir(parents=True)
+    args = parser.parse_args()
+    with lock_for_variants(q.VARIANTS) as lock_fd:
+        return measure(args, lock_fd)
+
+
+def measure(args, lock_fd):
+    args.output = args.output.resolve()
+    args.output.mkdir(parents=True)
     paths = {v: q.module_path(args.repository, v) for v in q.VARIANTS}
     identity = {"schema": 1, "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=q.ROOT, text=True).strip(),
                 "source_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=q.ROOT, text=True)),
@@ -116,13 +125,17 @@ def main():
 
     # Complete both original real-model qualification matrices before timing.
     jobs = []
+    # Both child controllers run under this qualification's already held lock.
+    child_lock = {} if lock_fd is None else {
+        "pass_fds": (lock_fd,), "env": {**os.environ, "DYNAMISGPU_BENCHMARK_LOCK_FD": str(lock_fd)}
+    }
     for cohort in ("dense", "selected"):
         command = [sys.executable, str(q.ROOT/"tools/qualify_pretrained_finetuning.py"), "--model-dir", str(args.model_dir.resolve()),
                    "--repository", str(args.repository.resolve()), "--output", str(args.output/cohort), "--qualification-only", "--reference-python", q.reference_interpreter(args.reference_python)]
         if cohort == "selected": command += ["--selected-targets"]
         if args.reuse_qualification: command += ["--reuse-qualification", str((args.reuse_qualification/cohort).resolve())]
         record(command); stream = (args.output/(cohort+"-qualification.log")).open("x")
-        jobs.append((cohort, subprocess.Popen(command, cwd=q.ROOT, stdout=stream, stderr=subprocess.STDOUT), stream))
+        jobs.append((cohort, subprocess.Popen(command, cwd=q.ROOT, stdout=stream, stderr=subprocess.STDOUT, **child_lock), stream))
         print("Starting "+cohort+" pretrained qualification", flush=True)
     failures = []
     for cohort, process, stream in jobs:

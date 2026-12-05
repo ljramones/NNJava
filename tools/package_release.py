@@ -89,7 +89,7 @@ def main():
     (bundle / "README.md").write_text(
         f"# NNJava {version} local Maven candidate\n\n"
         "This candidate is unpublished. Read compatibility.json for accepted scopes and open final-release gates.\n\n"
-        "Requires Java 25 and Maven. Install the published Vectrix 4.1.0 and DynamisGPU 1.17.0 Maven bundles first.\n"
+        "Requires Java 25 and Maven. Install the published Vectrix 5.0.0-alpha.1 and DynamisGPU 1.17.1 Maven bundles first.\n"
         "Numerical dependencies are pinned and are not redistributed here.\n\n"
         "Run `python3 install.py` to verify checksums and install NNJava into the local Maven repository.\n"
         "Use `--repository PATH` for another local repository; `--settings FILE` selects Maven settings.\n"
