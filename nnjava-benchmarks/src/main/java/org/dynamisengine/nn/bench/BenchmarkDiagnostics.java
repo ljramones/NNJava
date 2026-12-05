@@ -116,8 +116,15 @@ final class BenchmarkDiagnostics {
             queueType = Class.forName(API + "GpuQueue");
             recordingType = Class.forName(API + "GpuRecording");
             bufferType = Class.forName(API + "GpuBuffer");
-            Object provider = Class.forName("org.dynamisengine.gpu.metal.MetalProvider").getConstructor().newInstance();
-            var adapters = (List<?>) Class.forName(API + "GpuProvider").getMethod("adapters").invoke(provider);
+            Class<?> providerType = Class.forName(API + "GpuProvider");
+            var providers = (List<?>) providerType.getMethod("installed").invoke(null);
+            List<?> adapters = List.of();
+            for (Object provider : providers) {
+                if ("METAL".equals(providerType.getMethod("backend").invoke(provider).toString())) {
+                    adapters = (List<?>) providerType.getMethod("adapters").invoke(provider);
+                    break;
+                }
+            }
             if (adapters.isEmpty()) {
                 throw new IllegalStateException("Metal device unavailable");
             }

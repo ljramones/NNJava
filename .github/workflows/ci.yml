@@ -39,7 +39,17 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: ./.github/actions/install-dependencies
+      - name: Check production adapter routing
+        run: |
+          python3 .ci/gpu-build-tools/scripts/check-adapter-routing.py
+          python3 tools/check_gpu_ownership.py
       - name: Compile GPU adapter and verify portable contracts
-        run: mvn -B -Pgpu clean verify
+        run: mvn -B -Pgpu clean install
       - name: Verify standalone GGUF Metal module from the same bundles
         run: mvn -B -f nnjava-gguf-metal/pom.xml clean verify
+
+
+  hardware:
+    uses: ljramones/DynamicGPU/.github/workflows/ci.yml@38a9efd85707e139b7542532e2feeb1a7aaa8c18
+    with:
+      gpu_tools_ref: 38a9efd85707e139b7542532e2feeb1a7aaa8c18

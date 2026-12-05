@@ -4,7 +4,8 @@
 module org.dynamisengine.nn.backend.gpu {
     requires transitive org.dynamisengine.nn.core;
     requires transitive org.dynamisengine.gpu.api;
-    requires org.dynamisengine.gpu.primitives;
+    requires org.dynamisengine.gpu.kernels;
+    requires org.dynamisengine.nn.gpu.primitives;
     requires org.dynamisengine.vectrix.compute;
     requires org.dynamisengine.vectrix.ml;
     exports org.dynamisengine.nn.backend.gpu;

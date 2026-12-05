@@ -7,6 +7,7 @@ from pathlib import Path
 import statistics
 import subprocess
 
+from benchmark_support import lock_for_variants
 from qualify_pretrained_finetuning import ROOT, VARIANTS, digest, java_command, load_baseline, module_path
 
 STAGES = ("model_capture", "optimizer_capture", "archive_write", "archive_read", "state_apply", "trainer_restore", "adapter_save", "trainer_save")
@@ -17,8 +18,8 @@ def validate_report(report, variant, phase, policy, prepared_hash, seed_hash):
     if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"],
             report["prepared_sha256"], report["simd"]) != (1, True, provider, phase, policy, prepared_hash, simd):
         raise ValueError("Profile identity differs")
-    if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "4.1.0"
-            or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.0")
+    if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.1"
+            or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0-alpha.1")
             or provider != "vectrix" and "METAL:" not in report["device"]):
         raise ValueError("Wrong numerical/device graph")
     gate = report["correctness"]
@@ -70,6 +71,11 @@ def main():
     parser.add_argument("--seed", type=Path)
     parser.add_argument("--baseline-artifacts", type=Path)
     args = parser.parse_args()
+    with lock_for_variants(args.variants.split(",")):
+        return measure(args, parser)
+
+
+def measure(args, parser):
     variants = args.variants.split(",")
     if (len(set(variants)) != len(variants) or not variants or set(variants) - VARIANTS.keys()
             or variants[0] != "cpu-scalar" or args.forks < 2 or args.baseline_artifacts and args.mode != "io"):

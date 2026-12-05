@@ -1,7 +1,8 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.nn.data.*;
 import org.dynamisengine.nn.io.StateDict;
 import org.dynamisengine.nn.nn.ParameterInitialization;
@@ -22,11 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class GpuSequenceBatchingHardwareTest {
     @TempDir Path temporary;
 
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty()); return provider.adapters().getFirst().open();
-    }
 
     private static CausalLanguageModel.Definition definition() {
         return CausalLanguageModel.builder().name("gpu-sequence-batching").vocabularySize(16).modelWidth(8).blockCount(2).contextLength(16)

@@ -42,8 +42,9 @@ class ReleaseContractTest(unittest.TestCase):
 
     def test_inventory_and_public_bom_match_the_real_modules(self):
         manifest = load_manifest(ROOT)
-        self.assertEqual(len(manifest['artifacts']), 18)
-        self.assertEqual(sum(item['packaging'] == 'jar' for item in manifest['artifacts']), 16)
+        self.assertEqual(len(manifest['artifacts']), 19)
+        self.assertIn('nnjava-gpu-primitives', {item['artifact'] for item in manifest['artifacts']})
+        self.assertEqual(sum(item['packaging'] == 'jar' for item in manifest['artifacts']), 17)
         self.assertIn('nnjava-examples', {item['artifact'] for item in manifest['artifacts']})
         self.assertNotIn('nnjava-benchmarks', {item['artifact'] for item in manifest['artifacts']})
 
@@ -68,8 +69,8 @@ class ReleaseContractTest(unittest.TestCase):
             self.assertEqual(coordinates(target / 'examples/consumer/pom.xml')[2], '1.0-SNAPSHOT')
             root = ET.parse(target / 'pom.xml').getroot()
             self.assertEqual(root.findtext(NS + 'parent/' + NS + 'version'), '1.0.1')
-            self.assertEqual(root.findtext(NS + 'properties/' + NS + 'vectrix.version'), '4.1.0')
-            self.assertEqual(root.findtext(NS + 'properties/' + NS + 'dynamisgpu.version'), '1.17.0')
+            self.assertEqual(root.findtext(NS + 'properties/' + NS + 'vectrix.version'), ET.fromstring(original).findtext(NS + 'properties/' + NS + 'vectrix.version'))
+            self.assertEqual(root.findtext(NS + 'properties/' + NS + 'dynamisgpu.version'), ET.fromstring(original).findtext(NS + 'properties/' + NS + 'dynamisgpu.version'))
             self.assertEqual(root.findtext(NS + 'scm/' + NS + 'tag'), 'deadbeef')
         self.assertEqual((ROOT / 'pom.xml').read_bytes(), original)
 

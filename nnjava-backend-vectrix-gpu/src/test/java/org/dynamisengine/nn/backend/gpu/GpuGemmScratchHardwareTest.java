@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.nn.ops.Ops;
 import org.dynamisengine.nn.runtime.ExecutionContext;
@@ -15,12 +17,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuGemmScratchHardwareTest {
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static final class Probe {
         int allocations, submissions, failAllocation = -1, timeoutCount;

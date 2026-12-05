@@ -69,17 +69,11 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
-            <artifactId>dynamis-gpu-primitives</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.dynamisengine</groupId>
-                    <artifactId>vectrix-core</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.dynamisengine</groupId>
-                    <artifactId>vectrix-ml</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>nnjava-gpu-primitives</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
+            <artifactId>dynamis-gpu-kernels</artifactId>
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>

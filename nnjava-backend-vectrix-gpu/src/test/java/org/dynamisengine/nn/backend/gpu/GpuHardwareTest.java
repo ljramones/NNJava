@@ -16,12 +16,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
  */
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuHardwareTest {
-    private static GpuDevice device() throws Exception {
+    static GpuDevice device() {
         String platform = System.getProperty("nn.gpu.backend");
-        String type = platform.equals("METAL") ? "org.dynamisengine.gpu.metal.MetalProvider"
-                : "org.dynamisengine.gpu.vulkan.VulkanProvider";
-        var provider = (GpuProvider) Class.forName(type).getConstructor().newInstance();
-        var adapters = provider.adapters();
+        var adapters = GpuProviders.adapters(platform);
         assertFalse(adapters.isEmpty(), "Requested GPU backend has no available device: " + platform);
         return adapters.getFirst().open();
     }
@@ -83,7 +80,7 @@ class GpuHardwareTest {
                     assertArrayEquals(new float[]{1, 4, 9, 16, 25, 36}, result.toFloatArray());
                 }
                 assertEquals(0, context.liveAllocations());
-                assertEquals(mode == GpuMode.EXACT ? "vectrix-gpu" : "dynamis-gpu-primitives",
+                assertEquals(mode == GpuMode.EXACT ? "vectrix-gpu" : "dynamis-gpu-kernels",
                         backend.executedTiers().get(org.dynamisengine.nn.backend.Operation.MULTIPLY));
             }
         }

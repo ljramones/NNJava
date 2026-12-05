@@ -1,7 +1,8 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.nn.backend.Backend;
 import org.dynamisengine.nn.nn.Parameter;
 import org.dynamisengine.nn.ops.Ops;
@@ -22,12 +23,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuBatchedGradientHardwareTest {
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static Parameter parameter(ExecutionContext context, String name, float... gradient) {
         try (var leaf = context.full(Shape.of(gradient.length), 1, true);

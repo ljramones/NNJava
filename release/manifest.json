@@ -5,8 +5,8 @@
   "candidate_version": "0.1.0-rc1",
   "java_release": 25,
   "dependencies": {
-    "vectrix": "4.1.0",
-    "dynamisgpu": "1.17.0",
+    "vectrix": "5.0.0-alpha.1",
+    "dynamisgpu": "2.0.0-alpha.1",
     "jackson": "2.21.9",
     "parent": "1.0.1"
   },
@@ -113,6 +113,12 @@
       "directory": "nnjava-bom",
       "packaging": "pom",
       "jpms": null
+    },
+    {
+      "artifact": "nnjava-gpu-primitives",
+      "directory": "nnjava-gpu-primitives",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.gpu.primitives"
     },
     {
       "artifact": "nnjava-backend-vectrix-gpu",

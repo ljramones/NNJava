@@ -20,10 +20,10 @@ import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.Placement;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
-import org.dynamisengine.gpu.primitives.Elementwise;
-import org.dynamisengine.gpu.primitives.Cast;
-import org.dynamisengine.gpu.primitives.GemmF16;
-import org.dynamisengine.gpu.primitives.Precision;
+import org.dynamisengine.gpu.kernels.Elementwise;
+import org.dynamisengine.gpu.kernels.Cast;
+import org.dynamisengine.nn.gpu.primitives.GemmF16;
+import org.dynamisengine.nn.gpu.primitives.Precision;
 import org.dynamisengine.nn.backend.Backend;
 import org.dynamisengine.nn.backend.Buffer;
 import org.dynamisengine.nn.backend.Completion;
@@ -140,7 +140,7 @@ public final class GpuBackend implements Backend {
         if (!supportsQuantizedWeights(spec)) {
             throw new UnsupportedOperationException("Provider cannot import " + spec);
         }
-        return new org.dynamisengine.gpu.primitives.QuantizedMatrix(org.dynamisengine.gpu.primitives.QuantizedMatrix.Format.Q4,
+        return new org.dynamisengine.nn.gpu.primitives.QuantizedMatrix(org.dynamisengine.nn.gpu.primitives.QuantizedMatrix.Format.Q4,
                 32, spec.rows(), spec.columns()).bytes();
     }
 
@@ -476,11 +476,11 @@ public final class GpuBackend implements Backend {
                 };
                 elementwise.binary(encoder, binary, av, first, own(b.buffer()).buffer,
                         view(b.layout().broadcastTo(out.layout().shape())), ov, output);
-                selected(op, "dynamis-gpu-primitives", Elementwise.contract(binary));
+                selected(op, "dynamis-gpu-kernels", Elementwise.contract(binary));
             } else {
                 var unary = Elementwise.Unary.valueOf(op.name());
                 elementwise.unary(encoder, unary, av, first, ov, output);
-                selected(op, "dynamis-gpu-primitives", Elementwise.contract(unary));
+                selected(op, "dynamis-gpu-kernels", Elementwise.contract(unary));
             }
         } else {
             if (pointwise == null) {
@@ -616,7 +616,7 @@ public final class GpuBackend implements Backend {
             if (alignedOut != out) {
                 copy(encoder, alignedOut, out);
             }
-            selected(Operation.MATMUL, "dynamis-gpu-primitives", throughputGemm.contract());
+            selected(Operation.MATMUL, "nnjava-gpu-primitives", throughputGemm.contract());
         }
     }
 

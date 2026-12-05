@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import org.dynamisengine.nn.gpu.primitives.Activations;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -7,12 +9,12 @@ import org.dynamisengine.gpu.api.compute.GpuCommandEncoder;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
-import org.dynamisengine.gpu.primitives.Elementwise;
-import org.dynamisengine.gpu.primitives.Logic;
-import org.dynamisengine.gpu.primitives.Norms;
-import org.dynamisengine.gpu.primitives.Precision;
-import org.dynamisengine.gpu.primitives.Reduce;
-import org.dynamisengine.gpu.primitives.Softmax;
+import org.dynamisengine.gpu.kernels.Elementwise;
+import org.dynamisengine.gpu.kernels.Logic;
+import org.dynamisengine.nn.gpu.primitives.Norms;
+import org.dynamisengine.nn.gpu.primitives.Precision;
+import org.dynamisengine.gpu.kernels.Reduce;
+import org.dynamisengine.nn.gpu.primitives.Softmax;
 import org.dynamisengine.nn.backend.KernelCall;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
@@ -38,6 +40,7 @@ final class GpuNeuralKernels implements AutoCloseable {
     private GpuBlasf blas;
     private GpuPointwise pointwise;
     private Elementwise elementwise;
+    private Activations throughputActivations;
     private Softmax softmax;
     private Norms norms;
     private Reduce reduce;
@@ -85,7 +88,7 @@ final class GpuNeuralKernels implements AutoCloseable {
 
     static AccuracyContract exactContract(Operation op) {
         return new AccuracyContract(op.name(), List.of("FP32"), "FP32, Vectrix/NNJava CPU order", "FP32",
-                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "NNJava CPU " + op + " using Vectrix 4.1.0");
+                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "NNJava CPU " + op + " using Vectrix 5.0.0-alpha.1");
     }
 
     void encode(GpuCommandEncoder encoder, KernelCall call) {
@@ -141,6 +144,11 @@ final class GpuNeuralKernels implements AutoCloseable {
         return logic;
     }
 
+    private Activations throughputActivations() {
+        if (throughputActivations == null) throughputActivations = Activations.create(device);
+        return throughputActivations;
+    }
+
     private Elementwise elementwise() {
         if (elementwise == null) {
             elementwise = Elementwise.create(device);
@@ -176,13 +184,16 @@ final class GpuNeuralKernels implements AutoCloseable {
                 || op == Operation.RELU || op == Operation.RELU_BACKWARD;
         if (!twin) {
             if (backward) {
-                var operation = Elementwise.Binary.valueOf(op.name());
-                elementwise().binary(e, operation, backend.storage(x), vector(x), backend.storage(dy), vector(dy), backend.storage(out), vector(out));
-                selected(op, "dynamis-gpu-primitives", Elementwise.contract(operation));
+                var operation = Activations.Binary.valueOf(op.name());
+                throughputActivations().binary(e, operation, backend.storage(x), vector(x), backend.storage(dy), vector(dy), backend.storage(out), vector(out));
+                selected(op, "nnjava-gpu-primitives", Activations.contract(operation));
+            } else if (op == Operation.TANH) {
+                elementwise().unary(e, Elementwise.Unary.TANH, backend.storage(x), vector(x), backend.storage(out), vector(out));
+                selected(op, "dynamis-gpu-kernels", Elementwise.contract(Elementwise.Unary.TANH));
             } else {
-                var operation = Elementwise.Unary.valueOf(op.name());
-                elementwise().unary(e, operation, backend.storage(x), vector(x), backend.storage(out), vector(out));
-                selected(op, "dynamis-gpu-primitives", Elementwise.contract(operation));
+                var operation = Activations.Unary.valueOf(op.name());
+                throughputActivations().unary(e, operation, backend.storage(x), vector(x), backend.storage(out), vector(out));
+                selected(op, "nnjava-gpu-primitives", Activations.contract(operation));
             }
             return;
         }
@@ -275,7 +286,7 @@ final class GpuNeuralKernels implements AutoCloseable {
         if (twin) {
             exact(op);
         } else {
-            selected(op, "dynamis-gpu-primitives", backward ? Softmax.backwardContract() : Softmax.contract(Precision.FP32));
+            selected(op, "nnjava-gpu-primitives", backward ? Softmax.backwardContract() : Softmax.contract(Precision.FP32));
         }
     }
 
@@ -345,11 +356,11 @@ final class GpuNeuralKernels implements AutoCloseable {
                 }
                 norms.backward(e, kind, backend.storage(x), backend.storage(weight), backend.storage(dy), backend.storage(dx),
                         dg == null ? null : backend.storage(dg), db == null ? null : backend.storage(db), Norms.BackwardShape.of(rows, n, eps), false);
-                selected(op, "dynamis-gpu-primitives", Norms.backwardContract(kind, Precision.FP32));
+                selected(op, "nnjava-gpu-primitives", Norms.backwardContract(kind, Precision.FP32));
             } else {
                 norms.encode(e, kind, backend.storage(x), null, null, backend.storage(weight), bias == null ? null : backend.storage(bias),
                         backend.storage(out), Norms.Shape.of(rows, n, eps));
-                selected(op, "dynamis-gpu-primitives", Norms.contract(kind, Precision.FP32, Precision.FP32));
+                selected(op, "nnjava-gpu-primitives", Norms.contract(kind, Precision.FP32, Precision.FP32));
             }
         }
         if (out != call.output()) {
@@ -413,7 +424,7 @@ final class GpuNeuralKernels implements AutoCloseable {
         if (mode == GpuMode.THROUGHPUT) {
             reductions().rows(e, Reduce.Op.SUM, backend.storage(x), StridedView.matrix(rows, columns), backend.storage(call.output()),
                     StridedView.of(call.output().layout().offset(), new long[]{rows}, new long[]{1}));
-            selected(op, "dynamis-gpu-primitives", Reduce.contract(Reduce.Op.SUM));
+            selected(op, "dynamis-gpu-kernels", Reduce.contract(Reduce.Op.SUM));
         } else if (op == Operation.SUM_TO) {
             // CPU sumTo folds from +0 in input order, unlike Blasf.sum's tree. Preserve each target's order.
             backend.fill(e, call.output(), 0);
@@ -440,7 +451,7 @@ final class GpuNeuralKernels implements AutoCloseable {
     @Override
     public void close() throws Exception {
         Exception failure = null;
-        for (var resource : new AutoCloseable[]{activations, exactSoftmax, exactNorms, blas, pointwise, elementwise, softmax, norms, reduce, logic}) {
+        for (var resource : new AutoCloseable[]{activations, exactSoftmax, exactNorms, blas, pointwise, elementwise, throughputActivations, softmax, norms, reduce, logic}) {
             if (resource != null) {
                 try {
                     resource.close();

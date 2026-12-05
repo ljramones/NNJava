@@ -7,10 +7,10 @@ import org.dynamisengine.gpu.api.compute.GpuCommandEncoder;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
-import org.dynamisengine.gpu.primitives.Cast;
-import org.dynamisengine.gpu.primitives.Logic;
-import org.dynamisengine.gpu.primitives.Reduce;
-import org.dynamisengine.gpu.primitives.Sampler;
+import org.dynamisengine.gpu.kernels.Cast;
+import org.dynamisengine.gpu.kernels.Logic;
+import org.dynamisengine.gpu.kernels.Reduce;
+import org.dynamisengine.nn.gpu.primitives.Sampler;
 import org.dynamisengine.nn.backend.KernelCall;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.ops.SamplingOptions;
@@ -104,7 +104,7 @@ final class GpuSamplingKernels implements AutoCloseable {
                 if (target != output) {
                     backend.copy(e, target, output);
                 }
-                backend.selected(Operation.SAMPLE, "dynamis-gpu-primitives", Sampler.contract());
+                backend.selected(Operation.SAMPLE, "nnjava-gpu-primitives", Sampler.contract());
             }
         }
     }

@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
@@ -9,8 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
-import org.dynamisengine.gpu.primitives.Sampler;
+import org.dynamisengine.nn.gpu.primitives.Sampler;
 import org.dynamisengine.nn.backend.Backend;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
@@ -31,12 +32,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuSamplingHardwareTest {
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty(), "Requested GPU is unavailable");
-        return provider.adapters().getFirst().open();
-    }
 
     private static void empty(ExecutionContext context, GpuBackend backend) {
         context.synchronize();
@@ -112,7 +107,7 @@ class GpuSamplingHardwareTest {
                                     assertArrayEquals(expected, second.toIntArray());
                                 }
                             }
-                        assertEquals("dynamis-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
+                        assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
                         assertTrue(backend.accuracyContracts().get(Operation.SAMPLE).reference().contains("Sampler.reference"));
                     }
                 }

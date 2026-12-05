@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -7,8 +9,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
-import org.dynamisengine.gpu.primitives.*;
+import org.dynamisengine.nn.gpu.primitives.GemmF16;
+import org.dynamisengine.nn.gpu.primitives.GgufBlocks;
+import org.dynamisengine.nn.gpu.primitives.QuantizedGemm;
+import org.dynamisengine.nn.gpu.primitives.QuantizedMatrix;
 import org.dynamisengine.nn.backend.QuantizedWeightState;
 import org.dynamisengine.nn.formats.JsonDocuments;
 import org.dynamisengine.nn.generation.DeviceGenerationSession;
@@ -25,12 +29,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuQuantizedHardwareTest {
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static Path fixture(String profile, String name) throws Exception {
         return Path.of(GpuQuantizedHardwareTest.class.getResource("/pretrained/gguf/" + profile + "/" + name).toURI());
