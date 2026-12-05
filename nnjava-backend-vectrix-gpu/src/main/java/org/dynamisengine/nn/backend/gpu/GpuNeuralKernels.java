@@ -440,7 +440,7 @@ final class GpuNeuralKernels implements AutoCloseable {
                 blas().sum(e, backend.storage(x), (long) row * width, width,
                         backend.storage(call.output()), call.output().layout().offset() + row, backend.storage(work), 0);
             }
-            exact(op);
+            selected(op, "dynamis-gpu-kernels", GpuBlasf.sumContract());
         }
     }
 

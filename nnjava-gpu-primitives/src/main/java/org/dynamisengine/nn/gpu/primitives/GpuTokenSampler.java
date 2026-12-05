@@ -52,7 +52,7 @@ import org.dynamisengine.gpu.api.compute.KernelBundle;
  *
  * @since 3.2.0
  */
-public final class GpuSampler implements AutoCloseable {
+public final class GpuTokenSampler implements AutoCloseable {
 
     /** The parameter block, in the order the kernel declares it (checked against the compiled kernel). */
     static final String[] PARAMS = {"rows", "n", "off", "ld", "dOff", "gridX"};
@@ -70,7 +70,7 @@ public final class GpuSampler implements AutoCloseable {
      * @throws IllegalArgumentException if {@code device} is null
      * @throws org.dynamisengine.gpu.api.compute.ComputeException if the device cannot create the pipeline
      */
-    public GpuSampler(GpuDevice device) {
+    public GpuTokenSampler(GpuDevice device) {
         pipeline = KernelDispatch.pipeline(GemmF16.KERNELS, device, "argmax", new Dimensions(GROUP, 1, 1), PARAMS, Set.of("INT32"),
                 Access.READ, Access.WRITE);
         this.device = device;
