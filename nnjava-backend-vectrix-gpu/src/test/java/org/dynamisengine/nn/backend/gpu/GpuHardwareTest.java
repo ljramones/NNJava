@@ -80,7 +80,7 @@ class GpuHardwareTest {
                     assertArrayEquals(new float[]{1, 4, 9, 16, 25, 36}, result.toFloatArray());
                 }
                 assertEquals(0, context.liveAllocations());
-                assertEquals(mode == GpuMode.EXACT ? "vectrix-gpu" : "dynamis-gpu-primitives",
+                assertEquals(mode == GpuMode.EXACT ? "vectrix-gpu" : "dynamis-gpu-kernels",
                         backend.executedTiers().get(org.dynamisengine.nn.backend.Operation.MULTIPLY));
             }
         }

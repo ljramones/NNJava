@@ -136,8 +136,8 @@ def module_path(repository, variant):
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
-        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
-        paths += [artifact(name, "1.17.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("nnjava-gpu-primitives"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
+        paths += [artifact(name, "2.0.0-alpha.1") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.exists():
             raise FileNotFoundError(path)
@@ -151,9 +151,7 @@ def java_command(paths, variant, heap="8g"):
         command += ["--add-modules", "jdk.incubator.vector"]
     if provider != "vectrix":
         command += ["--add-modules", "org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal"]
-        for module, package in (("org.dynamisengine.vectrix.compute", "org.dynamisengine.vectrix.compute.kernels"),
-                                ("org.dynamisengine.gpu.primitives", "org.dynamisengine.gpu.primitives.kernels"),
-                                ("org.dynamisengine.gpu.primitives", "org.dynamisengine.gpu.primitives.metal")):
+        for module, package in (("org.dynamisengine.vectrix.compute", "org.dynamisengine.vectrix.compute.kernels"),):
             command += ["--add-opens", f"{module}/{package}=org.dynamisengine.gpu.api"]
     return command + ["--module-path", os.pathsep.join(map(str, paths)), "-m", "example.nnjava.finetuning/example.PretrainedFineTuningConsumer"]
 
@@ -162,7 +160,7 @@ def validate_report(report, variant, phase, policy, prepared_hash):
     provider, simd = VARIANTS[variant]
     if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"], report["simd"], report["prepared_sha256"]) != (1, True, provider, phase, policy, simd, prepared_hash):
         raise ValueError("Worker identity/configuration mismatch")
-    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.1" or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.1"):
+    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.1" or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0-alpha.1"):
         raise ValueError("Unexpected numerical dependency graph")
     gate = report["correctness"]
     if (gate["passed"] is not True or not math.isfinite(gate["max_absolute_error"]) or gate["max_absolute_error"] < 0

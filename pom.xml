@@ -24,7 +24,7 @@
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <vectrix.version>5.0.0-alpha.1</vectrix.version>
-        <dynamisgpu.version>1.17.1</dynamisgpu.version>
+        <dynamisgpu.version>2.0.0-alpha.1</dynamisgpu.version>
         <vectrix.classifier></vectrix.classifier>
         <nn.jvm.args></nn.jvm.args>
         <junit.version>5.11.0</junit.version>
@@ -71,6 +71,11 @@
             <dependency>
                 <groupId>org.dynamisengine</groupId>
                 <artifactId>nnjava-tokenizers</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dynamisengine</groupId>
+                <artifactId>nnjava-gpu-primitives</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -160,7 +165,7 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>dynamis-gpu-primitives</artifactId>
+                <artifactId>dynamis-gpu-kernels</artifactId>
                 <version>${dynamisgpu.version}</version>
             </dependency>
             <dependency>

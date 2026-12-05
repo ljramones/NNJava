@@ -99,8 +99,8 @@ def classpath(repository, variant):
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
-        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
-        paths += [artifact(name, "1.17.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("nnjava-gpu-primitives"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
+        paths += [artifact(name, "2.0.0-alpha.1") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.is_file():
             raise FileNotFoundError(path)

@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.dynamisengine.gpu.api.compute.*;
-import org.dynamisengine.gpu.primitives.GemmF16;
+import org.dynamisengine.nn.gpu.primitives.GemmF16;
 import org.dynamisengine.nn.backend.CommandCapture;
 import org.dynamisengine.nn.backend.CommandRecording;
 import org.dynamisengine.nn.backend.Completion;

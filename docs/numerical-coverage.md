@@ -30,7 +30,7 @@ is already wired through NNJava.
 |----------------|---------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
 | CPU            | Vectrix (`org.dynamisengine.vectrix.blas`, `.nn`, `.hash`, `.core`) | Fixed-order reductions. Results are recorded in a cross-platform determinism golden.                                                                                                           | FP32 (FP64 for references)                                     |
 | GPU exact      | vectrix-gpu (`org.dynamisengine.vectrix.compute`, classes `Gpu*`)   | Each kernel ports the Vectrix CPU algorithm and is tested **bit for bit** against it on Metal, MoltenVK and lavapipe. The one exception is that Apple GPUs flush subnormals to zero.           | FP32                                                           |
-| GPU throughput | DynamisGPU `dynamis-gpu-primitives`                                 | Each kernel publishes an `AccuracyContract` (`dynamis-gpu-api`, `compute.kit`) as data: input types, accumulation type, output rounding, order class (`FIXED` or `DEVICE`) and an error bound. | FP32, FP16, BF16 and quantized blocks, depending on the kernel |
+| GPU throughput | NNJava `nnjava-gpu-primitives`                                 | Each kernel publishes an `AccuracyContract` (`dynamis-gpu-api`, `compute.kit`) as data: input types, accumulation type, output rounding, order class (`FIXED` or `DEVICE`) and an error bound. | FP32, FP16, BF16 and quantized blocks, depending on the kernel |
 
 Two rules hold in every tier:
 
@@ -126,7 +126,7 @@ The ownership rule for both libraries:
 
 - **Vectrix:** a kernel's CPU semantics live in Vectrix, and its bit-exact GPU twin lives in vectrix-gpu, changed in
   the same commit.
-- **DynamisGPU:** throughput kernels live in `dynamis-gpu-primitives`, with an `AccuracyContract`.
+- **NNJava:** throughput kernels live in `nnjava-gpu-primitives`, with an `AccuracyContract`.
 
 NNJava requests each kernel from the library whose tier it needs, and never writes its own shaders.
 

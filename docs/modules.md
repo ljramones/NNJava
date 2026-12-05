@@ -31,7 +31,7 @@ The optional GPU adapter implements the subset in the migration guide.
 | `nnjava-pretrained`          | Optional explicit family configuration/weight adapters; initial standard HF Llama safetensors path.                                          | io, transformer; no concrete backend, tokenizer, training or data module                                                                |
 | `nnjava-inference` | Optional local text-model loading, tokenizer compatibility, text streaming/stops/cancellation and ownership facade. | pretrained, generation, tokenizers; no concrete provider, training or data dependency |
 | `nnjava-training`            | Losses, optimizers, schedules, metrics, Trainer, token-loss/adapter training helpers, callbacks, and full training checkpoint orchestration. | core, nn, data, io; transformer integration via public model interfaces                                                                |
-| `nnjava-backend-vectrix-gpu` | Optional GPU adapter with an exact mode (vectrix-gpu) and a throughput mode (`dynamis-gpu-primitives`), on the DynamisGPU runtime.           | core; `vectrix-gpu`, `dynamis-gpu-primitives`, `dynamis-gpu-api`. The application adds `dynamis-gpu-metal` and/or `dynamis-gpu-vulkan` |
+| `nnjava-backend-vectrix-gpu` | Optional GPU adapter with an exact mode (vectrix-gpu) and a throughput mode (`nnjava-gpu-primitives`), on the DynamisGPU runtime.           | core; `vectrix-gpu`, `nnjava-gpu-primitives`, `dynamis-gpu-api`. The application adds `dynamis-gpu-metal` and/or `dynamis-gpu-vulkan` |
 | `nnjava`                     | Convenience starter assembling the CPU framework for applications that want a single dependency.                                             | CPU capability modules above                                                                                                           |
 | `nnjava-bom`                 | Align NNJava artifacts and tested numerical-provider versions. No runtime code.                                                              | Version constraints only                                                                                                               |
 | `nnjava-examples`            | Runnable classical architectures, LM construction/pretraining, pretrained inference, and adaptation through public APIs.                     | Selected nn, transformer, generation, tokenizers, data, io, training, and backend modules                                              |
@@ -39,7 +39,7 @@ The optional GPU adapter implements the subset in the migration guide.
 The GPU adapter depends on DynamisGPU directly:
 
 - **The runtime:** buffers, arenas, submissions, recording and strided views.
-- **The throughput kernels:** `dynamis-gpu-primitives`.
+- **The throughput kernels:** `nnjava-gpu-primitives`.
 
 vectrix-gpu supplies the exact twins and itself depends only on `dynamis-gpu-api`.
 

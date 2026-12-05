@@ -7,8 +7,9 @@ import java.util.Objects;
 import java.util.SplittableRandom;
 import org.dynamisengine.gpu.api.compute.GpuCapabilities;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.metal.MetalProvider;
-import org.dynamisengine.gpu.primitives.PagedKvCache;
+import org.dynamisengine.gpu.api.compute.GpuProvider;
+import org.dynamisengine.gpu.api.compute.Backend;
+import org.dynamisengine.nn.gpu.primitives.PagedKvCache;
 
 /**
  * Resident Llama 3.1 8B Q4_K_M weights for native Metal. One synchronous session owns the KV
@@ -44,7 +45,8 @@ public final class LlamaModel implements AutoCloseable {
         try {
             validate(file, capacity);
             long openNs = System.nanoTime() - start;
-            var adapter = new MetalProvider().adapters().stream().filter(a -> a.capabilities().dataTypes().contains(GpuCapabilities.FP16))
+            var adapter = GpuProvider.installed().stream().filter(provider -> provider.backend() == Backend.METAL)
+                    .flatMap(provider -> provider.adapters().stream()).filter(a -> a.capabilities().dataTypes().contains(GpuCapabilities.FP16))
                     .findFirst().orElseThrow(() -> new UnsupportedOperationException("The GGUF adapter requires a native Metal device with FP16 support"));
             device = adapter.open();
             boolean allow = precision == PrefillPrecision.ALLOW_FP16_AT_512;

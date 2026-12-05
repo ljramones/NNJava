@@ -32,12 +32,32 @@ if not executed:
 print(f"Executed {executed} of {len(cases)} NNJava adapter tests")
 PYTHON
 
+case "$backend" in
+  metal) suite=MetalAttentionTest; property=compute.metal.required ;;
+  *) suite=VulkanAttentionTest; property=compute.vulkan.required ;;
+esac
+primitive_args=(-B -ntp -Pgpu -pl nnjava-gpu-primitives -am "${loader[@]}" "-D$property=true")
+routing=()
+if [[ "$mode" == fidelity ]]; then
+  routing=("-Ddynamisgpu.routingTable=$backend")
+fi
+mvn "${primitive_args[@]}" "${routing[@]}" test
+python3 tools/check_primitive_reports.py "$backend" "$mode"
+
+mvn "${primitive_args[@]}" "-Dtest=$suite" -Dsurefire.failIfNoSpecifiedTests=false \
+  -Ddynamisgpu.test.attention.compact=true test
+
+if [[ "$backend" == moltenvk ]]; then
+  mvn "${primitive_args[@]}" -Dcompute.metal.required=true \
+    -Dtest=CrossBackendPrimitivesTest -Dsurefire.failIfNoSpecifiedTests=false test
+fi
+
+if [[ "$backend" == metal && "$mode" == fidelity ]]; then
+  python3 tools/build_gpu_shaders.py --check
+fi
+
 # The reusable workflow holds the shared host benchmark lock for this invocation.
 if [[ "$mode" == fidelity && "$backend" != lavapipe ]]; then
-  case "$backend" in
-    metal) suite=MetalAttentionTest; property=compute.metal.required ;;
-    moltenvk) suite=VulkanAttentionTest; property=compute.vulkan.required ;;
-  esac
   python3 "$DYNAMISGPU_TOOLS/benchmark-host-state.py"
   mvn -B -ntp -Pgpu -pl nnjava-gpu-primitives -am "${loader[@]}" \
     "-Dtest=${suite}#benchmark+m4MaxPreferredAttentionPipelines" -Dsurefire.failIfNoSpecifiedTests=false \

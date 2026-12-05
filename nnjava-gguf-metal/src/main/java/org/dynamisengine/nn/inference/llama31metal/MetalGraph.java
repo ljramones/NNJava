@@ -8,8 +8,17 @@ import java.util.EnumSet;
 import java.util.List;
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
-import org.dynamisengine.gpu.primitives.*;
-import org.dynamisengine.gpu.primitives.GemmF16.Epilogue;
+import org.dynamisengine.gpu.kernels.Cast;
+import org.dynamisengine.nn.gpu.primitives.AttentionF16;
+import org.dynamisengine.nn.gpu.primitives.GemmF16;
+import org.dynamisengine.nn.gpu.primitives.Norms;
+import org.dynamisengine.nn.gpu.primitives.PagedKvCache;
+import org.dynamisengine.nn.gpu.primitives.Precision;
+import org.dynamisengine.nn.gpu.primitives.Quantize;
+import org.dynamisengine.nn.gpu.primitives.QuantizedGemm;
+import org.dynamisengine.nn.gpu.primitives.QuantizedMatrix;
+import org.dynamisengine.nn.gpu.primitives.Rope;
+import org.dynamisengine.nn.gpu.primitives.GemmF16.Epilogue;
 
 /** A synchronous, checked Llama 3.1 8B GGUF inference session for the public single-sequence Metal adapter. */
 final class MetalGraph implements AutoCloseable {

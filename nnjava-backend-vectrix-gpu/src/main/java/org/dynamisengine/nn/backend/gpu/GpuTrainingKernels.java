@@ -7,9 +7,9 @@ import java.util.Map;
 import org.dynamisengine.gpu.api.compute.GpuCommandEncoder;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
-import org.dynamisengine.gpu.primitives.CrossEntropy;
-import org.dynamisengine.gpu.primitives.Optimizer;
-import org.dynamisengine.gpu.primitives.Precision;
+import org.dynamisengine.nn.gpu.primitives.CrossEntropy;
+import org.dynamisengine.nn.gpu.primitives.Optimizer;
+import org.dynamisengine.nn.gpu.primitives.Precision;
 import org.dynamisengine.nn.backend.KernelCall;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
@@ -156,7 +156,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                     backend.encode(e, new KernelCall(Operation.SUM_TO, List.of(scaled), call.output(), 0));
                 }
             }
-            backend.selected(call.operation(), mode == GpuMode.EXACT ? "vectrix-gpu + device masking/reduction" : "dynamis-gpu-primitives",
+            backend.selected(call.operation(), mode == GpuMode.EXACT ? "vectrix-gpu + device masking/reduction" : "nnjava-gpu-primitives",
                     mode == GpuMode.EXACT ? GpuNeuralKernels.exactContract(call.operation()) : lossContract(call.operation()));
         }
     }
@@ -208,7 +208,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                     backend.copy(e, vv, v);
                 }
                 contracts.put(h.kind(), Optimizer.contract());
-                tiers.put(h.kind(), "dynamis-gpu-primitives");
+                tiers.put(h.kind(), "nnjava-gpu-primitives");
             }
         }
     }

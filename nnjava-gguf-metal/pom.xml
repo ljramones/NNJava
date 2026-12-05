@@ -8,12 +8,12 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <dynamisgpu.version>1.17.1</dynamisgpu.version>
+        <dynamisgpu.version>2.0.0-alpha.1</dynamisgpu.version>
     </properties>
     <dependencies>
         <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-api</artifactId><version>${dynamisgpu.version}</version></dependency>
         <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-metal</artifactId><version>${dynamisgpu.version}</version></dependency>
-        <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-primitives</artifactId><version>${dynamisgpu.version}</version></dependency>
+        <dependency><groupId>org.dynamisengine</groupId><artifactId>nnjava-gpu-primitives</artifactId><version>0.1.0-SNAPSHOT</version></dependency>
         <dependency><groupId>org.dynamisengine</groupId><artifactId>vectrix-ml</artifactId><version>5.0.0-alpha.1</version></dependency>
         <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.0</version><scope>test</scope></dependency>
     </dependencies>

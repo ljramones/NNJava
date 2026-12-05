@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.primitives.Sampler;
+import org.dynamisengine.nn.gpu.primitives.Sampler;
 import org.dynamisengine.nn.backend.Backend;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
@@ -107,7 +107,7 @@ class GpuSamplingHardwareTest {
                                     assertArrayEquals(expected, second.toIntArray());
                                 }
                             }
-                        assertEquals("dynamis-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
+                        assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
                         assertTrue(backend.accuracyContracts().get(Operation.SAMPLE).reference().contains("Sampler.reference"));
                     }
                 }

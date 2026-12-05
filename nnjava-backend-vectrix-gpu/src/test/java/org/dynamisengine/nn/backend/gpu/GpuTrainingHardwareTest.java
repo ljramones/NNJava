@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.primitives.Optimizer;
+import org.dynamisengine.nn.gpu.primitives.Optimizer;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.backend.OptimizerCall;
 import org.dynamisengine.nn.data.*;

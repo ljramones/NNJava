@@ -5,10 +5,10 @@ import java.util.Set;
 
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
-import org.dynamisengine.gpu.primitives.AttentionF16;
-import org.dynamisengine.gpu.primitives.Cast;
-import org.dynamisengine.gpu.primitives.PagedKvCache;
-import org.dynamisengine.gpu.primitives.Precision;
+import org.dynamisengine.nn.gpu.primitives.AttentionF16;
+import org.dynamisengine.gpu.kernels.Cast;
+import org.dynamisengine.nn.gpu.primitives.PagedKvCache;
+import org.dynamisengine.nn.gpu.primitives.Precision;
 import org.dynamisengine.nn.backend.Completion;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.PagedAttentionState;

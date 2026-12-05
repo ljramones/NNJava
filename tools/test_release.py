@@ -42,8 +42,9 @@ class ReleaseContractTest(unittest.TestCase):
 
     def test_inventory_and_public_bom_match_the_real_modules(self):
         manifest = load_manifest(ROOT)
-        self.assertEqual(len(manifest['artifacts']), 18)
-        self.assertEqual(sum(item['packaging'] == 'jar' for item in manifest['artifacts']), 16)
+        self.assertEqual(len(manifest['artifacts']), 19)
+        self.assertIn('nnjava-gpu-primitives', {item['artifact'] for item in manifest['artifacts']})
+        self.assertEqual(sum(item['packaging'] == 'jar' for item in manifest['artifacts']), 17)
         self.assertIn('nnjava-examples', {item['artifact'] for item in manifest['artifacts']})
         self.assertNotIn('nnjava-benchmarks', {item['artifact'] for item in manifest['artifacts']})
 

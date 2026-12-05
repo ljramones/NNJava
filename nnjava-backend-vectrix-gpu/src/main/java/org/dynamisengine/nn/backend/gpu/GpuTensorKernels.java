@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import org.dynamisengine.nn.gpu.primitives.MaxGradient;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -7,10 +9,10 @@ import org.dynamisengine.gpu.api.compute.GpuCommandEncoder;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.StridedView;
-import org.dynamisengine.gpu.primitives.Cast;
-import org.dynamisengine.gpu.primitives.Gather;
-import org.dynamisengine.gpu.primitives.Logic;
-import org.dynamisengine.gpu.primitives.Reduce;
+import org.dynamisengine.gpu.kernels.Cast;
+import org.dynamisengine.gpu.kernels.Gather;
+import org.dynamisengine.gpu.kernels.Logic;
+import org.dynamisengine.gpu.kernels.Reduce;
 import org.dynamisengine.nn.backend.KernelCall;
 import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
@@ -29,6 +31,7 @@ final class GpuTensorKernels implements AutoCloseable {
     private Cast cast;
     private Gather gather;
     private Reduce reduce;
+    private MaxGradient maxGradient;
     private GpuRope rope;
 
     GpuTensorKernels(GpuBackend backend, GpuDevice device) {
@@ -108,7 +111,7 @@ final class GpuTensorKernels implements AutoCloseable {
     }
 
     private void selected(Operation operation, AccuracyContract contract) {
-        backend.selected(operation, "dynamis-gpu-primitives (exact)", contract);
+        backend.selected(operation, "dynamis-gpu-kernels (exact)", contract);
     }
 
     void encode(GpuCommandEncoder encoder, KernelCall call) {
@@ -296,11 +299,16 @@ final class GpuTensorKernels implements AutoCloseable {
         } else if (call.operation() == Operation.MAX_BACKWARD) {
             var dy = scratch.packed(e, call.inputs().get(1), false);
             var dx = scratch.tensor(permuted.layout().shape());
-            reductions().maxBackward(e, backend.storage(indices), vector(indices), backend.storage(dy), vector(dy), 1,
+            if (maxGradient == null) maxGradient = new MaxGradient(device);
+            maxGradient.maxBackward(e, backend.storage(indices), vector(indices), backend.storage(dy), vector(dy), 1,
                     backend.storage(dx), StridedView.matrix(rows, width));
             backend.copy(e, new KernelTensor(dx.buffer(), dx.layout().permute(inverse)), call.output());
         }
-        selected(call.operation(), tensorContract(call));
+        if (call.operation() == Operation.MAX_BACKWARD) {
+            backend.selected(call.operation(), "nnjava-gpu-primitives (exact)", tensorContract(call));
+        } else {
+            selected(call.operation(), tensorContract(call));
+        }
     }
 
     private void rotary(GpuCommandEncoder e, KernelCall call, GpuScratch scratch) {
@@ -348,7 +356,7 @@ final class GpuTensorKernels implements AutoCloseable {
     @Override
     public void close() throws Exception {
         Exception failure = null;
-        for (var resource : new AutoCloseable[]{logic, cast, gather, reduce, rope}) {
+        for (var resource : new AutoCloseable[]{logic, cast, gather, reduce, maxGradient, rope}) {
             if (resource != null) {
                 try {
                     resource.close();

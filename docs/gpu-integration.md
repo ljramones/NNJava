@@ -1,6 +1,6 @@
 # GPU Integration Plan
 
-NNJava's GPU support targets the published Vectrix 4.1.0 and DynamisGPU 1.14.1 releases. Most of what this plan
+NNJava's GPU support targets Vectrix 5.0.0-alpha.1 and DynamisGPU 2.0.0-alpha.1. Most of what this plan
 originally asked of upstream now exists:
 
 - a GPU runtime with pooled memory, command replay, strided views and profiling;
@@ -17,7 +17,7 @@ NNJava's work is the adapter: it maps tensors, autograd and modules onto those p
 | NNJava                                                      | Tensor shapes and ownership, operation semantics, differentiation, modules, builders, training, state, and the numerical adapters that choose and compose kernels.   |
 | Vectrix (CPU)                                               | CPU numerical kernels: the reference semantics for each operation.                                                                                                   |
 | vectrix-gpu (in the Vectrix repository)                     | **Exact** GPU twins of Vectrix kernels, bit-identical to the CPU, FP32.                                                                                              |
-| DynamisGPU `dynamis-gpu-primitives`                         | **Throughput** GPU kernels (FP32/FP16/BF16/quantized), each with a published `AccuracyContract`, plus inference pieces: paged KV cache, GPU sampler, quantized GEMM. |
+| NNJava `nnjava-gpu-primitives`                         | **Throughput** GPU kernels (FP32/FP16/BF16/quantized), each with a published `AccuracyContract`, plus inference pieces: paged KV cache, GPU sampler, quantized GEMM. |
 | DynamisGPU runtime (`dynamis-gpu-api`, `-metal`, `-vulkan`) | Devices and capability tiers, memory pools and arenas, residency budgets, queues and synchronization, command recording and replay, pipelines, profiling, errors.    |
 
 NNJava never writes Metal, Vulkan or Slang kernels. A missing operation becomes an upstream request:
@@ -34,7 +34,7 @@ A GPU execution context runs in one of two modes, chosen when it is created:
 
 - **Exact:** vectrix-gpu kernels. Results equal the CPU backend bit for bit (subnormals aside), so a training run can
   be checked against, or resumed from, a CPU run. FP32 only.
-- **Throughput:** `dynamis-gpu-primitives`, falling back to exact twins where no throughput kernel exists.
+- **Throughput:** `nnjava-gpu-primitives`, falling back to exact twins where no throughput kernel exists.
   Comparisons with the CPU use each kernel's `AccuracyContract`.
 
 Diagnostics report which tier ran each operation. Both modes keep accumulation in fixed orders; NNJava does not
@@ -44,15 +44,15 @@ enable float atomics.
 
 `nnjava-backend-vectrix-gpu` (one optional module, both modes) depends on:
 
-- **Kernels:** `org.dynamisengine:vectrix-gpu:4.1.x` for the exact twins, and
-  `org.dynamisengine:dynamis-gpu-primitives:1.14.x` for the throughput kernels.
-- **Runtime:** `org.dynamisengine:dynamis-gpu-api:1.14.x` for devices, buffers, `GpuArena`, `GpuRecording`,
+- **Kernels:** `org.dynamisengine:vectrix-gpu:5.0.0-alpha.1` for the exact twins, and
+  `org.dynamisengine:nnjava-gpu-primitives` for the throughput kernels.
+- **Runtime:** `org.dynamisengine:dynamis-gpu-api:2.0.0-alpha.1` for devices, buffers, `GpuArena`, `GpuRecording`,
   `GpuSubmission`, `StridedView` and `AccuracyContract`.
 - **Backends:** `dynamis-gpu-metal` and `dynamis-gpu-vulkan`, chosen by the application at runtime. The starter does
   not pull them in.
 
 Core, layers, model definitions and CPU consumers never load these. The CPU backend depends on
-`org.dynamisengine:vectrix-core` and `vectrix-ml` 4.1.x only (NNJava uses `blas`, `hash`, `core` and `nn`), not on
+`org.dynamisengine:vectrix-core` and `vectrix-ml` 5.0.0-alpha.1 only (NNJava uses `blas`, `hash`, `core` and `nn`), not on
 the `vectrix` compatibility artifact, which also brings the render and signal jars.
 
 ## Distribution
@@ -105,7 +105,7 @@ comes before any GPU dependency.
     - **Decode loops:** a cached decode step records once and replays through `GpuRecording`.
 5. **Capabilities:** preflight a model's operations against the chosen mode, the tier table and the device's
    capability tier (`GpuCapabilities`), and report unsupported components by module path before allocation.
-6. **Versions:** `nnjava-bom` pins Vectrix/vectrix-gpu 4.1.0 and DynamisGPU 1.14.1, as tested.
+6. **Versions:** `nnjava-bom` pins Vectrix/vectrix-gpu 5.0.0-alpha.1 and DynamisGPU 2.0.0-alpha.1, as tested.
 
 ## Implementation and acceptance order
 
