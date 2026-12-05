@@ -50,7 +50,7 @@ def run(module, paths, *arguments, native=False):
     if args.simd:
         command += ["--add-modules", "jdk.incubator.vector"]
     if native:
-        # 1.14.1's native jar has no GpuProvider service entry, so resolve the supplied runtime explicitly.
+        # The native Metal jar has no GpuProvider service entry, so resolve the supplied runtime explicitly.
         command += ["--add-modules", "org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal"]
         # Published shader packages are encapsulated; KernelLibrary reads them
         # from dynamis-gpu-api. Open only these resource packages to that module.
@@ -106,7 +106,7 @@ if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectr
 if args.gpu_metal:
     gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-backend-vectrix-gpu")]
     gpu += [artifact("vectrix-gpu", "4.1.0"), *numerics]
-    gpu += [artifact(name, "1.14.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+    gpu += [artifact(name, "1.17.0") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)

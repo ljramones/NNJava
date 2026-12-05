@@ -62,7 +62,7 @@ for JPMS names, experimental import changes, and model-only consumption.
 
 The build pins **Vectrix 4.1.0**, using `vectrix-core` and `vectrix-ml` from the
 published Maven release bundle. The optional GPU adapter uses `vectrix-gpu` and
-**DynamisGPU 1.14.1**. There is no absolute source-tree dependency. The `simd`
+**DynamisGPU 1.17.0**. There is no absolute source-tree dependency. The `simd`
 profile selects both CPU classifiers and excludes the transitive plain core jar;
 test JVMs enable `jdk.incubator.vector`.
 

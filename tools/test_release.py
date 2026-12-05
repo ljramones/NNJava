@@ -69,7 +69,7 @@ class ReleaseContractTest(unittest.TestCase):
             root = ET.parse(target / 'pom.xml').getroot()
             self.assertEqual(root.findtext(NS + 'parent/' + NS + 'version'), '1.0.1')
             self.assertEqual(root.findtext(NS + 'properties/' + NS + 'vectrix.version'), '4.1.0')
-            self.assertEqual(root.findtext(NS + 'properties/' + NS + 'dynamisgpu.version'), '1.14.1')
+            self.assertEqual(root.findtext(NS + 'properties/' + NS + 'dynamisgpu.version'), '1.17.0')
             self.assertEqual(root.findtext(NS + 'scm/' + NS + 'tag'), 'deadbeef')
         self.assertEqual((ROOT / 'pom.xml').read_bytes(), original)
 

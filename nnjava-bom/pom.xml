@@ -9,7 +9,7 @@
     <properties>
         <nnjava.version>0.1.0-SNAPSHOT</nnjava.version>
         <vectrix.version>4.1.0</vectrix.version>
-        <dynamisgpu.version>1.14.1</dynamisgpu.version>
+        <dynamisgpu.version>1.17.0</dynamisgpu.version>
         <jackson.version>2.21.9</jackson.version>
     </properties>
     <dependencyManagement>

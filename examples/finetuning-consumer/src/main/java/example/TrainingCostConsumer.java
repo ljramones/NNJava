@@ -40,7 +40,7 @@ public final class TrainingCostConsumer {
         var errors = new PretrainedFineTuningConsumer.Errors(provider);
         var report = Reports.map("schema", 1, "accepted", true, "phase", phase, "provider", provider, "checkpoint_blocks", policy,
                 "prepared_sha256", settings.hash(), "simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(),
-                "cpu_backend_present", BackendProviders.available().contains("vectrix"), "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.14.1" : null,
+                "cpu_backend_present", BackendProviders.available().contains("vectrix"), "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.17.0" : null,
                 "java", System.getProperty("java.runtime.version"), "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments());
         try (var context = ExecutionContext.create(probe.wrap(BackendProviders.open(provider, device)))) {
             report.put("device", context.device().toString());

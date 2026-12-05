@@ -2,17 +2,16 @@
 
 This optional Java 25 module runs the Llama 3.1 8B Instruct Q4_K_M GGUF mapping on native M4 Max Metal. A model holds the 32 distinct layers and Q6_K vocabulary head. A session owns an advancing paged FP16 KV cache. The public API returns complete FP32 logits, accepts application-supplied token IDs, and offers a checkpoint tokenizer for text input. No training or test-harness classes are runtime dependencies.
 
-The module is built independently of the current CPU Maven project. It currently uses the local Step 12 GPU runtime under distinct snapshot coordinates. The most recent public DynamisGPU 1.14.1 predates direct FP16 unpack. The Vectrix dependency follows the tested GPU runtime. To prepare the exact private runtime, first build the GPU checkout, including its native bridge:
+The standalone module uses the released DynamisGPU 1.17.0 and Vectrix 4.1.0 artifacts. Prepare a fresh Maven repository from the same checksum-pinned bundles as CI, then package the module and record its runtime classpath. Run these commands from the NNJava root.
 
 ```sh
-cd "$DYNAMISGPU"
-mvn -Dmaven.repo.local="$PRIVATE_M2" -Pmetal-native -pl dynamis-gpu-api,dynamis-gpu-metal,dynamis-gpu-primitives -am package -DskipTests
-cd "$NNJAVA/nnjava-gguf-metal"
-python3 scripts/local-runtime.py "$DYNAMISGPU" "$PRIVATE_M2"
-mvn -Dmaven.repo.local="$PRIVATE_M2" package org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/runtime-cp.txt
+export MAVEN_REPOSITORY="$(mktemp -d)"
+bash .github/scripts/install-bundles.sh
+cd nnjava-gguf-metal
+mvn -Dmaven.repo.local="$MAVEN_REPOSITORY" package org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/runtime-cp.txt
 ```
 
-Use a private Maven repository with the build plugins and Vectrix 4.0.0 available. The helper writes three locally built artifacts under `1.15.0-step12-SNAPSHOT`, preserving the coordinates of released artifacts. After packaging, run the public text example from this directory:
+After packaging, run the public text example from this directory:
 
 ```sh
 NNJAVA_CP="target/nnjava-gguf-metal-0.1.0-SNAPSHOT.jar:$(cat target/runtime-cp.txt)"

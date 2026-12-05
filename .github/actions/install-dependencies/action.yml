@@ -1,0 +1,17 @@
+name: Install released numerical dependencies
+description: Create an isolated Maven repository and install the verified Dynamis bundles
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: ljramones/DynamicGPU
+        ref: 48e299d2cad674945bbf11d9e4198a6e22924e93
+        path: .ci/gpu-build-tools
+        sparse-checkout: scripts/ci-maven.sh
+        sparse-checkout-cone-mode: false
+        persist-credentials: false
+    - shell: bash
+      run: bash .ci/gpu-build-tools/scripts/ci-maven.sh
+    - shell: bash
+      run: bash .github/scripts/install-bundles.sh

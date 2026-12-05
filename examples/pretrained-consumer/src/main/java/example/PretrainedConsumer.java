@@ -283,7 +283,7 @@ public final class PretrainedConsumer {
             generator.writeStringField("vectrix", "4.1.0");
             generator.writeStringField("java", System.getProperty("java.version"));
             if (!provider.equals("vectrix")) {
-                generator.writeStringField("dynamisgpu", "1.14.1");
+                generator.writeStringField("dynamisgpu", "1.17.0");
             }
             generator.writeBooleanField("simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent());
             generator.writeStringField("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));

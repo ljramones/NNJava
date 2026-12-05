@@ -334,7 +334,7 @@ public final class DataEfficiencyConsumer {
         var errors = new Errors(!provider.equals("dynamis-gpu-throughput")); var report = Reports.map("schema", 1, "accepted", true,
                 "phase", phase, "cohort", cohort, "provider", provider, "checkpoint_blocks", policy, "prepared_sha256", hash,
                 "created_utc", Instant.now().toString(), "simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(),
-                "cpu_backend_present", BackendProviders.available().contains("vectrix"), "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.14.1" : null,
+                "cpu_backend_present", BackendProviders.available().contains("vectrix"), "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.17.0" : null,
                 "java", System.getProperty("java.runtime.version"), "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(),
                 "scope", "Caller-configured small decoder and compact vocabulary; data-efficiency qualification, not pretrained or general model quality.");
         try (var context = ExecutionContext.create(backend)) {

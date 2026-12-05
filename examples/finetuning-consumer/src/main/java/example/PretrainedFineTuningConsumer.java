@@ -449,7 +449,7 @@ public final class PretrainedFineTuningConsumer {
         try (var context = ExecutionContext.create(backend)) {
             report = Reports.map("schema", 1, "accepted", true, "created_utc", Instant.now().toString(), "provider", provider, "phase", phase, "checkpoint_blocks", segments, "prepared_sha256", settings.hash,
                     "device", context.device().toString(), "simd", ModuleLayer.boot().findModule("jdk.incubator.vector").isPresent(), "cpu_backend_present", BackendProviders.available().contains("vectrix"),
-                    "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.14.1" : null, "java", System.getProperty("java.runtime.version"), "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(),
+                    "vectrix", "4.1.0", "dynamisgpu", gpu ? "1.17.0" : null, "java", System.getProperty("java.runtime.version"), "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(),
                     "configuration", Reports.map("sequence", settings.sequence, "steps", settings.steps, "accumulation", settings.accumulation, "learning_rate", settings.rate,
                             "selected_targets", FineTuningData.selected(settings.document), "supervised_tokens_per_update", settings.document.get("uniform_supervised_tokens_per_update")),
                     "scope", "Bounded response-only adaptation of a real pretrained model on an original tiny fixture; not general model-quality or large-corpus training qualification.");
