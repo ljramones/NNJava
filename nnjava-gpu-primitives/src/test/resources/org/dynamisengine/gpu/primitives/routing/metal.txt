@@ -1,0 +1,91 @@
+routing|attention paged 32|attention.decode.short|dynamisgpu.primitives.attn_decode_short|attn_decode_128_direct|{}
+routing|attention paged 4096|attention.combine|dynamisgpu.primitives.attn_combine|attn_combine|{}
+routing|attention paged 4096|attention.decode|dynamisgpu.primitives.attn_decode_wave_128|attn_decode_wave_128|{0=4, 1=0}
+routing|attention paged 4097|attention.combine|dynamisgpu.primitives.attn_combine|attn_combine|{}
+routing|attention paged 4097|attention.decode.exact256|dynamisgpu.primitives.attn_decode_wave_128_full256|attn_decode_wave_128_full256|{0=4, 1=0}
+routing|attention paged 4224|attention.combine|dynamisgpu.primitives.attn_combine|attn_combine|{}
+routing|attention paged 4224|attention.decode.exact256|dynamisgpu.primitives.attn_decode_wave_128_full256|attn_decode_wave_128_full256|{0=4, 1=0}
+routing|attention paged 4225|attention.combine|dynamisgpu.primitives.attn_combine|attn_combine|{}
+routing|attention paged 4225|attention.decode|dynamisgpu.primitives.attn_decode_wave_128|attn_decode_wave_128|{0=4, 1=0}
+routing|attention paged 512|attention.decode.short|dynamisgpu.primitives.attn_decode_short|attn_decode_128_direct|{}
+routing|attention staging 2048|attention.backward.dot|dynamisgpu.primitives.attn_bwd_dot_h|attn_bwd_dot_h|{}
+routing|attention staging 2048|attention.backward.kv.simdgroup|dynamisgpu.primitives.attn_bwd_simdgroup_fast|attn_bwd_kv_128_simdgroup|{}
+routing|attention staging 2048|attention.backward.q.simdgroup|dynamisgpu.primitives.attn_bwd_simdgroup_fast|attn_bwd_q_128_simdgroup|{}
+routing|attention staging 2048|attention.flash.simdgroup|dynamisgpu.primitives.attn_flash_simdgroup_fast|attn_flash_128_simdgroup|{}
+routing|decode 16x11008x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|decode 16x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 16x4096x11008x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|decode 16x4096x11008x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 16x4096x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|decode 16x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 1x11008x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 1x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 1x4096x11008x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 1x4096x11008x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 1x4096x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 1x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 2x11008x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 2x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 2x4096x11008x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 2x4096x11008x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 2x4096x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 2x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 4x11008x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 4x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 4x4096x11008x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 4x4096x11008x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 4x4096x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|decode 4x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 8x11008x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|decode 8x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 8x4096x11008x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|decode 8x4096x11008x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|decode 8x4096x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|decode 8x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|pair 8x1024x4096x2 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|pair 8x1024x4096x2 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|q6k 16x1025x4096 SKINNY|qgemm.skinny|dynamisgpu.primitives.gemm_q_skinny_h|gemm_q_skinny_h|{1=5, 2=256, 3=16}
+routing|shapes 128x128x128x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 128x128x128x1 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x1024x1024x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x1024x1024x1 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x16x16x4096 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x16x16x4096 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x16x256x512 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x16x256x512 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x4096x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 16x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|shapes 1x1024x1024x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|shapes 1x1024x1024x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|shapes 1x4096x4096x1 B SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny|gemm_skinny|{}
+routing|shapes 1x4096x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|shapes 2048x2048x128x1 B SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 2048x2048x128x1 BT SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 256x256x256x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 256x256x256x1 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 32x32x128x1024 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 32x32x128x1024 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 32x32x32x4096 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 32x32x32x4096 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 32x4096x4096x1 B SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 32x4096x4096x1 BT SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 32x64x64x512 B SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 32x64x64x512 BT SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 48x48x48x1024 B TILED|gemm.tiled|dynamisgpu.primitives.gemm_f16|gemm_f16|{}
+routing|shapes 48x48x48x1024 BT TILED|gemm.tiled|dynamisgpu.primitives.gemm_f16|gemm_f16|{}
+routing|shapes 4x2048x512x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 4x2048x512x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|shapes 512x512x512x1 B SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 512x512x512x1 BT SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 64x4096x4096x1 B SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 64x4096x4096x1 BT SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 64x64x64x512 B SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 64x64x64x512 BT SIMDGROUP_MATRIX|gemm.simdgroup|dynamisgpu.primitives.gemm_f16_simdgroup|gemm_f16_simdgroup|{}
+routing|shapes 8x300x200x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 8x300x200x1 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 8x32x64x2048 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 8x32x64x2048 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 8x8x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 8x8x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
+routing|shapes 96x160x96x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
+routing|shapes 96x160x96x1 BT SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}

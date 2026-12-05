@@ -282,6 +282,7 @@
         <profile>
             <id>gpu</id>
             <modules>
+                <module>nnjava-gpu-primitives</module>
                 <module>nnjava-backend-vectrix-gpu</module>
             </modules>
         </profile>
