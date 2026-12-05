@@ -23,8 +23,8 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <vectrix.version>4.1.0</vectrix.version>
-        <dynamisgpu.version>1.17.0</dynamisgpu.version>
+        <vectrix.version>5.0.0-alpha.1</vectrix.version>
+        <dynamisgpu.version>1.17.1</dynamisgpu.version>
         <vectrix.classifier></vectrix.classifier>
         <nn.jvm.args></nn.jvm.args>
         <junit.version>5.11.0</junit.version>

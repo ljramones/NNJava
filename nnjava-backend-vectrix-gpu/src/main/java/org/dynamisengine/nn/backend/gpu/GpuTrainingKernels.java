@@ -182,7 +182,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                             backend.storage(m), m.layout().offset(), n, h.learningRate(), h.beta1(), h.weightDecay(), h.nesterov());
                 }
                 contracts.put(h.kind(), new AccuracyContract(h.kind().name(), List.of("FP32 parameters/gradients/state"), "FP32, Vectrix fused CPU order", "FP32",
-                        AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix 4.1.0 nn.Optim." + (v == null ? "sgd" : "adamW")));
+                        AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix 5.0.0-alpha.1 nn.Optim." + (v == null ? "sgd" : "adamW")));
                 tiers.put(h.kind(), "vectrix-gpu");
             } else {
                 if (throughputOptimizer == null) {

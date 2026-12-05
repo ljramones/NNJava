@@ -62,7 +62,7 @@ def run(module, paths, *arguments, native=False):
     command += ["--module-path", os.pathsep.join(map(str, paths)), "-m", module, *arguments]
     subprocess.run(command, check=True, cwd=root)
 
-numerics = [artifact(name, "4.1.0", "simd" if args.simd else "") for name in ("vectrix-core", "vectrix-ml")]
+numerics = [artifact(name, "5.0.0-alpha.1", "simd" if args.simd else "") for name in ("vectrix-core", "vectrix-ml")]
 jackson_version = ET.parse(root / "nnjava-bom/pom.xml").getroot().findtext(
     "{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
 if not jackson_version:
@@ -105,8 +105,8 @@ if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectr
         "safetensors", str(args.pretrained_dir), str(args.pretrained_dir / "tokenizer.json"), str(args.pretrained_dir / "reference.json"), str(args.text_report), "vectrix")
 if args.gpu_metal:
     gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-backend-vectrix-gpu")]
-    gpu += [artifact("vectrix-gpu", "4.1.0"), *numerics]
-    gpu += [artifact(name, "1.17.0") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+    gpu += [artifact("vectrix-gpu", "5.0.0-alpha.1"), *numerics]
+    gpu += [artifact(name, "1.17.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)

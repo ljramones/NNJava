@@ -92,15 +92,15 @@ def classpath(repository, variant):
     if not benchmark.is_file():
         raise FileNotFoundError(f"Build -Pbenchmarks first: {benchmark}")
     paths = [benchmark, *[artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-formats", "nnjava-pretrained")]]
-    paths += [artifact(name, "4.1.0", "simd" if simd else "") for name in ("vectrix-core", "vectrix-ml")]
+    paths += [artifact(name, "5.0.0-alpha.1", "simd" if simd else "") for name in ("vectrix-core", "vectrix-ml")]
     ns = "{http://maven.apache.org/POM/4.0.0}"
     jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext(f"{ns}properties/{ns}jackson.version")
     paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
-        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "4.1.0")]
-        paths += [artifact(name, "1.17.0") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
+        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
+        paths += [artifact(name, "1.17.1") for name in ("dynamis-gpu-api", "dynamis-gpu-primitives", "dynamis-gpu-metal")]
     for path in paths:
         if not path.is_file():
             raise FileNotFoundError(path)

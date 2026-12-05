@@ -48,6 +48,6 @@ jobs:
 
 
   hardware:
-    uses: ljramones/DynamicGPU/.github/workflows/ci.yml@2c664e2c6f2b4956ad43abdf9c4e5a03351118ae
+    uses: ljramones/DynamicGPU/.github/workflows/ci.yml@d04bd5dd885e4e276d7063518508b656d1ca9708
     with:
-      gpu_tools_ref: 2c664e2c6f2b4956ad43abdf9c4e5a03351118ae
+      gpu_tools_ref: d04bd5dd885e4e276d7063518508b656d1ca9708

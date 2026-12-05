@@ -24,7 +24,7 @@ def validate_report(report, provider, phase, simd, config, warmups, iterations):
     if (gate["passed"] is not True or gate["compared_values"] < 1 or not math.isfinite(gate["max_absolute_error"])
             or gate["max_absolute_error"] < 0 or provider != "dynamis-gpu-throughput" and gate["max_absolute_error"] != 0):
         raise ValueError("Training correctness gate did not pass")
-    if report["reference_steps"] != 3 or report["vectrix"] != "4.1.0" or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.0"):
+    if report["reference_steps"] != 3 or report["vectrix"] != "5.0.0-alpha.1" or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.1"):
         raise ValueError("Unexpected training reference/dependency contract")
     if (len(report["initial_parameters_sha256"]) != 64 or not report["corpus_identity"].startswith("sha256:")
             or not report["precision"].startswith("FP32")):
