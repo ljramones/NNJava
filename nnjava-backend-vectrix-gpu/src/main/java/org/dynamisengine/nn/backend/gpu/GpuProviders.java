@@ -19,7 +19,7 @@ final class GpuProviders {
         // The 1.14.1 native jars export constructors but do not register GpuProvider
         // services. Load only explicitly installed/resolved platform modules.
         for (String type : List.of("org.dynamisengine.gpu.metal.MetalProvider",
-                "org.dynamisengine.gpu.vulkan.VulkanProvider")) {
+                "org.dynamisengine.gpu.vulkan.compute.VulkanProvider")) {
             if (platform != null && !type.toUpperCase(java.util.Locale.ROOT).contains("." + platform + ".")) {
                 continue;
             }

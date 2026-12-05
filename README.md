@@ -266,4 +266,4 @@ application behavior belong in the downstream model repository.
 ### Shared Apple GPU timings
 
 The inference, training and finetuning benchmark drivers hold `/tmp/dynamis-gpu-benchmark.lock` for runs
-that include Metal. This serializes measurements with DynamisGPU on the shared M4 Max. CPU-only runs can proceed independently.
+that include Metal. For local native runs set `DYNAMISGPU_TOOLS` to the DynamisGPU checkout's `scripts` directory. CI checks out the shared implementation at the reusable workflow revision. This serializes measurements with DynamisGPU on the shared M4 Max. CPU-only runs can proceed independently.

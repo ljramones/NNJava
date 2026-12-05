@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify and measure dense/selected pretrained readout, with an all-supervised control."""
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 import argparse
 import array
 import json

@@ -35,6 +35,7 @@ final class MetalGraph implements AutoCloseable {
     private final boolean allowReconstruction;
     private int eligibleProjections;
     private boolean directPrefill;
+    private boolean fusedUpGateAvailable = true;
     private GpuBuffer directScratch;
     private Quantize unpack;
     private GemmF16 dense;
@@ -193,13 +194,23 @@ final class MetalGraph implements AutoCloseable {
         project(e,tokenOutput,b.o,mid,m,Epilogue.NONE.withResidual(),null,in);
         norms.encode(e,Norms.Kind.RMS,mid,null,null,b.n2,null,norm,Norms.Shape.of(m,D,epsilon));
         // GGUF validation fixes both weights to the same Q4_K dimensions. Respect a caller's reproducible TILED policy.
-        if (m == 1 && quant.algorithm(FFN_DECODE, b.up.shape) == QuantizedGemm.Algorithm.SKINNY) {
-            quant.encodeFusedQ4kUpGate(e, norm, b.up.shape, b.up.data, b.gate.shape, b.gate.data, gate);
-        } else {
+        if (m != 1 || !tryFusedUpGate(e, b)) {
             project(e,norm,b.up,up,m,Epilogue.NONE,null,null);
             project(e,norm,b.gate,gate,m,Epilogue.NONE.withActivation(Epilogue.Activation.SILU).withGate(),up,null);
         }
         project(e,gate,b.down,out,m,Epilogue.NONE.withResidual(),null,mid);
+    }
+
+    private boolean tryFusedUpGate(GpuCommandEncoder encoder, Layer layer) {
+        if (!fusedUpGateAvailable || quant.algorithm(FFN_DECODE, layer.up.shape) != QuantizedGemm.Algorithm.SKINNY) return false;
+        try {
+            quant.encodeFusedQ4kUpGate(encoder, norm, layer.up.shape, layer.up.data, layer.gate.shape, layer.gate.data, gate);
+            return true;
+        } catch (ComputeException failure) {
+            if (failure.code() != ComputeException.Code.UNSUPPORTED) throw failure;
+            fusedUpGateAvailable = false;
+            return false;
+        }
     }
 
     /** Validated input and output rows are relative to this caller's array and this batch respectively. */

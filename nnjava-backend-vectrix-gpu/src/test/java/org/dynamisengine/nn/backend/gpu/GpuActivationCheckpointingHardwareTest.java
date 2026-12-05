@@ -1,9 +1,10 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.nio.file.*;
 import java.util.*;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.nn.data.*;
 import org.dynamisengine.nn.io.StateDict;
 import org.dynamisengine.nn.nn.*;
@@ -18,11 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named="nn.gpu.backend",matches="METAL|VULKAN")
 class GpuActivationCheckpointingHardwareTest {
     @TempDir Path temporary;
-    private static GpuDevice device() throws Exception {
-        var provider=(GpuProvider)Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ?"org.dynamisengine.gpu.metal.MetalProvider":"org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty()); return provider.adapters().getFirst().open();
-    }
     private static CausalLanguageModel.Definition definition() {
         return CausalLanguageModel.builder().name("gpu-checkpointing").vocabularySize(12).modelWidth(8).blockCount(3).contextLength(8)
                 .attention(a -> a.queryHeads(2).keyValueHeads(1).rotaryPositions().dropout(.1f)).feedForward(f -> f.hiddenWidth(12).swiGlu())

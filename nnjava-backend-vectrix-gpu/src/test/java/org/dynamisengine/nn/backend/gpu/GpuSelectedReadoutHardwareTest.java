@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.nn.data.*;
 import org.dynamisengine.nn.io.StateDict;
@@ -19,11 +21,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuSelectedReadoutHardwareTest {
     @TempDir Path temporary;
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        return provider.adapters().getFirst().open();
-    }
     private static CausalLanguageModel.Definition definition() {
         return CausalLanguageModel.builder().name("gpu-selected").vocabularySize(16).modelWidth(8).blockCount(2).contextLength(16)
                 .attention(a -> a.queryHeads(2).keyValueHeads(1).rotaryPositions()).feedForward(f -> f.hiddenWidth(12).swiGlu())

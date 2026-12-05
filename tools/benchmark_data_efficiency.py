@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify context-preserving sequence batching, then measure equal-corpus updates."""
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 import argparse
 import json
 import math

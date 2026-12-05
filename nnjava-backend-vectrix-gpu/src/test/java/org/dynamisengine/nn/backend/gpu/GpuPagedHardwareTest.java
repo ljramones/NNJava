@@ -1,5 +1,7 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.lang.reflect.InvocationTargetException;
@@ -12,7 +14,6 @@ import org.dynamisengine.gpu.api.compute.ComputeException;
 import org.dynamisengine.gpu.api.compute.KernelErrors;
 import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.nn.generation.CausalModels;
 import org.dynamisengine.nn.generation.DeviceGenerationSession;
 import org.dynamisengine.nn.io.StateDict;
@@ -31,12 +32,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuPagedHardwareTest {
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static Path fixture() throws Exception {
         return Path.of(GpuPagedHardwareTest.class.getResource("/pretrained/tied-llama").toURI());

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run correctness-gated training workers in fresh JVMs; timing and diagnostics are separate passes."""
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 import argparse
 import hashlib
 import json

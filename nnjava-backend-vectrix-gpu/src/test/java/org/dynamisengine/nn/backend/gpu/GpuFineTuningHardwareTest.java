@@ -1,10 +1,11 @@
 package org.dynamisengine.nn.backend.gpu;
 
+import static org.dynamisengine.nn.backend.gpu.GpuHardwareTest.device;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.dynamisengine.gpu.api.compute.GpuDevice;
-import org.dynamisengine.gpu.api.compute.GpuProvider;
 import org.dynamisengine.nn.data.*;
 import org.dynamisengine.nn.io.*;
 import org.dynamisengine.nn.nn.*;
@@ -23,12 +24,6 @@ class GpuFineTuningHardwareTest {
     @TempDir
     Path temporary;
 
-    private static GpuDevice device() throws Exception {
-        var provider = (GpuProvider) Class.forName(System.getProperty("nn.gpu.backend").equals("METAL")
-                ? "org.dynamisengine.gpu.metal.MetalProvider" : "org.dynamisengine.gpu.vulkan.VulkanProvider").getConstructor().newInstance();
-        assertFalse(provider.adapters().isEmpty());
-        return provider.adapters().getFirst().open();
-    }
 
     private static CausalLanguageModel.Definition definition() {
         return CausalLanguageModel.builder().name("gpu-fine-tuning").vocabularySize(10).modelWidth(8).blockCount(1).contextLength(8)

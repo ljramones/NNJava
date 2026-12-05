@@ -7,7 +7,7 @@ from pathlib import Path
 import statistics
 import subprocess
 
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 from qualify_pretrained_finetuning import ROOT, VARIANTS, digest, java_command, load_baseline, module_path
 
 STAGES = ("model_capture", "optimizer_capture", "archive_write", "archive_read", "state_apply", "trainer_restore", "adapter_save", "trainer_save")

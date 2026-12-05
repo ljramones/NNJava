@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 
 
 class GpuBenchmarkLockTest(unittest.TestCase):
@@ -19,7 +19,7 @@ class GpuBenchmarkLockTest(unittest.TestCase):
             child = subprocess.run(
                 [sys.executable, "-c", """import sys
 sys.platform = 'darwin'
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 with lock_for_variants(['metal-throughput']) as inherited:
     print(inherited)
 """],

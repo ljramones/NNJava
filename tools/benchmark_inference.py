@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run isolated real-model timing and diagnostics workers; write raw JSON plus comparable JSON/CSV summaries."""
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 import argparse
 import csv
 import hashlib

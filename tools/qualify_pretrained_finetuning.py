@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify real pretrained LoRA through an independent JPMS application, with isolated timing/diagnostics."""
-from gpu_benchmark_lock import lock_for_variants
+from benchmark_support import lock_for_variants
 import argparse
 import hashlib
 import json
