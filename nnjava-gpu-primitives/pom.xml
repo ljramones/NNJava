@@ -20,7 +20,7 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
-            <artifactId>vectrix-ml</artifactId>
+            <artifactId>nnjava-cpu-kernels</artifactId>
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>

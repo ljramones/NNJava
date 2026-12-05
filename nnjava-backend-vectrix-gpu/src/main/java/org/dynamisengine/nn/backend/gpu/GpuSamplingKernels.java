@@ -16,7 +16,7 @@ import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.ops.SamplingOptions;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
-import org.dynamisengine.vectrix.compute.GpuSampler;
+import org.dynamisengine.nn.gpu.primitives.GpuSampler;
 
 /**
  * Strict logit validation and optional provider sampling, without numerical readbacks or new shaders.

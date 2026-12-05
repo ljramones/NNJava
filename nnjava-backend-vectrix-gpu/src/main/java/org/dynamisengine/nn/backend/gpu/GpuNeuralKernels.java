@@ -21,11 +21,10 @@ import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
 import org.dynamisengine.nn.tensor.TensorLayout;
-import org.dynamisengine.vectrix.compute.GpuActivations;
-import org.dynamisengine.vectrix.compute.GpuBlasf;
-import org.dynamisengine.vectrix.compute.GpuNorms;
-import org.dynamisengine.vectrix.compute.GpuPointwise;
-import org.dynamisengine.vectrix.compute.GpuSoftmax;
+import org.dynamisengine.nn.gpu.primitives.GpuActivations;
+import org.dynamisengine.gpu.kernels.GpuBlasf;
+import org.dynamisengine.nn.gpu.primitives.GpuNorms;
+import org.dynamisengine.nn.gpu.primitives.GpuSoftmax;
 
 /**
  * Device-only neural compositions, keeping NNJava semantics separate from upstream kernel variants.
@@ -38,7 +37,6 @@ final class GpuNeuralKernels implements AutoCloseable {
     private GpuSoftmax exactSoftmax;
     private GpuNorms exactNorms;
     private GpuBlasf blas;
-    private GpuPointwise pointwise;
     private Elementwise elementwise;
     private Activations throughputActivations;
     private Softmax softmax;
@@ -132,7 +130,7 @@ final class GpuNeuralKernels implements AutoCloseable {
 
     private Reduce reductions() {
         if (reduce == null) {
-            reduce = Reduce.create(device);
+            reduce = backend.compileKernel(() -> Reduce.create(device));
         }
         return reduce;
     }
@@ -151,7 +149,7 @@ final class GpuNeuralKernels implements AutoCloseable {
 
     private Elementwise elementwise() {
         if (elementwise == null) {
-            elementwise = Elementwise.create(device);
+            elementwise = backend.compileKernel(() -> Elementwise.create(device));
         }
         return elementwise;
     }
@@ -428,14 +426,12 @@ final class GpuNeuralKernels implements AutoCloseable {
         } else if (op == Operation.SUM_TO) {
             // CPU sumTo folds from +0 in input order, unlike Blasf.sum's tree. Preserve each target's order.
             backend.fill(e, call.output(), 0);
-            if (pointwise == null) {
-                pointwise = new GpuPointwise(device);
-            }
             var transposed = new KernelTensor(x.buffer(), x.layout().permute(1, 0));
             var values = scratch.packed(e, transposed, true);
             for (int i = 0; i < width; i++) {
-                pointwise.add(e, backend.storage(values), (long) i * count, backend.storage(call.output()),
-                        call.output().layout().offset(), backend.storage(call.output()), call.output().layout().offset(), count);
+                var outputView = StridedView.contiguous(call.output().layout().offset(), count);
+                elementwise().binary(e, Elementwise.Binary.ADD, backend.storage(values), StridedView.contiguous((long) i * count, count),
+                        backend.storage(call.output()), outputView, backend.storage(call.output()), outputView);
             }
             exact(op);
         } else {
@@ -451,7 +447,7 @@ final class GpuNeuralKernels implements AutoCloseable {
     @Override
     public void close() throws Exception {
         Exception failure = null;
-        for (var resource : new AutoCloseable[]{activations, exactSoftmax, exactNorms, blas, pointwise, elementwise, throughputActivations, softmax, norms, reduce, logic}) {
+        for (var resource : new AutoCloseable[]{activations, exactSoftmax, exactNorms, blas, elementwise, throughputActivations, softmax, norms, reduce, logic}) {
             if (resource != null) {
                 try {
                     resource.close();

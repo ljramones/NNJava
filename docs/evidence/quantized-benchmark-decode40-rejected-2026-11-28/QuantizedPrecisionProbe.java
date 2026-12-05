@@ -8,7 +8,7 @@ import org.dynamisengine.nn.pretrained.GgufLlamaCheckpoint;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.*;
 import org.dynamisengine.nn.transformer.InferenceOptions;
-import org.dynamisengine.vectrix.nn.Sampler;
+import org.dynamisengine.nn.cpu.Sampler;
 
 /** Untimed diagnostic: preserve both reference gates and compare all paged/replayed bits. */
 public final class QuantizedPrecisionProbe {

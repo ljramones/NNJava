@@ -32,6 +32,7 @@
     </properties>
     <modules>
         <module>nnjava-core</module>
+        <module>nnjava-cpu-kernels</module>
         <module>nnjava-backend-vectrix</module>
         <module>nnjava-nn</module>
         <module>nnjava-transformer</module>
@@ -150,13 +151,8 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>vectrix-ml</artifactId>
-                <version>${vectrix.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.dynamisengine</groupId>
-                <artifactId>vectrix-gpu</artifactId>
-                <version>${vectrix.version}</version>
+                <artifactId>nnjava-cpu-kernels</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>

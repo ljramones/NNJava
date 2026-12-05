@@ -42,14 +42,17 @@ public final class CrossEntropy implements AutoCloseable {
 
     private final GpuDevice device;
     private final Reduce reduce;
+    private final boolean reproducible;
+    private GpuSoftmax softmax;
     private final PipelineSet pipelines;
     private final ParameterLayout layout = ParameterLayout.of(GemmF16.KERNELS, "cross_entropy");
 
     private CrossEntropy(GpuDevice device) {
         this.device = device;
+        reproducible = org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible();
         this.reduce = Reduce.create(device);
         this.pipelines = PipelineSet.compile(device, List.of(GemmF16.KERNELS.pipeline("cross_entropy",
-                List.of(Access.READ, Access.READ, Access.READ, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE), Set.of(GpuCapabilities.FP32), Set.of())));
+                List.of(Access.READ, Access.READ, Access.READ, Access.READ_WRITE, Access.READ_WRITE, Access.READ_WRITE, Access.READ), Set.of(GpuCapabilities.FP32), Set.of(), Map.of("PRECOMPUTED", reproducible))));
     }
 
     /** Compiles the kernels for {@code device}. */
@@ -75,11 +78,16 @@ public final class CrossEntropy implements AutoCloseable {
                 .f32("scale", scale).u32("gridX", grid.gridX()).bool("inPlace", inPlace).bool("grad", grad).bytes();
         // per dispatch: closing the handles keeps them alive for the recorded commands
         try (var lse = scratch(4L * rows, "ce-lse"); var none = scratch(16, "ce-none");
+             var probabilities = grad && reproducible ? scratch(4L * rows * s.vocab(), "ce-probabilities") : null;
              var errors = device.allocate(KernelErrors.descriptor().withLabel("ce-errors"))) {
             reduce.logSumExp(encoder, logits, StridedView.matrix(0, s.rows(), s.vocab(), s.ld()), lse, StridedView.contiguous(s.rows()));
+            if (probabilities != null) {
+                if (softmax == null) softmax = new GpuSoftmax(device);
+                softmax.softmax(encoder, s.rows(), logits, 0, s.ld(), probabilities, 0, s.vocab(), s.vocab());
+            }
             encoder.resetErrors(errors);
             encoder.dispatch(pipelines.get(0), Map.of(0, inPlace ? pipelines.placeholder() : logits, 1, targets, 2, lse, 3, loss,
-                    4, grad ? dlogits : none, 5, errors), params, grid.groups(), grad ? "cross-entropy.grad" : "cross-entropy");
+                    4, grad ? dlogits : none, 5, errors, 6, probabilities == null ? pipelines.placeholder() : probabilities), params, grid.groups(), grad ? "cross-entropy.grad" : "cross-entropy");
             encoder.checkErrors(errors);
         }
         return encoder;
@@ -103,5 +111,5 @@ public final class CrossEntropy implements AutoCloseable {
                         + "p the exact probability; ignored rows exactly 0"), "CrossEntropy.lossExact");
     }
 
-    @Override public void close() { PipelineSet.closeAll(pipelines, reduce); }
+    @Override public void close() { PipelineSet.closeAll(pipelines, reduce, softmax); }
 }

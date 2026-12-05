@@ -18,8 +18,8 @@ import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
-import org.dynamisengine.vectrix.compute.GpuRope;
-import org.dynamisengine.vectrix.nn.Rope;
+import org.dynamisengine.nn.gpu.primitives.GpuRope;
+import org.dynamisengine.nn.cpu.Rope;
 
 /**
  * Exact word/index operations and CPU-compatible rotary embeddings, composed entirely on the device.

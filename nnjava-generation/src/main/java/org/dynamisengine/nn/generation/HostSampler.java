@@ -2,7 +2,7 @@ package org.dynamisengine.nn.generation;
 
 import java.util.Objects;
 import org.dynamisengine.vectrix.hash.Philox;
-import org.dynamisengine.vectrix.nn.Sampler;
+import org.dynamisengine.nn.cpu.Sampler;
 
 /** Thread-confined host sampler, explicitly using Vectrix probability/ranking and Philox kernels. */
 public final class HostSampler {

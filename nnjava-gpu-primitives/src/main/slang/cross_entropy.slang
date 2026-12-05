@@ -6,6 +6,8 @@
 // vocabulary fails the submission (KernelErrors) and its row is left unwritten.
 #include "dynamis/kit.slang"
 
+[vk::constant_id(0)] const bool PRECOMPUTED = false;
+
 struct CeParams
 {
     uint rows;
@@ -24,6 +26,7 @@ struct CeParams
 [[vk::binding(3, 0)]] RWStructuredBuffer<float> loss;
 [[vk::binding(4, 0)]] RWStructuredBuffer<float> dl;
 [[vk::binding(5, 0)]] RWStructuredBuffer<uint> errors;
+[[vk::binding(6, 0)]] RWStructuredBuffer<float> probabilities;
 [[vk::push_constant]] ConstantBuffer<CeParams> p;
 
 static const uint IGNORE = 0xFFFFFFFFu;
@@ -51,5 +54,6 @@ void cross_entropy(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     if (ignored) { if (j == 0) loss[r] = 0.0f; dl[at] = 0.0f; return; }
     float m = lse[r];
     if (j == t) loss[r] = m - l;
-    dl[at] = p.scale * (exp(l - m) - (j == t ? 1.0f : 0.0f));
+    float probability = PRECOMPUTED ? probabilities[id] : exp(l - m);
+    dl[at] = p.scale * (probability - (j == t ? 1.0f : 0.0f));
 }

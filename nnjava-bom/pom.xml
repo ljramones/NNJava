@@ -111,8 +111,8 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>vectrix-ml</artifactId>
-                <version>${vectrix.version}</version>
+                <artifactId>nnjava-cpu-kernels</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>

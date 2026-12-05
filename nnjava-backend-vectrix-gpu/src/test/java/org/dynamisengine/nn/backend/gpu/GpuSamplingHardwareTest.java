@@ -62,7 +62,7 @@ class GpuSamplingHardwareTest {
             for (int row = 0; row < 3; row++) {
                 stored[3 + column * 3 + row] = rows[row][column];
             }
-        int[] expected = Arrays.stream(rows).mapToInt(values -> org.dynamisengine.vectrix.nn.Sampler.argmax(values, 0, values.length)).toArray();
+        int[] expected = Arrays.stream(rows).mapToInt(values -> org.dynamisengine.nn.cpu.Sampler.argmax(values, 0, values.length)).toArray();
         for (var mode : GpuMode.values()) {
             var backend = new GpuBackend(device(), mode);
             try (var context = ExecutionContext.create(backend)) {

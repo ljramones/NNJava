@@ -37,9 +37,8 @@ import org.dynamisengine.nn.runtime.Device;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
 import org.dynamisengine.nn.tensor.TensorLayout;
-import org.dynamisengine.vectrix.compute.GpuBlasf;
-import org.dynamisengine.vectrix.compute.GpuGemmf;
-import org.dynamisengine.vectrix.compute.GpuPointwise;
+import org.dynamisengine.gpu.kernels.GpuBlasf;
+import org.dynamisengine.nn.gpu.primitives.GpuGemmf;
 
 /**
  * GPU storage, arithmetic and neural-operation adapter. Owns the supplied device. Coverage
@@ -62,7 +61,6 @@ public final class GpuBackend implements Backend {
     private final GpuSamplingKernels sampling;
     private final GpuTrainingKernels training;
     private GpuDecodeCapture capture;
-    private GpuPointwise pointwise;
     private GpuBlasf blas;
     private GpuGemmf exactGemm;
     private Elementwise elementwise;
@@ -71,6 +69,13 @@ public final class GpuBackend implements Backend {
     private GpuQuantizedKernels quantized;
     private boolean closed;
     private long tensorLimit = Long.MAX_VALUE;
+
+    <T> T compileKernel(java.util.function.Supplier<T> create) {
+        var options = org.dynamisengine.gpu.api.compute.kit.KitOptions.current();
+        return mode == GpuMode.EXACT
+                ? new org.dynamisengine.gpu.api.compute.kit.KitOptions(true, options.debug()).call(create)
+                : create.get();
+    }
 
     public GpuBackend(GpuDevice gpu, GpuMode mode) {
         this.gpu = Objects.requireNonNull(gpu, "gpu");
@@ -458,10 +463,10 @@ public final class GpuBackend implements Backend {
             selected(op, "vectrix-gpu", GpuNeuralKernels.exactContract(op));
             return;
         }
-        if (mode == GpuMode.THROUGHPUT && out.layout().shape().rank() <= StridedView.MAX_RANK
+        if (out.layout().shape().rank() <= StridedView.MAX_RANK
                 && call.inputs().stream().allMatch(t -> t.layout().shape().rank() <= StridedView.MAX_RANK)) {
             if (elementwise == null) {
-                elementwise = Elementwise.create(gpu);
+                elementwise = compileKernel(() -> Elementwise.create(gpu));
             }
             var output = view(out.layout());
             var first = view(a.layout().broadcastTo(out.layout().shape()));
@@ -476,15 +481,15 @@ public final class GpuBackend implements Backend {
                 };
                 elementwise.binary(encoder, binary, av, first, own(b.buffer()).buffer,
                         view(b.layout().broadcastTo(out.layout().shape())), ov, output);
-                selected(op, "dynamis-gpu-kernels", Elementwise.contract(binary));
+                selected(op, "dynamis-gpu-kernels", compileKernel(() -> Elementwise.contract(binary)));
             } else {
                 var unary = Elementwise.Unary.valueOf(op.name());
                 elementwise.unary(encoder, unary, av, first, ov, output);
-                selected(op, "dynamis-gpu-kernels", Elementwise.contract(unary));
+                selected(op, "dynamis-gpu-kernels", compileKernel(() -> Elementwise.contract(unary)));
             }
         } else {
-            if (pointwise == null) {
-                pointwise = new GpuPointwise(gpu);
+            if (elementwise == null) {
+                elementwise = compileKernel(() -> Elementwise.create(gpu));
             }
             try (var scratch = new GpuScratch(this)) {
                 a = scratch.broadcast(encoder, a, out.layout().shape());
@@ -495,17 +500,17 @@ public final class GpuBackend implements Backend {
                     GpuBuffer bv = storage(b);
                     long bo = b.layout().offset();
                     switch (op) {
-                        case ADD -> pointwise.add(encoder, av, ao, bv, bo, ov, oo, n);
-                        case SUBTRACT -> pointwise.sub(encoder, av, ao, bv, bo, ov, oo, n);
-                        case MULTIPLY -> pointwise.mul(encoder, av, ao, bv, bo, ov, oo, n);
-                        case DIVIDE -> pointwise.div(encoder, av, ao, bv, bo, ov, oo, n);
+                        case ADD -> elementwise.binary(encoder, Elementwise.Binary.ADD, av, StridedView.contiguous(ao, n), bv, StridedView.contiguous(bo, n), ov, StridedView.contiguous(oo, n));
+                        case SUBTRACT -> elementwise.binary(encoder, Elementwise.Binary.SUB, av, StridedView.contiguous(ao, n), bv, StridedView.contiguous(bo, n), ov, StridedView.contiguous(oo, n));
+                        case MULTIPLY -> elementwise.binary(encoder, Elementwise.Binary.MUL, av, StridedView.contiguous(ao, n), bv, StridedView.contiguous(bo, n), ov, StridedView.contiguous(oo, n));
+                        case DIVIDE -> elementwise.binary(encoder, Elementwise.Binary.DIV, av, StridedView.contiguous(ao, n), bv, StridedView.contiguous(bo, n), ov, StridedView.contiguous(oo, n));
                         default -> throw new UnsupportedOperationException(op.toString());
                     }
                 } else {
                     switch (op) {
-                        case EXP -> pointwise.exp(encoder, av, ao, ov, oo, n);
-                        case LOG -> pointwise.log(encoder, av, ao, ov, oo, n);
-                        case SQRT -> pointwise.sqrt(encoder, av, ao, ov, oo, n);
+                        case EXP -> elementwise.unary(encoder, Elementwise.Unary.EXP, av, StridedView.contiguous(ao, n), ov, StridedView.contiguous(oo, n));
+                        case LOG -> elementwise.unary(encoder, Elementwise.Unary.LOG, av, StridedView.contiguous(ao, n), ov, StridedView.contiguous(oo, n));
+                        case SQRT -> elementwise.unary(encoder, Elementwise.Unary.SQRT, av, StridedView.contiguous(ao, n), ov, StridedView.contiguous(oo, n));
                         default -> throw new UnsupportedOperationException(op.toString());
                     }
                 }
@@ -865,7 +870,7 @@ public final class GpuBackend implements Backend {
         for (var allocation : Set.copyOf(allocations)) {
             allocation.close();
         }
-        for (AutoCloseable resource : new AutoCloseable[]{training, sampling, tensors, neural, quantized, layoutCopies, throughputGemm, elementwise, exactGemm, blas, pointwise, gpu}) {
+        for (AutoCloseable resource : new AutoCloseable[]{training, sampling, tensors, neural, quantized, layoutCopies, throughputGemm, elementwise, exactGemm, blas, gpu}) {
             if (resource != null) {
                 try {
                     resource.close();

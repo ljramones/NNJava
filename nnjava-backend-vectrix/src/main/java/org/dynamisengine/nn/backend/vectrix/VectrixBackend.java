@@ -8,7 +8,7 @@ import org.dynamisengine.nn.tensor.TensorLayout;
 import org.dynamisengine.vectrix.blas.Blasf;
 import org.dynamisengine.vectrix.blas.Gemmf;
 import org.dynamisengine.vectrix.hash.Philox;
-import org.dynamisengine.vectrix.nn.Optim;
+import org.dynamisengine.nn.cpu.Optim;
 
 import java.util.Arrays;
 import java.util.HashSet;

@@ -14,7 +14,7 @@ import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.*;
 import org.dynamisengine.nn.transformer.CausalLanguageModel;
 import org.dynamisengine.nn.transformer.InferenceOptions;
-import org.dynamisengine.vectrix.nn.Sampler;
+import org.dynamisengine.nn.cpu.Sampler;
 
 /**
  * One fresh-JVM benchmark worker. The Python launcher controls variants, forks and aggregation.

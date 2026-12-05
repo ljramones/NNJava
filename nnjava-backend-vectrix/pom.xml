@@ -21,15 +21,7 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
-            <artifactId>vectrix-ml</artifactId>
-            <version>${vectrix.version}</version>
-            <classifier>${vectrix.classifier}</classifier>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.dynamisengine</groupId>
-                    <artifactId>vectrix-core</artifactId>
-                </exclusion>
-            </exclusions>
+            <artifactId>nnjava-cpu-kernels</artifactId>
         </dependency>
     </dependencies>
 </project>
