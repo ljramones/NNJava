@@ -60,11 +60,8 @@ select capability modules. Packages live under `org.dynamisengine.nn`; sources u
 standard Maven layouts inside each module. See the [module migration guide](docs/module-migration.md)
 for JPMS names, experimental import changes, and model-only consumption.
 
-The build pins **Vectrix 5.0.0-alpha.1**, using `vectrix-core` and `vectrix-ml` from the
-published Maven release bundle. The optional GPU adapter uses `vectrix-gpu` and
-**DynamisGPU 2.0.0-alpha.1**. There is no absolute source-tree dependency. The `simd`
-profile selects both CPU classifiers and excludes the transitive plain core jar;
-test JVMs enable `jdk.incubator.vector`.
+The build pins **Vectrix 5.0.0-alpha.2** for CPU math and **DynamisGPU 2.0.0-alpha.2** for general GPU kernels and device access. NNJava owns its CPU and GPU neural kernels in
+`nnjava-cpu-kernels` and `nnjava-gpu-primitives`. CI verifies both upstream release bundles by SHA-256.
 
 The framework is a Maven reactor with explicit JPMS production modules, an
 examples module, integration tests, and optional benchmarks/GPU adapters. The
@@ -187,7 +184,7 @@ the published DynamisGPU bundle and checks completion contracts. Hosted CI resul
 ## GPU integration status
 
 The optional GPU foundation has two modes:
-- **Exact:** vectrix-gpu's twins of the Vectrix kernels, bit-identical to the CPU.
+- **Exact:** fixed-order GPU twins of the CPU kernels, bit-identical to the CPU.
 - **Throughput:** DynamisGPU's primitives, with published accuracy contracts.
 
 Both run on DynamisGPU's runtime (Metal and Vulkan). NNJava owns tensor/model

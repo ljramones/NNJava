@@ -8,7 +8,7 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <dynamisgpu.version>2.0.0-alpha.1</dynamisgpu.version>
+        <dynamisgpu.version>2.0.0-alpha.2</dynamisgpu.version>
     </properties>
     <dependencies>
         <dependency><groupId>org.dynamisengine</groupId><artifactId>dynamis-gpu-api</artifactId><version>${dynamisgpu.version}</version></dependency>

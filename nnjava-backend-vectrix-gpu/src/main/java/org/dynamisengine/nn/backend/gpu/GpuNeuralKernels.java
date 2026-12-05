@@ -86,7 +86,7 @@ final class GpuNeuralKernels implements AutoCloseable {
 
     static AccuracyContract exactContract(Operation op) {
         return new AccuracyContract(op.name(), List.of("FP32"), "FP32, Vectrix/NNJava CPU order", "FP32",
-                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "NNJava CPU " + op + " using Vectrix 5.0.0-alpha.1");
+                AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "NNJava CPU " + op + " using Vectrix 5.0.0-alpha.2");
     }
 
     void encode(GpuCommandEncoder encoder, KernelCall call) {
@@ -159,7 +159,7 @@ final class GpuNeuralKernels implements AutoCloseable {
     }
 
     private void exact(Operation op) {
-        selected(op, "vectrix-gpu", exactContract(op));
+        selected(op, "nnjava-gpu-primitives", exactContract(op));
     }
 
     private void activation(GpuCommandEncoder e, KernelCall call, GpuScratch scratch) {
@@ -379,7 +379,7 @@ final class GpuNeuralKernels implements AutoCloseable {
                 var work = scratch.tensor(Shape.of(GpuBlasf.scratchSize(n)));
                 blas().nrm2(e, backend.storage(x), x.layout().offset(), n, backend.storage(call.output()), call.output().layout().offset(), backend.storage(work), 0);
             }
-            exact(op);
+            selected(op, "dynamis-gpu-kernels", exactContract(op));
             return;
         }
         boolean[] axes = new boolean[shape.rank()];
@@ -413,7 +413,7 @@ final class GpuNeuralKernels implements AutoCloseable {
         }
         if (columns == 0) {
             backend.fill(e, call.output(), 0);
-            exact(op);
+            selected(op, "dynamis-gpu-kernels", exactContract(op));
             return;
         }
         var permuted = new KernelTensor(input.buffer(), input.layout().permute(permutation));
@@ -433,7 +433,7 @@ final class GpuNeuralKernels implements AutoCloseable {
                 elementwise().binary(e, Elementwise.Binary.ADD, backend.storage(values), StridedView.contiguous((long) i * count, count),
                         backend.storage(call.output()), outputView, backend.storage(call.output()), outputView);
             }
-            exact(op);
+            selected(op, "dynamis-gpu-kernels", exactContract(op));
         } else {
             var work = scratch.tensor(Shape.of(GpuBlasf.scratchSize(width)));
             for (int row = 0; row < count; row++) {

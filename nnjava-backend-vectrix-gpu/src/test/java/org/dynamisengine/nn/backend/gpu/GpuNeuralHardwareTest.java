@@ -189,7 +189,7 @@ class GpuNeuralHardwareTest {
                     compare(expected.input, actual.input, mode, 3e-5f);
                     empty(gpu, backend);
                 }
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.GELU));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.GELU));
                 assertTrue(backend.accuracyContracts().get(Operation.GELU).bound().kind().name().equals("EXACT"));
             }
         }
@@ -222,7 +222,7 @@ class GpuNeuralHardwareTest {
                     assertArrayEquals(new float[3], Arrays.copyOf(actual.input, 3));
                     empty(gpu, backend);
                 }
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.LOG_SOFTMAX));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.LOG_SOFTMAX));
             }
         }
     }
@@ -256,7 +256,7 @@ class GpuNeuralHardwareTest {
                 compare(expected.output, actual.output, GpuMode.EXACT, 0);
                 compare(expected.input, actual.input, GpuMode.EXACT, 0);
                 empty(gpu, backend);
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.DROPOUT));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.DROPOUT));
             }
         }
     }

@@ -43,6 +43,18 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
+            <artifactId>dynamis-gpu-vectrix</artifactId>
+            <version>${dynamisgpu.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
+            <artifactId>vectrix-render</artifactId>
+            <version>${vectrix.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
     <build>
         <plugins>

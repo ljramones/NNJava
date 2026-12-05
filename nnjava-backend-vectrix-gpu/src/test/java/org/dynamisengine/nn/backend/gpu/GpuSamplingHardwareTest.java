@@ -70,7 +70,7 @@ class GpuSamplingHardwareTest {
                      var selected = Ops.sample(logits, SamplingOptions.greedy(), 0)) {
                     assertArrayEquals(expected, selected.toIntArray());
                     assertEquals(Shape.of(3), selected.shape());
-                    assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.SAMPLE));
+                    assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
                 }
                 empty(context, backend);
             }

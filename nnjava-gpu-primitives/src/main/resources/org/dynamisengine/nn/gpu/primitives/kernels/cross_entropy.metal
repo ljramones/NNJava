@@ -34,6 +34,10 @@ struct CeParams_0
     uint gridX_2;
     uint inPlace_0;
     uint grad_0;
+    uint logitsOff_0;
+    uint targetOff_0;
+    uint lossOff_0;
+    uint gradientOff_0;
 };
 
 struct KernelContext_0
@@ -66,11 +70,11 @@ struct KernelContext_0
         {
             return;
         }
-        uint device* _S4 = (&kernelContext_0)->targets_0+id_0;
+        uint device* _S4 = (&kernelContext_0)->targets_0+((&kernelContext_0)->p_0->targetOff_0 + id_0);
         uint t_0 = *_S4;
         if((*_S4) == 4294967295U)
         {
-            *((&kernelContext_0)->loss_0+id_0) = 0.0;
+            *((&kernelContext_0)->loss_0+((&kernelContext_0)->p_0->lossOff_0 + id_0)) = 0.0;
             return;
         }
         if(t_0 >= ((&kernelContext_0)->p_0->vocab_0))
@@ -78,7 +82,7 @@ struct KernelContext_0
             dg_report_error_0((&kernelContext_0)->errors_1, 1U, id_0);
             return;
         }
-        *((&kernelContext_0)->loss_0+id_0) = *((&kernelContext_0)->lse_0+id_0) - *((&kernelContext_0)->logits_0+(id_0 * (&kernelContext_0)->p_0->ld_0 + t_0));
+        *((&kernelContext_0)->loss_0+((&kernelContext_0)->p_0->lossOff_0 + id_0)) = *((&kernelContext_0)->lse_0+id_0) - *((&kernelContext_0)->logits_0+((&kernelContext_0)->p_0->logitsOff_0 + id_0 * (&kernelContext_0)->p_0->ld_0 + t_0));
         return;
     }
     if(id_0 >= ((&kernelContext_0)->p_0->rows_0 * (&kernelContext_0)->p_0->vocab_0))
@@ -87,7 +91,7 @@ struct KernelContext_0
     }
     uint r_0 = id_0 / (&kernelContext_0)->p_0->vocab_0;
     uint j_0 = id_0 % (&kernelContext_0)->p_0->vocab_0;
-    uint device* _S5 = (&kernelContext_0)->targets_0+r_0;
+    uint device* _S5 = (&kernelContext_0)->targets_0+((&kernelContext_0)->p_0->targetOff_0 + r_0);
     uint t_1 = *_S5;
     bool ignored_0 = (*_S5) == 4294967295U;
     bool _S6;
@@ -107,7 +111,7 @@ struct KernelContext_0
         }
         return;
     }
-    uint at_0 = r_0 * (&kernelContext_0)->p_0->lddl_0 + j_0;
+    uint at_0 = (&kernelContext_0)->p_0->gradientOff_0 + r_0 * (&kernelContext_0)->p_0->lddl_0 + j_0;
     float l_0;
     if(((&kernelContext_0)->p_0->inPlace_0) != 0U)
     {
@@ -115,13 +119,13 @@ struct KernelContext_0
     }
     else
     {
-        l_0 = *((&kernelContext_0)->logits_0+(r_0 * (&kernelContext_0)->p_0->ld_0 + j_0));
+        l_0 = *((&kernelContext_0)->logits_0+((&kernelContext_0)->p_0->logitsOff_0 + r_0 * (&kernelContext_0)->p_0->ld_0 + j_0));
     }
     if(ignored_0)
     {
         if(j_0 == 0U)
         {
-            *((&kernelContext_0)->loss_0+r_0) = 0.0;
+            *((&kernelContext_0)->loss_0+((&kernelContext_0)->p_0->lossOff_0 + r_0)) = 0.0;
         }
         *((&kernelContext_0)->dl_0+at_0) = 0.0;
         return;
@@ -130,7 +134,7 @@ struct KernelContext_0
     bool _S7 = j_0 == t_1;
     if(_S7)
     {
-        *((&kernelContext_0)->loss_0+r_0) = m_0 - l_0;
+        *((&kernelContext_0)->loss_0+((&kernelContext_0)->p_0->lossOff_0 + r_0)) = m_0 - l_0;
     }
     float probability_0;
     if(PRECOMPUTED_0)

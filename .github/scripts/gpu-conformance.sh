@@ -27,6 +27,12 @@ overflow = [case for case in cases if case.get("classname", "").endswith(".GpuBa
 if len(overflow) != 1 or any(overflow[0].find(tag) is not None for tag in ("skipped", "error", "failure")):
     raise SystemExit("The finite norm overflow regression must pass on the selected backend")
 print("Passed GpuBatchedGradientHardwareTest.oversizedFiniteNormRetainsDoublePrecisionOverflowRecovery")
+sum_cases = {"exactSumUsesBlasOrder", "throughputSumUsesReduceOrder"}
+verified_sums = {c.get("name") for c in cases if c.get("classname", "").endswith(".GpuNeuralHardwareTest")
+                 and c.get("name") in sum_cases and all(c.find(t) is None for t in ("error", "failure", "skipped"))}
+if verified_sums != sum_cases:
+    raise SystemExit(f"Missing SUM order checks: {sum_cases - verified_sums}")
+print("SUM route regressions passed: exact 0, throughput 1 (two additions to the adapter suite)")
 if not executed:
     raise SystemExit("No NNJava hardware test executed")
 print(f"Executed {executed} of {len(cases)} NNJava adapter tests")
@@ -41,7 +47,10 @@ routing=()
 if [[ "$mode" == fidelity ]]; then
   routing=("-Ddynamisgpu.routingTable=$backend")
 fi
-mvn "${primitive_args[@]}" "${routing[@]}" test
+fixed_backend=VULKAN
+if [[ "$backend" == metal ]]; then fixed_backend=METAL; fi
+mvn "${primitive_args[@]}" "${routing[@]}" "-Dnn.gpu.backend=$fixed_backend" test
+python3 tools/check_fixed_conformance.py "$backend"
 python3 tools/check_primitive_reports.py "$backend" "$mode"
 
 mvn "${primitive_args[@]}" "-Dtest=$suite" -Dsurefire.failIfNoSpecifiedTests=false \

@@ -411,7 +411,7 @@ class GpuTensorHardwareTest {
                         bits(expected.gradient, actual.gradient);
                         empty(gpu, backend);
                     }
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.ROPE));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.ROPE));
             }
         }
     }

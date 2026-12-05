@@ -64,26 +64,37 @@ public final class CrossEntropy implements AutoCloseable {
      */
     public GpuCommandEncoder encode(GpuCommandEncoder encoder, GpuBuffer logits, GpuBuffer targets, GpuBuffer loss, GpuBuffer dlogits,
             float scale, Shape s) {
+        return encode(encoder, logits, 0, targets, 0, loss, 0, dlogits, 0, scale, s);
+    }
+
+    /** Records the same operation at element offsets in each binding. */
+    public GpuCommandEncoder encode(GpuCommandEncoder encoder, GpuBuffer logits, long logitsOff,
+            GpuBuffer targets, long targetOff, GpuBuffer loss, long lossOff, GpuBuffer dlogits, long gradientOff,
+            float scale, Shape s) {
+        Checks.notNull(encoder, "encoder");
         Checks.notNull(s, "shape");
         long rows = s.rows();
-        Checks.range(logits, 0, (rows - 1) * s.ld() + s.vocab(), 4, "logits");
-        Checks.range(targets, 0, rows, 4, "targets");
-        Checks.range(loss, 0, rows, 4, "loss");
+        Checks.range(logits, logitsOff, (rows - 1) * s.ld() + s.vocab(), 4, "logits");
+        Checks.range(targets, targetOff, rows, 4, "targets");
+        Checks.range(loss, lossOff, rows, 4, "loss");
         boolean grad = dlogits != null, inPlace = grad && Norms.same(logits, dlogits);
-        if (grad) Checks.range(dlogits, 0, (rows - 1) * s.lddl() + s.vocab(), 4, "dlogits");
-        if (inPlace && s.ld() != s.lddl()) throw new IllegalArgumentException("in place, the logits and the gradient share their leading dimension");
+        if (grad) Checks.range(dlogits, gradientOff, (rows - 1) * s.lddl() + s.vocab(), 4, "dlogits");
+        if (loss.overlaps(logits) || loss.overlaps(targets) || (grad && (dlogits.overlaps(targets) || dlogits.overlaps(loss)
+                || dlogits.overlaps(logits) && !inPlace))) throw new IllegalArgumentException("incompatible cross-entropy bindings");
+        if (inPlace && (s.ld() != s.lddl() || gradientOff != logitsOff)) throw new IllegalArgumentException("in place, the logits and the gradient share their leading dimension");
         if (!Float.isFinite(scale)) throw new IllegalArgumentException("scale must be finite: " + scale);
         var grid = Grid.forThreads(device.capabilities(), grad ? rows * s.vocab() : rows, 256);
         byte[] params = layout.block().u32("rows", s.rows()).u32("vocab", s.vocab()).u32("ld", s.ld()).u32("lddl", s.lddl())
+                .u32("logitsOff", logitsOff).u32("targetOff", targetOff).u32("lossOff", lossOff).u32("gradientOff", gradientOff)
                 .f32("scale", scale).u32("gridX", grid.gridX()).bool("inPlace", inPlace).bool("grad", grad).bytes();
         // per dispatch: closing the handles keeps them alive for the recorded commands
         try (var lse = scratch(4L * rows, "ce-lse"); var none = scratch(16, "ce-none");
              var probabilities = grad && reproducible ? scratch(4L * rows * s.vocab(), "ce-probabilities") : null;
              var errors = device.allocate(KernelErrors.descriptor().withLabel("ce-errors"))) {
-            reduce.logSumExp(encoder, logits, StridedView.matrix(0, s.rows(), s.vocab(), s.ld()), lse, StridedView.contiguous(s.rows()));
+            reduce.logSumExp(encoder, logits, StridedView.matrix(logitsOff, s.rows(), s.vocab(), s.ld()), lse, StridedView.contiguous(s.rows()));
             if (probabilities != null) {
                 if (softmax == null) softmax = new GpuSoftmax(device);
-                softmax.softmax(encoder, s.rows(), logits, 0, s.ld(), probabilities, 0, s.vocab(), s.vocab());
+                softmax.softmax(encoder, s.rows(), logits, logitsOff, s.ld(), probabilities, 0, s.vocab(), s.vocab());
             }
             encoder.resetErrors(errors);
             encoder.dispatch(pipelines.get(0), Map.of(0, inPlace ? pipelines.placeholder() : logits, 1, targets, 2, lse, 3, loss,

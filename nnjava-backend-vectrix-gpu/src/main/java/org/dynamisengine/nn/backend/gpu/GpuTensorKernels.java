@@ -350,7 +350,7 @@ final class GpuTensorKernels implements AutoCloseable {
         } else {
             rope.applyBackward(e, dim, layout, backend.storage(frequencies), backend.storage(call.output()), call.output().layout().offset(), dim, count, backend.storage(positions), 0, 1);
         }
-        backend.selected(call.operation(), "vectrix-gpu", GpuNeuralKernels.exactContract(call.operation()));
+        backend.selected(call.operation(), "nnjava-gpu-primitives", GpuNeuralKernels.exactContract(call.operation()));
     }
 
     @Override
