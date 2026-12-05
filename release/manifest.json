@@ -25,6 +25,12 @@
       "jpms": "org.dynamisengine.nn.core"
     },
     {
+      "artifact": "nnjava-cpu-kernels",
+      "directory": "nnjava-cpu-kernels",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.cpu"
+    },
+    {
       "artifact": "nnjava-backend-vectrix",
       "directory": "nnjava-backend-vectrix",
       "packaging": "jar",

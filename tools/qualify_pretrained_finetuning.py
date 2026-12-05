@@ -129,14 +129,14 @@ def module_path(repository, variant):
         return repository / "org/dynamisengine" / name / version / f"{name}-{version}{suffix}.jar"
     paths = [ROOT / "examples/finetuning-consumer/target/classes"]
     paths += [artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-data", "nnjava-training", "nnjava-formats", "nnjava-pretrained", "nnjava-tokenizers")]
-    paths += [artifact(name, "5.0.0-alpha.1", "simd" if simd else "") for name in ("vectrix-core", "vectrix-ml")]
+    paths += [artifact("vectrix-core", "5.0.0-alpha.1", "simd" if simd else ""), artifact("nnjava-cpu-kernels")]
     import xml.etree.ElementTree as ET
     jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
     paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
-        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("nnjava-gpu-primitives"), artifact("vectrix-gpu", "5.0.0-alpha.1")]
+        paths += [artifact("nnjava-backend-vectrix-gpu"), artifact("nnjava-gpu-primitives")]
         paths += [artifact(name, "2.0.0-alpha.1") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.exists():
@@ -151,8 +151,6 @@ def java_command(paths, variant, heap="8g"):
         command += ["--add-modules", "jdk.incubator.vector"]
     if provider != "vectrix":
         command += ["--add-modules", "org.dynamisengine.gpu.metal", "--enable-native-access=org.dynamisengine.gpu.metal"]
-        for module, package in (("org.dynamisengine.vectrix.compute", "org.dynamisengine.vectrix.compute.kernels"),):
-            command += ["--add-opens", f"{module}/{package}=org.dynamisengine.gpu.api"]
     return command + ["--module-path", os.pathsep.join(map(str, paths)), "-m", "example.nnjava.finetuning/example.PretrainedFineTuningConsumer"]
 
 
