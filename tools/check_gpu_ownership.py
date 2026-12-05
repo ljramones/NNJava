@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+from gpu_packages import reserved_declarations
+
 root = Path(__file__).resolve().parents[1]
 repository = Path(os.environ["MAVEN_REPOSITORY"]) / "org/dynamisengine"
 version = ET.parse(root / "pom.xml").findtext(".//{*}properties/{*}dynamisgpu.version")
@@ -32,7 +34,7 @@ for module in ("api", "kernels", "shaders", "test"):
 comments = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 native_packages = re.compile(r"\b(?:org\.lwjgl\.|org\.dynamisengine\.gpu\.(?:metal|vulkan)\.)")
 gpu_import = re.compile(r"^\s*import\s+(?:static\s+)?(org\.dynamisengine\.gpu\.[\w.*]+);", re.M)
-violations = []
+violations = [f"{source}: declares a package owned by DynamisGPU" for source in reserved_declarations(root)]
 for module in root.glob("nnjava-*"):
     gpu_code = module.name in {"nnjava-backend-vectrix-gpu", "nnjava-gguf-metal", "nnjava-gpu-primitives"}
     for source in (module / "src/main").rglob("*"):
