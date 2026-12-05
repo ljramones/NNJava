@@ -36,7 +36,7 @@ def validate_report(report, variant, phase, policy, cohort, prepared_hash, targe
             report["simd"], report["prepared_sha256"], report["cohort"]) != (1, True, provider, phase, policy, simd, prepared_hash, cohort):
         raise ValueError("Worker identity differs")
     if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "4.1.0"
-            or report["dynamisgpu"] != (None if provider == "vectrix" else "1.14.1")
+            or report["dynamisgpu"] != (None if provider == "vectrix" else "1.17.0")
             or provider != "vectrix" and "METAL" not in report["device"]):
         raise ValueError("Numerical dependency/device graph differs")
     gate = report["correctness"]

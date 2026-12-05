@@ -127,7 +127,7 @@ public final class GgufConsumer {
         report.put("device", device);
         report.put("provider", "dynamis-gpu-throughput");
         report.put("vectrix", "4.1.0");
-        report.put("dynamis_gpu", "1.14.1");
+        report.put("dynamis_gpu", "1.17.0");
         report.put("gguf_sha256", sha256(path));
         report.put("gguf_bytes", Files.size(path));
         report.put("reference_sha256", sha256(referencePath));
