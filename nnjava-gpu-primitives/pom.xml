@@ -24,6 +24,12 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
+            <artifactId>dynamis-gpu-shaders</artifactId>
+            <version>${dynamisgpu.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
             <artifactId>dynamis-gpu-test</artifactId>
             <version>${dynamisgpu.version}</version>
             <scope>test</scope>

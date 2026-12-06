@@ -39,5 +39,5 @@ def generate(source, resources, extra):
 generate(source, resources, [])
 probes = source.parents[1] / "test/slang"
 probe_resources = source.parents[1] / "test/resources/org/dynamisengine/nn/gpu/primitives/testkernels"
-generate(probes, probe_resources, ["--preserve-float32", "--include", str(source),
+generate(probes, probe_resources, ["--include", str(source),
                                    "--hash", str(source), "--hash", str(probes), "--manifest", "testkernels.properties"])

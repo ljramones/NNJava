@@ -79,6 +79,39 @@ class GpuNnTwinsTest {
         return out.stream();
     }
 
+    static Stream<Arguments> specialLayouts() {
+        return Devices.names().stream().flatMap(name -> Arrays.stream(Layout.values()).map(layout -> Arguments.of(name, layout)));
+    }
+
+    @ParameterizedTest(name = "{0} {1} binary32 special values")
+    @MethodSource("specialLayouts")
+    void pointwiseSpecialValues(String backend, Layout layout) {
+        float[] a = {Float.intBitsToFloat(0xffc00001), Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -0.0f};
+        try (var device = Devices.open(backend); var pw = new KitOptions(true, false).call(() -> Elementwise.create(device))) {
+            for (Op op : List.of(Op.ADD, Op.SUB, Op.MUL)) {
+                float[] b = op == Op.MUL && layout != Layout.ALL_SAME ? new float[a.length] : a;
+                try (var enc = device.encoder(); var left = Devices.upload(device, enc, a);
+                     var right = Devices.upload(device, enc, b); var separate = Devices.upload(device, enc, new float[a.length])) {
+                    var output = switch (layout) {
+                        case SEPARATE -> separate;
+                        case OUT_IS_A, ALL_SAME -> left;
+                        case OUT_IS_B -> right;
+                    };
+                    record(pw, op, enc, left, 0, layout == Layout.ALL_SAME ? left : right, 0, output, 0, a.length);
+                    var readback = enc.download(output);
+                    Devices.run(device, enc);
+                    var actual = Devices.floats(readback, a.length);
+                    float[] expected = new float[a.length];
+                    NnModels.apply(op.ordinal(), a, 0, b, 0, expected, 0, a.length);
+                    // Canonicalize NaN payloads only. The sign bits of zero must agree.
+                    for (int i = 0; i < a.length; i++) {
+                        assertEquals(Float.floatToIntBits(expected[i]), Float.floatToIntBits(actual[i]), op + " at " + i);
+                    }
+                }
+            }
+        }
+    }
+
     private static float[] values(SplittableRandom r, int n) {
         float[] a = new float[n];
         float[] s = GpuActivationsTest.SPECIALS;

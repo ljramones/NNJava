@@ -13,6 +13,9 @@ expected = Counter(baseline["methods"])
 # fail submission, tested independently for each backend, forward and backward.
 extra = "GpuLossTest.outOfVocabularyFailsSubmission"
 expected[extra] = expected["GpuLossTest.specialRowsMatch"]
+special = "GpuNnTwinsTest.pointwiseSpecialValues"
+# Four alias layouts on each of the reference and hardware backends in this job.
+expected[special] = 8
 classes = {key.split(".")[0] for key in expected}
 observed = Counter()
 skips = []
@@ -34,5 +37,5 @@ expected_skips = baseline.get("skips", {}).get(backend, [])
 if observed != expected or sorted(skips) != expected_skips or failures:
     raise SystemExit(f"{backend}: missing {expected - observed}, extra {observed - expected}, "
                      f"skips {skips} expected {expected_skips}, failures {failures}")
-print(f"{backend}: 3ae211f {sum(baseline['methods'].values())} + {observed[extra]} invalid-target cases "
+print(f"{backend}: 3ae211f {sum(baseline['methods'].values())} + {observed[extra]} invalid-target + {observed[special]} binary32 special-value cases "
       f"= {observed.total()} total, {observed.total()-len(skips)} passed, {len(skips)} skipped")

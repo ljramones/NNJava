@@ -27,15 +27,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
@@ -140,24 +137,27 @@ class FixedKernelManifestTest {
     @Test
     void allVulkanEntryPointsRequestFloat32Preservation() throws IOException {
         for (String name : strict()) {
-            var words = ByteBuffer.wrap(bytes(name, Backend.VULKAN)).order(ByteOrder.LITTLE_ENDIAN).asIntBuffer();
-            Set<Integer> entries = new HashSet<>();
-            Set<Integer> preserved = new HashSet<>();
-            for (int i = 5; i < words.limit();) {
-                int op = words.get(i) & 0xffff;
-                int length = words.get(i) >>> 16;
-                assertTrue(length > 0 && length <= words.limit() - i, name);
-                if (op == 15) { // OpEntryPoint
-                    entries.add(words.get(i + 2));
-                }
-                if (op == 16 && length == 4 && words.get(i + 2) == 4461 && words.get(i + 3) == 32) {
-                    preserved.add(words.get(i + 1)); // SignedZeroInfNanPreserve 32
-                }
-                i += length;
-            }
-            assertTrue(!entries.isEmpty(), name);
-            assertEquals(entries, preserved, name);
+            assertPreservation(name, bytes(name, Backend.VULKAN));
         }
+        int checked = 0;
+        try (var modules = Files.list(Path.of(".."))) {
+            for (Path module : modules.filter(p -> Files.isRegularFile(p.resolve("pom.xml"))).toList()) {
+                Path src = module.resolve("src");
+                if (!Files.isDirectory(src)) continue;
+                try (var files = Files.walk(src)) {
+                    for (Path shader : files.filter(p -> p.toString().endsWith(".spv")).toList()) {
+                        assertPreservation(shader.toString(), Files.readAllBytes(shader));
+                        checked++;
+                    }
+                }
+            }
+        }
+        assertTrue(checked > 0, "no shipped SPIR-V modules found");
+    }
+
+    private static void assertPreservation(String name, byte[] module) {
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(
+                () -> org.dynamisengine.gpu.shaders.Spirv.requireFloat32Preservation(module), name);
     }
 
     private static String hex(byte[] b) {

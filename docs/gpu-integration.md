@@ -1,6 +1,6 @@
 # GPU Integration Plan
 
-NNJava's GPU support targets Vectrix 5.0.0-alpha.2 and DynamisGPU 2.0.0-alpha.2. Most of what this plan
+NNJava's GPU support targets Vectrix 5.0.0-alpha.2 and DynamisGPU 2.0.0-alpha.3. Most of what this plan
 originally asked of upstream now exists:
 
 - a GPU runtime with pooled memory, command replay, strided views and profiling;
@@ -33,7 +33,7 @@ enable float atomics.
 `nnjava-backend-vectrix-gpu` (one optional module, both modes) depends on:
 
 - **Kernels:** `nnjava-gpu-primitives` for neural operations and `dynamis-gpu-kernels` for shared arithmetic.
-- **Runtime:** `org.dynamisengine:dynamis-gpu-api:2.0.0-alpha.2` for devices, buffers, `GpuArena`, `GpuRecording`,
+- **Runtime:** `org.dynamisengine:dynamis-gpu-api:2.0.0-alpha.3` for devices, buffers, `GpuArena`, `GpuRecording`,
   `GpuSubmission`, `StridedView` and `AccuracyContract`.
 - **Backends:** `dynamis-gpu-metal` and `dynamis-gpu-vulkan`, chosen by the application at runtime. The starter does
   not pull them in.
@@ -74,7 +74,7 @@ also needs a Vulkan loader. The SIMD CPU backend requires `--add-modules jdk.inc
     - **Decode loops:** a cached decode step records once and replays through `GpuRecording`.
 5. **Capabilities:** preflight a model's operations against the chosen mode, the tier table and the device's
    capability tier (`GpuCapabilities`), and report unsupported components by module path before allocation.
-6. **Versions:** `nnjava-bom` pins Vectrix/vectrix-gpu 5.0.0-alpha.2 and DynamisGPU 2.0.0-alpha.2, as tested.
+6. **Versions:** `nnjava-bom` pins Vectrix/vectrix-gpu 5.0.0-alpha.2 and DynamisGPU 2.0.0-alpha.3, as tested.
 
 ## Implementation and acceptance order
 
