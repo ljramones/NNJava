@@ -2,10 +2,10 @@
 
 This contract separates network semantics from numerical execution. The current
 CPU implementation uses Vectrix 4.1.0 (EXEC-01, implemented). On the
-GPU, NNJava's adapter composes three upstream pieces:
+GPU, `nnjava-backend-gpu` composes the following kernel and runtime facilities.
 
-- vectrix-gpu's exact twins;
-- DynamisGPU's throughput primitives;
+- NNJava's exact GPU twins;
+- NNJava's throughput primitives;
 - DynamisGPU's runtime.
 
 NNJava adapters map tensor operations and gradients onto those numerical APIs;

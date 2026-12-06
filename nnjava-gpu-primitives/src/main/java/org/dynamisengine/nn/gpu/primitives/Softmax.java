@@ -88,7 +88,9 @@ public final class Softmax implements AutoCloseable {
     /** Compiles the kernel writing {@code output}; FP16 output needs {@link GpuCapabilities#FP16}. */
     public static Softmax create(GpuDevice device, Precision output) {
         Set<String> types = output == Precision.FP16 ? Set.of(GpuCapabilities.FP32, GpuCapabilities.FP16) : Set.of(GpuCapabilities.FP32);
-        return new Softmax(device, device.pipeline(KERNELS.pipeline(kernel(output), List.of(Access.READ, Access.READ_WRITE, Access.READ), types, Set.of())),
+        var math = org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible()
+                ? Map.<String, Object>of("REPRODUCIBLE_MATH", 1) : Map.<String, Object>of();
+        return new Softmax(device, device.pipeline(KERNELS.pipeline(kernel(output), List.of(Access.READ, Access.READ_WRITE, Access.READ), types, Set.of(), math)),
                 output);
     }
 

@@ -10,9 +10,9 @@ routing|attention paged 4225|attention.decode|dynamisgpu.primitives.attn_decode_
 routing|attention paged 512|attention.combine|dynamisgpu.primitives.attn_combine|attn_combine|{}
 routing|attention paged 512|attention.decode|dynamisgpu.primitives.attn_decode_wave_128|attn_decode_wave_128|{0=4, 1=0}
 routing|attention staging 2048|attention.backward.dot|dynamisgpu.primitives.attn_bwd_dot_h|attn_bwd_dot_h|{}
-routing|attention staging 2048|attention.backward.kv|dynamisgpu.primitives.attn_bwd_kv_128_fast|attn_bwd_kv_128|{}
-routing|attention staging 2048|attention.backward.q|dynamisgpu.primitives.attn_bwd_q_128_fast|attn_bwd_q_128|{}
-routing|attention staging 2048|attention.flash|dynamisgpu.primitives.attn_flash_128_wide_fast|attn_flash_128_wide|{}
+routing|attention staging 2048|attention.backward.kv|dynamisgpu.primitives.attn_bwd_kv_128|attn_bwd_kv_128|{}
+routing|attention staging 2048|attention.backward.q|dynamisgpu.primitives.attn_bwd_q_128|attn_bwd_q_128|{}
+routing|attention staging 2048|attention.flash|dynamisgpu.primitives.attn_flash_128_wide|attn_flash_128_wide|{}
 routing|decode 16x11008x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
 routing|decode 16x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
 routing|decode 16x4096x11008x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}

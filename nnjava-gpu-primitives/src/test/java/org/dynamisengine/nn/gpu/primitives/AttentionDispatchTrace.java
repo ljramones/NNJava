@@ -49,6 +49,11 @@ final class AttentionDispatchTrace implements GpuCommandEncoder {
         }
     }
 
+    String kernelName(String label) {
+        assertTrue(pipelines.containsKey(label), () -> "Missing " + label + " among " + pipelines.keySet());
+        return pipelines.get(label).descriptor().kernel().name();
+    }
+
     void require(String label, String bundle, String entry) {
         var pipeline = pipelines.get(label);
         assertNotNull(pipeline, () -> "Missing " + label + " among " + pipelines.keySet());

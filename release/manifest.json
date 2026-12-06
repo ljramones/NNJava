@@ -127,8 +127,8 @@
       "jpms": "org.dynamisengine.nn.gpu.primitives"
     },
     {
-      "artifact": "nnjava-backend-vectrix-gpu",
-      "directory": "nnjava-backend-vectrix-gpu",
+      "artifact": "nnjava-backend-gpu",
+      "directory": "nnjava-backend-gpu",
       "packaging": "jar",
       "jpms": "org.dynamisengine.nn.backend.gpu"
     }
@@ -146,7 +146,7 @@
       "nnjava-training",
       "nnjava-data",
       "nnjava-backend-vectrix",
-      "nnjava-backend-vectrix-gpu"
+      "nnjava-backend-gpu"
     ],
     "nnjava-tokenizers": [
       "nnjava-core",
@@ -155,13 +155,13 @@
       "nnjava-training",
       "nnjava-data",
       "nnjava-backend-vectrix",
-      "nnjava-backend-vectrix-gpu"
+      "nnjava-backend-gpu"
     ],
     "nnjava-inference": [
       "nnjava-training",
       "nnjava-data",
       "nnjava-backend-vectrix",
-      "nnjava-backend-vectrix-gpu"
+      "nnjava-backend-gpu"
     ]
   },
   "compatibility": [

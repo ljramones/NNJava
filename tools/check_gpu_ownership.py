@@ -36,7 +36,7 @@ native_packages = re.compile(r"\b(?:org\.lwjgl\.|org\.dynamisengine\.gpu\.(?:met
 gpu_import = re.compile(r"^\s*import\s+(?:static\s+)?(org\.dynamisengine\.gpu\.[\w.*]+);", re.M)
 violations = [f"{source}: declares a package owned by DynamisGPU" for source in reserved_declarations(root)]
 for module in root.glob("nnjava-*"):
-    gpu_code = module.name in {"nnjava-backend-vectrix-gpu", "nnjava-gguf-metal", "nnjava-gpu-primitives"}
+    gpu_code = module.name in {"nnjava-backend-gpu", "nnjava-gguf-metal", "nnjava-gpu-primitives"}
     for source in (module / "src/main").rglob("*"):
         if not source.is_file():
             continue

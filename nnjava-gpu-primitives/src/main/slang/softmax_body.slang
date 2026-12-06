@@ -1,3 +1,4 @@
+#include "attention_math.slang"
 // Row-wise softmax, shared by softmax_f32.slang and softmax_f16.slang (which define OUT_T and ENTRY): for each row r
 // of an m x n matrix of FP32 scores (leading dimension lds; matrix z at z * strideS), with an optional causal mask,
 //     y[j] = exp(s[j] - max) / sum_j' exp(s[j'] - max)   over the unmasked j,   y[j] = 0 where masked.
@@ -46,7 +47,7 @@ void reduce(uint t, bool isMax)
         if (t < width)
         {
             float a = red[t], b = red[t + width];
-            red[t] = isMax ? max(a, b) : a + b;
+            red[t] = isMax ? jmax(a, b) : a + b;
         }
     }
     GroupMemoryBarrierWithGroupSync();
@@ -63,7 +64,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     if (p.lengths != 0) limit = min(limit, lens[group.z / p.lengthGroup]);
 
     float local = asfloat(0xFF800000u); // -infinity
-    for (uint j = t; j < limit; j += THREADS) local = max(local, s[rowS + j]);
+    for (uint j = t; j < limit; j += THREADS) local = jmax(local, s[rowS + j]);
     red[t] = local;
     reduce(t, true);
     if (t == 0) rowMax = red[0];
@@ -71,15 +72,15 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     float mx = rowMax;
 
     local = 0.0f;
-    for (uint j = t; j < limit; j += THREADS) local += exp(s[rowS + j] - mx);
+    for (uint j = t; j < limit; j += THREADS) local += attentionExp(s[rowS + j] - mx);
     red[t] = local;
     reduce(t, false);
     if (t == 0) rowSum = red[0];
     GroupMemoryBarrierWithGroupSync();
     float sum = rowSum;
 
-    float inv = sum > 0.0f ? 1.0f / sum : 0.0f;
+    float inv = 1.0f / sum;  // An unmasked NaN propagates to every visible probability.
     bool none = asuint(mx) == 0xFF800000u;   // nothing unmasked, or every unmasked score -infinity: zeros
     for (uint j = t; j < p.n; j += THREADS)
-        y[rowY + j] = OUT_T(j < limit && !none ? exp(s[rowS + j] - mx) * inv : 0.0f);
+        y[rowY + j] = OUT_T(j < limit && !none ? attentionExp(s[rowS + j] - mx) * inv : 0.0f);
 }

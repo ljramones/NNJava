@@ -1,3 +1,4 @@
+#include "attention_math.slang"
 // AttentionF16.backward's main kernels (1.12.0); the entry file defines DMAX, BQ (query rows per tile), ENTRY, and KV
 // (attn_bwd_kv: dK and dV) or not (attn_bwd_q: dQ). A group of 128 threads.
 //   KV: owns BK = 16 keys of one KV head and walks its rows in tiles of BQ; per tile, each thread computes two
@@ -117,7 +118,7 @@ void pairs(uint t, uint kvHead, uint k0, uint d2, uint keyEnd)
     {
         uint i = ii[u], kk = kv[u], key = k0 + kk;
         bool live = key < qs[i * STRIDE + D2];
-        float pv = live ? exp(sv[u] * p.scale - ls[i]) : 0.0f;
+        float pv = live ? attentionExp(sv[u] * p.scale - ls[i]) : 0.0f;
         ps[i * BK + kk] = pv;
         dss[i * BK + kk] = live ? pv * (dp[u] - ds[i]) : 0.0f;
     }

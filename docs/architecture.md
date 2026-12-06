@@ -15,8 +15,8 @@ status are recorded in the [roadmap](roadmap.md).
 
 | Repository                             | Owns                                                                                                                                                                                                                                                                                |
 |----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Vectrix (`vectrix-core`, `vectrix-ml`) | CPU numerical kernels: the reference semantics, with fixed-order, cross-platform deterministic results. Also the CPU side of quantization (`BlockQuant`, `Formats`).                                                                                                                |
-| vectrix-gpu (Vectrix repository)       | Exact GPU twins of Vectrix kernels, bit-identical to the CPU (FP32).                                                                                                                                                                                                                |
+| Vectrix (`vectrix-core`) | CPU numerical kernels: the reference semantics, with fixed-order, cross-platform deterministic results. Also the CPU side of quantization (`BlockQuant`, `Formats`).                                                                                                                |
+| NNJava GPU primitives       | Exact GPU twins of Vectrix kernels, bit-identical to the CPU (FP32).                                                                                                                                                                                                                |
 | DynamisGPU                             | The GPU runtime (devices, pooled memory, arenas, queues, synchronization, recording/replay, pipelines, profiling) on Metal and Vulkan, and `dynamis-gpu-primitives`: throughput kernels (FP32/FP16/BF16/quantized) with published accuracy contracts, paged KV cache, GPU sampling. |
 | NNJava                                 | Tensor/model semantics, differentiation, modules/builders, generation mechanisms, optional tokenizers, training/adaptation, evaluation, weight formats, persistence, and numerical adapters.                                                                                        |
 | An application or LLM repository       | Architecture/weight choices, tokenizer configuration and vocabulary, datasets, prompt formats, training recipes, explicit model-family mappings, generation settings, and application interfaces.                                                                                   |
@@ -152,9 +152,9 @@ without requiring an FP64 neural-network backend.
 The CPU adapter uses Vectrix's row-major array kernels, explicit scratch, and
 fixed-order reductions. A GPU context runs in one of two modes:
 
-- **Exact:** vectrix-gpu's twins; results equal the CPU bit for bit, apart from
+- **Exact:** NNJava's fixed-order GPU twins; results equal the CPU bit for bit, apart from
   subnormals, which Apple GPUs flush.
-- **Throughput:** DynamisGPU's primitives. Comparisons use each kernel's published
+- **Throughput:** NNJava's throughput primitives. Comparisons use each kernel's published
   `AccuracyContract` as the tolerance, rather than guessed ones.
 
 No tier uses float atomics, so gradients never depend on GPU scheduling; NNJava's
@@ -171,9 +171,9 @@ The root is `nnjava-parent`; consumers use `nnjava`, capability modules, or the
 `neuralnetworks` compatibility starter, all at `0.1.0-SNAPSHOT`. The package root
 is `org.dynamisengine.nn`. A BOM and explicit JPMS descriptors are implemented.
 
-The CPU backend uses `vectrix-core` and `vectrix-ml` 4.1.0 (EXEC-01, implemented).
+The CPU backend uses `vectrix-core` and `nnjava-cpu-kernels`.
 The [module migration guide](module-migration.md) documents current GPU coverage.
-The GPU adapter builds on vectrix-gpu, `dynamis-gpu-primitives` and the DynamisGPU
+The `nnjava-backend-gpu` adapter builds on `nnjava-gpu-primitives`, general DynamisGPU kernels and the DynamisGPU
 runtime. [GPU integration](gpu-integration.md) gives the storage, completion and
 distribution details, and [numerical coverage](numerical-coverage.md) lists the
 kernels requested upstream.

@@ -51,7 +51,7 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>nnjava-backend-vectrix-gpu</artifactId>
+                <artifactId>nnjava-backend-gpu</artifactId>
                 <version>${nnjava.version}</version>
             </dependency>
             <dependency>

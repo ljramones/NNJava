@@ -29,6 +29,7 @@ class MetalQuantizedTest extends QuantizedConformance {
         short[] residual = activations(input, shape.n(), random);
         for (int i = small.n(); i < residual.length; i++) residual[i] = residual[i % small.n()];
         try (var auto = QuantizedGemm.createForFixedDispatches(device, input, Precision.FP16);
+             var exact = new KitOptions(true, false).call(() -> QuantizedGemm.createForFixedDispatches(device, input, Precision.FP16));
              var forced = QuantizedGemm.create(device, skinny, input, Precision.FP16)) {
             for (var format : List.of(QuantizedMatrix.Format.Q4K, QuantizedMatrix.Format.Q6K)) {
                 var weights = new QuantizedMatrix(format, 256, shape.n(), shape.k());
@@ -48,7 +49,7 @@ class MetalQuantizedTest extends QuantizedConformance {
                     var direct = e.download(c);
                     forced.encode(e, a, weights, w, c, shape, epilogue, null, null, r);
                     var stock = e.download(c);
-                    new KitOptions(true, false).run(() -> auto.encode(e, a, weights, w, c, shape, epilogue, null, null, r));
+                    exact.encode(e, a, weights, w, c, shape, epilogue, null, null, r);
                     String label = format == QuantizedMatrix.Format.Q4K ? "qgemm.skinny.q4k.down" : "qgemm.skinny.q6k.down";
                     try (var sub = device.queue().submit(e)) {
                         assertTrue(sub.await(WAIT));
@@ -73,6 +74,7 @@ class MetalQuantizedTest extends QuantizedConformance {
         short[] x = activations(input, shape.k(), rng);
         x[0] = 0; x[1] = (short) 0x8000; x[2] = 1;
         try (var auto = QuantizedGemm.createForFixedDispatches(device, input, Precision.FP16);
+             var exact = new KitOptions(true, false).call(() -> QuantizedGemm.createForFixedDispatches(device, input, Precision.FP16));
              var stock = QuantizedGemm.create(device, skinny, input, Precision.FP16)) {
             for (var format : List.of(QuantizedMatrix.Format.Q4K, QuantizedMatrix.Format.Q6K)) {
                 var w = new QuantizedMatrix(format, 256, shape.n(), shape.k());
@@ -91,7 +93,7 @@ class MetalQuantizedTest extends QuantizedConformance {
                     var direct = e.download(c);
                     stock.encode(e, a, w, weights, c, shape);
                     var forced = e.download(c);
-                    new KitOptions(true, false).run(() -> auto.encode(e, a, w, weights, c, shape));
+                    exact.encode(e, a, w, weights, c, shape);
                     auto.encode(e, a, w, weights, c, scaled);
                     String label = format == QuantizedMatrix.Format.Q4K ? "qgemm.skinny.q4k.kv" : "qgemm.skinny.q6k.kv";
                     try (var sub = device.queue().submit(e)) {

@@ -1,6 +1,6 @@
 # GPU neural operations
 
-The optional `nnjava-backend-vectrix-gpu` adapter now supports a substantial FP32
+The optional `nnjava-backend-gpu` adapter now supports a substantial FP32
 neural-operation subset, using **Vectrix 4.1.0** and **DynamisGPU 1.14.1**. Both
 exact and throughput modes are verified on native Metal. The implementation
 composes published kernels and runtime copies; NNJava adds no shaders or implicit

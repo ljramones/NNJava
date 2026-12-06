@@ -76,6 +76,25 @@ abstract class SoftmaxConformance {
         }
     }
 
+    @Test void unmaskedNanPropagatesOnlyWithinItsVisibleRow() {
+        eachOutput(softmax -> {
+            var shape = Shape.of(2, 3).causal(0);
+            var inputs = ByteBuffer.allocate(24).order(ByteOrder.nativeOrder());
+            for (float x : new float[] {2, Float.NaN, 1, Float.NEGATIVE_INFINITY, Float.NaN, 2}) inputs.putFloat(x);
+            try (var src = buffer(24); var dst = buffer(6L * softmax.output().bytes()); var e = device.encoder()) {
+                e.upload(src, inputs.array());
+                softmax.encode(e, src, dst, shape);
+                var read = e.download(dst);
+                try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
+                var bytes = ByteBuffer.wrap(read.bytes()).order(ByteOrder.nativeOrder());
+                for (float expected : new float[] {1, 0, 0, Float.NaN, Float.NaN, 0}) {
+                    float value = softmax.output() == Precision.FP32 ? bytes.getFloat() : Float.float16ToFloat(bytes.getShort());
+                    assertEquals(expected, value);
+                }
+            }
+        });
+    }
+
     @Test void matchesTheReferenceWithinTheBound() {
         int[][] shapes = {{1, 1}, {3, 7}, {64, 257}, {33, 1000}, {8, 4096}, {2, 20000}};
         eachOutput(sm -> {

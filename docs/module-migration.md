@@ -7,11 +7,7 @@ are now implemented; full GPU NN/LLM execution remains roadmap work.
 
 ## Dependencies and consumption
 
-Use JDK 25. The build pins Vectrix 4.1.0 (`vectrix-core`, `vectrix-ml`, and optional
-`vectrix-gpu`) and DynamisGPU 1.14.1. Install their GitHub release Maven bundles
-before building; neither numerical library is resolved from a sibling source tree.
-The `simd` profile selects both Vectrix CPU classifiers and excludes the transitive
-plain core jar. Applications using them enable `jdk.incubator.vector`.
+Use JDK 25. Install the pinned Vectrix and DynamisGPU release bundles with `.github/scripts/install-bundles.sh`. The optional GPU adapter is `org.dynamisengine:nnjava-backend-gpu` (JPMS module `org.dynamisengine.nn.backend.gpu`). The SIMD CPU profile requires `jdk.incubator.vector`.
 
 The root artifact is now `org.dynamisengine:nnjava-parent:0.1.0-SNAPSHOT`, packaging
 `pom`. Applications can use the `nnjava` CPU starter or select capability artifacts
@@ -35,7 +31,7 @@ that transitively exposes the CPU framework. GPU dependencies remain opt-in.
 | `nnjava` | `org.dynamisengine.nn.starter` |
 | `neuralnetworks` | `org.dynamisengine.nn` |
 | `nnjava-examples` | `org.dynamisengine.nn.examples` |
-| `nnjava-backend-vectrix-gpu` | `org.dynamisengine.nn.backend.gpu` |
+| `nnjava-backend-gpu` | `org.dynamisengine.nn.backend.gpu` |
 
 Integration tests and JMH are separate development modules. Generation is included
 in the CPU starter; tokenizers remain an explicit optional dependency. The

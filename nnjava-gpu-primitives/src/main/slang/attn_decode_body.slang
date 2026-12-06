@@ -1,3 +1,4 @@
+#include "attention_math.slang"
 // Fused attention for few rows per KV head (1.11.0): decoding, where a KV head's rows (its query heads' queries, at
 // most RMAX) are too few to fill attn_flash_body's 16-row groups. A group of 128 threads takes one range of
 // splitKeys keys of one KV head (at most SK / rows) and keeps all their scores in group memory, so there is no
@@ -50,7 +51,7 @@ groupshared float red[THREADS];
 #endif
 groupshared float rowM[RMAX];    // running max and sum of each row over the range's chunks
 groupshared float rowL[RMAX];
-groupshared float rowA[RMAX];    // this chunk's rescale of the row: exp(old max - new max)
+groupshared float rowA[RMAX];    // this chunk's rescale of the row: attentionExp(old max - new max)
 
 #ifdef SPECIALIZE_FULL_256
 // Both instantiations share the FP32 arithmetic. Only a complete, unmasked workgroup
@@ -173,12 +174,12 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             for (uint j = lane; j < n; j += width)
             {
                 float sv = ss[r * sk + j];
-                float w = sv == dg_negative_infinity() ? 0.0f : exp(sv - m);
+                float w = sv == dg_negative_infinity() ? 0.0f : attentionExp(sv - m);
                 ss[r * sk + j] = w;
                 sum += w;
             }
             sum = WaveActiveSum(sum);
-            float alpha = mOld == dg_negative_infinity() ? 0.0f : exp(mOld - mNew);
+            float alpha = mOld == dg_negative_infinity() ? 0.0f : attentionExp(mOld - mNew);
             if (lane == 0) { rowA[r] = alpha; rowL[r] = rowL[r] * alpha + sum; rowM[r] = mNew; }
         }
         GroupMemoryBarrierWithGroupSync();
@@ -194,7 +195,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             if (t == 0)
             {
                 float mOld = rowM[r], mNew = max(mOld, red[0]);
-                rowA[r] = mOld == dg_negative_infinity() ? 0.0f : exp(mOld - mNew);
+                rowA[r] = mOld == dg_negative_infinity() ? 0.0f : attentionExp(mOld - mNew);
                 rowM[r] = mNew;
             }
             GroupMemoryBarrierWithGroupSync();
@@ -203,7 +204,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
             for (uint j = t; j < n; j += THREADS)
             {
                 float sv = ss[r * sk + j];
-                float pj = sv == dg_negative_infinity() ? 0.0f : exp(sv - mx);
+                float pj = sv == dg_negative_infinity() ? 0.0f : attentionExp(sv - mx);
                 ss[r * sk + j] = pj;
                 acc = acc + pj;
             }

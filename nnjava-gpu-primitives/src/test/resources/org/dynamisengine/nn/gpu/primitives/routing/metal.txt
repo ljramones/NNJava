@@ -11,7 +11,7 @@ routing|attention paged 512|attention.decode.short|dynamisgpu.primitives.attn_de
 routing|attention staging 2048|attention.backward.dot|dynamisgpu.primitives.attn_bwd_dot_h|attn_bwd_dot_h|{}
 routing|attention staging 2048|attention.backward.kv.simdgroup|dynamisgpu.primitives.attn_bwd_simdgroup_fast|attn_bwd_kv_128_simdgroup|{}
 routing|attention staging 2048|attention.backward.q.simdgroup|dynamisgpu.primitives.attn_bwd_simdgroup_fast|attn_bwd_q_128_simdgroup|{}
-routing|attention staging 2048|attention.flash.simdgroup|dynamisgpu.primitives.attn_flash_simdgroup_fast|attn_flash_128_simdgroup|{}
+routing|attention staging 2048|attention.flash.simdgroup|dynamisgpu.primitives.attn_flash_simdgroup|attn_flash_128_simdgroup|{}
 routing|decode 16x11008x4096x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}
 routing|decode 16x11008x4096x1 BT SKINNY|gemm.skinny|dynamisgpu.primitives.gemm_skinny_v|gemm_skinny_v|{}
 routing|decode 16x4096x11008x1 B SMALL|gemm.small|dynamisgpu.primitives.gemm_small|gemm_small|{}

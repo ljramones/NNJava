@@ -1,3 +1,4 @@
+#include "attention_math.slang"
 // Fused attention, the combine of key ranges (1.11.0): one group of 128 threads per row. M = max of the ranges' m
 // and L = sum l exp(m - M) in the kit's fixed trees (each thread takes ranges t, t + 128, .. in order); then each
 // thread takes column pairs t, t + 128, .. and adds acc exp(m - M) over the ranges in order (eight ranges' loads at a
@@ -38,7 +39,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     for (uint s = t; s < p.splits; s += THREADS)
     {
         float ms = partials[2 * (s * rows + row)];
-        float w = ms == dg_negative_infinity() ? 0.0f : exp(ms - mx);
+        float w = ms == dg_negative_infinity() ? 0.0f : attentionExp(ms - mx);
         ws[s] = w;
         acc = fma(partials[2 * (s * rows + row) + 1], w, acc);
     }
@@ -46,7 +47,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
     DG_GROUP_REDUCE(red, t, THREADS, dg_op_add)
     DG_GROUP_BROADCAST(red, t, rowL)
     float l = rowL;
-    if (p.writeLse != 0 && t == 0) lse[row] = l == 0.0f ? dg_negative_infinity() : mx + log(l);
+    if (p.writeLse != 0 && t == 0) lse[row] = l == 0.0f ? dg_negative_infinity() : mx + attentionLog(l);
     uint accBase = attnAccBase(p.splits, rows);
     for (uint pair = t; pair < d2; pair += THREADS)
     {

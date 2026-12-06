@@ -26,7 +26,8 @@ abstract class AttentionConformance {
 
     protected AttentionF16 attention(Precision output) {
         var result = AttentionF16.create(device, output);
-        if (Boolean.getBoolean("dynamisgpu.test.attention.compact")) result.useCompactStaging();
+        if (Boolean.getBoolean("dynamisgpu.test.attention.compact")) result.stagingForTest(AttentionF16.Staging.COMPACT);
+        else if (Boolean.getBoolean("dynamisgpu.test.attention.staged")) result.stagingForTest(AttentionF16.Staging.STAGED);
         return result;
     }
     static final Duration WAIT = Duration.ofSeconds(120);
@@ -34,6 +35,74 @@ abstract class AttentionConformance {
 
     @BeforeEach void open() { device = provider().adapters().getFirst().open(); }
     @AfterEach void close() { device.close(); }
+
+    @Test void groupedDecodeHandles128kKeysAndTheFollowingChunk() {
+        try (var a = attention(Precision.FP16)) {
+            for (int keys : new int[] {131_072, 131_073}) {
+                var shape = Shape.of(64, 1, keys, 2).withKvHeads(8).asCausal();
+                assertTrue(a.fusedSupports(shape));
+                assertTrue(a.fusedSupports(Shape.of(64, 1, keys, 128).withKvHeads(8)));
+                try (var q = buffer(shape.qBytes()); var k = buffer(shape.kBytes()); var v = buffer(shape.vBytes());
+                     var o = buffer(shape.oBytes(Precision.FP16)); var e = device.encoder()) {
+                    e.fill(q, 0).fill(k, 0).fill(v, 0x3c003c00);
+                    a.encode(e, q, k, v, o, shape);
+                    var read = e.download(o);
+                    try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
+                    var data = ByteBuffer.wrap(read.bytes()).order(ByteOrder.nativeOrder()).asShortBuffer();
+                    while (data.hasRemaining()) assertEquals(1f, Float.float16ToFloat(data.get()));
+                }
+            }
+        }
+    }
+
+    @Test void overwritingForkedPagesPreservesBothLayersOfTheSibling() {
+        var config = new PagedKvCache.Config(2, 1, 2, 32, 4);
+        try (var cache = PagedKvCache.create(device, config); var parent = cache.newSequence();
+             var e = device.encoder(); var input = buffer(8)) {
+            cache.reserve(e, parent, 64);
+            for (int layer = 0; layer < 2; layer++) {
+                e.fill(cache.keys(layer), 11 + layer).fill(cache.values(layer), 21 + layer);
+            }
+            try (var child = cache.fork(parent)) {
+                cache.truncate(child, 45);
+                e.fill(input, 99);
+                cache.write(e, 1, child, 31, input, input, 2, 4, 2);
+                var reads = new ArrayList<GpuReadback>();
+                for (int layer = 0; layer < 2; layer++) {
+                    reads.add(e.download(cache.keys(layer)));
+                    reads.add(e.download(cache.values(layer)));
+                }
+                try (var sub = device.queue().submit(e)) { assertTrue(sub.await(WAIT)); }
+                for (int i = 0; i < reads.size(); i++) {
+                    var bytes = ByteBuffer.wrap(reads.get(i).bytes()).order(ByteOrder.nativeOrder()).asIntBuffer();
+                    int original = (i % 2 == 0 ? 11 : 21) + i / 2;
+                    for (int t = 0; t < 45; t++) {
+                        assertEquals(original, bytes.get(parent.pages()[t / 32] * 32 + t % 32));
+                        int childValue = i >= 2 && (t == 31 || t == 32) ? 99 : original;
+                        assertEquals(childValue, bytes.get(child.pages()[t / 32] * 32 + t % 32));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test void reproducibleRoutesAreFixedWhenAttentionIsCreated() {
+        var exact = new org.dynamisengine.gpu.api.compute.kit.KitOptions(true, false);
+        var ordinary = new org.dynamisengine.gpu.api.compute.kit.KitOptions(false, false);
+        var decode = Shape.of(8, 1, 64, 128).asCausal();
+        var prefill = Shape.of(8, 64, 64, 128).asCausal();
+        try (var a = exact.call(() -> attention(Precision.FP32)); var q = buffer(decode.qBytes());
+             var k = buffer(decode.kBytes()); var v = buffer(decode.vBytes()); var o = buffer(decode.oBytes(Precision.FP32))) {
+            ordinary.run(() -> {
+                assertEquals("flash", a.fusedKernel(prefill));
+                assertEquals(org.dynamisengine.gpu.api.compute.kit.AccuracyContract.Order.FIXED, a.fusedContract().order());
+                assertFalse(a.matrixBackward(prefill));
+                var trace = new AttentionDispatchTrace();
+                a.encode(trace, q, k, v, o, decode);
+                assertEquals("dynamisgpu.primitives.attn_decode_128_f32", trace.kernelName("attention.decode"));
+            });
+        }
+    }
 
     @Test void replayedKvPositionWritesOnlyTheLastReservedToken() {
         var layout = ParameterLayout.of(GemmF16.KERNELS, "kv_write");
@@ -994,26 +1063,26 @@ abstract class AttentionConformance {
         Assumptions.assumeTrue(Boolean.getBoolean("dynamisgpu.attention.fidelityGate"), "M4 Max fidelity job");
         assertTrue(device.adapter().name().contains("M4 Max"), device.adapter().name());
         boolean metal = device.adapter().backend() == Backend.METAL;
-        var s = Shape.of(32, 2048, 2048, 128).asCausal();
-        long gradBytes = (long) s.heads() * s.queries() * s.headDim() * Float.BYTES;
-        try (var a = attention(Precision.FP16);
-             var q = buffer(s.qBytes()); var k = buffer(s.kBytes()); var v = buffer(s.vBytes());
-             var o = buffer(s.oBytes(Precision.FP16)); var lse = buffer((long) s.heads() * s.queries() * Float.BYTES);
-             var dO = buffer(gradBytes); var dQ = buffer(gradBytes); var dK = buffer(gradBytes); var dV = buffer(gradBytes)) {
-            var trace = new AttentionDispatchTrace();
-            a.encode(trace, q, k, v, o, s);
-            a.backward(trace, q, k, v, o, lse, dO, dQ, dK, dV, s);
-            if (metal) {
-                assertAll(
-                    () -> trace.require("attention.flash.simdgroup", "attn_flash_simdgroup_fast", "attn_flash_128_simdgroup"),
-                    () -> trace.require("attention.backward.kv.simdgroup", "attn_bwd_simdgroup_fast", "attn_bwd_kv_128_simdgroup"),
-                    () -> trace.require("attention.backward.q.simdgroup", "attn_bwd_simdgroup_fast", "attn_bwd_q_128_simdgroup"));
-            } else {
-                assertEquals(Backend.VULKAN, device.adapter().backend());
-                assertAll(
-                    () -> trace.require("attention.flash", "attn_flash_128_wide_fast", "attn_flash_128_wide"),
-                    () -> trace.require("attention.backward.kv", "attn_bwd_kv_128_fast", "attn_bwd_kv_128"),
-                    () -> trace.require("attention.backward.q", "attn_bwd_q_128_fast", "attn_bwd_q_128"));
+        for (int tokens : new int[] {512, 1024, 2048, 4096, 8192}) {
+            var s = Shape.of(32, tokens, tokens, 128).asCausal();
+            long gradBytes = (long) s.heads() * tokens * s.headDim() * Float.BYTES;
+            try (var a = attention(Precision.FP16);
+                 var q = buffer(s.qBytes()); var k = buffer(s.kBytes()); var v = buffer(s.vBytes());
+                 var o = buffer(s.oBytes(Precision.FP16)); var lse = buffer((long) s.heads() * tokens * Float.BYTES);
+                 var dO = buffer(gradBytes); var dQ = buffer(gradBytes); var dK = buffer(gradBytes); var dV = buffer(gradBytes)) {
+                var trace = new AttentionDispatchTrace();
+                a.encode(trace, q, k, v, o, s);
+                a.backward(trace, q, k, v, o, lse, dO, dQ, dK, dV, s);
+                if (metal) {
+                    trace.require("attention.flash.simdgroup", "attn_flash_simdgroup", "attn_flash_128_simdgroup");
+                    trace.require("attention.backward.kv.simdgroup", "attn_bwd_simdgroup_fast", "attn_bwd_kv_128_simdgroup");
+                    trace.require("attention.backward.q.simdgroup", "attn_bwd_simdgroup_fast", "attn_bwd_q_128_simdgroup");
+                } else {
+                    assertEquals(Backend.VULKAN, device.adapter().backend());
+                    trace.require("attention.flash", "attn_flash_128_wide_fast", "attn_flash_128_wide");
+                    trace.require("attention.backward.kv", tokens >= 4096 ? "attn_bwd_kv_128_fast" : "attn_bwd_kv_128", "attn_bwd_kv_128");
+                    trace.require("attention.backward.q", tokens <= 512 ? "attn_bwd_q_128_fast" : "attn_bwd_q_128", "attn_bwd_q_128");
+                }
             }
         }
     }

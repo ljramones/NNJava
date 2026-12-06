@@ -96,7 +96,7 @@ if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectr
     run("example.nnjava.text/example.TextWorkflowConsumer", list(dict.fromkeys(text_modules)),
         "safetensors", str(args.pretrained_dir), str(args.pretrained_dir / "tokenizer.json"), str(args.pretrained_dir / "reference.json"), str(args.text_report), "vectrix")
 if args.gpu_metal:
-    gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-gpu-primitives", "nnjava-backend-vectrix-gpu")]
+    gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-gpu-primitives", "nnjava-backend-gpu")]
     gpu += numerics
     gpu += [artifact(name, "2.0.0-alpha.3") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
