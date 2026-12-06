@@ -307,6 +307,24 @@ abstract class AttentionConformance {
         }
     }
 
+    @Test void rejectingAnUnsubmittedCopyPreservesTheInheritedPage() {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 3));
+             var parent = cache.newSequence(); var input = buffer(4); var setup = device.encoder()) {
+            cache.reserve(setup, parent, 1);
+            setup.fill(cache.keys(0), 0).fill(cache.values(0), 0).fill(input, 11);
+            cache.write(setup, 0, parent, 0, input, input, 1, 2, 2);
+            submit(setup);
+            try (var firstChild = cache.fork(parent); var step = device.encoder()) {
+                cache.write(step, 0, parent, 0, input, input, 1, 2, 2);
+                try (var rec = step.record(); var secondChild = cache.fork(parent)) {
+                    assertStale(rec);
+                    assertEquals(11, firstWord(cache, firstChild));
+                    assertEquals(11, firstWord(cache, secondChild), "fork must inherit the last submitted value");
+                }
+            }
+        }
+    }
+
     @Test void replayedKvPositionWritesOnlyTheLastReservedToken() {
         var layout = ParameterLayout.of(GemmF16.KERNELS, "kv_write");
         var config = new PagedKvCache.Config(1, 1, 2, 32, 1);
@@ -1266,6 +1284,7 @@ abstract class AttentionConformance {
         Assumptions.assumeTrue(Boolean.getBoolean("dynamisgpu.attention.fidelityGate"), "M4 Max fidelity job");
         assertTrue(device.adapter().name().contains("M4 Max"), device.adapter().name());
         boolean metal = device.adapter().backend() == Backend.METAL;
+        if (metal) assertMatrixForwardRoutes();
         for (int tokens : new int[] {512, 1024, 2048, 4096, 8192}) {
             var s = Shape.of(32, tokens, tokens, 128).asCausal();
             long gradBytes = (long) s.heads() * tokens * s.headDim() * Float.BYTES;
@@ -1290,9 +1309,7 @@ abstract class AttentionConformance {
         }
     }
 
-    @Test void m4MaxMatrixForwardRoutesByHeadDimensionForBothOutputTypes() {
-        Assumptions.assumeTrue(Boolean.getBoolean("dynamisgpu.attention.fidelityGate")
-                && device.adapter().backend() == Backend.METAL, "native Metal fidelity job");
+    private void assertMatrixForwardRoutes() {
         for (var output : List.of(Precision.FP16, Precision.FP32)) {
             try (var a = attention(output)) {
                 for (int d : new int[]{64, 128}) {
