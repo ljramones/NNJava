@@ -438,7 +438,7 @@ public final class AttentionF16 implements AutoCloseable {
         Checks.range(k, 0, s.kBytes() / 2, 2, "k");
         Checks.range(v, 0, s.vBytes() / 2, 2, "v");
         try (var table = scratch(16, "attention-no-pages")) {
-            return fused(encoder, q, k, v, table, null, 0, o, null, s, lengths, lengthGroup);
+            return fused(encoder, q, k, v, table, 0, o, null, s, lengths, lengthGroup);
         }
     }
 
@@ -464,7 +464,7 @@ public final class AttentionF16 implements AutoCloseable {
         Checks.range(v, 0, s.vBytes() / 2, 2, "v");
         Checks.range(lse, 0, (long) s.heads() * s.queries(), 4, "lse");
         try (var table = scratch(16, "attention-no-pages")) {
-            return fused(encoder, q, k, v, table, null, 0, o, lse, s, lengths, lengthGroup);
+            return fused(encoder, q, k, v, table, 0, o, lse, s, lengths, lengthGroup);
         }
     }
 
@@ -489,8 +489,9 @@ public final class AttentionF16 implements AutoCloseable {
         var c = cache.config();
         if (s.kvHeads() != c.kvHeads() || s.headDim() != c.headDim())
             throw new IllegalArgumentException("the shape's kvHeads and headDim must be the cache's: " + s + ", " + c);
-        try (var table = cache.readTable(sequence, s.keys())) {
-            return fused(encoder, q, cache.keys(layer), cache.values(layer), table.buffer(), table, c.pageSize(), o, null, s, lengths, lengthGroup);
+        if (s.keys() > sequence.tokens()) throw new IllegalArgumentException("the sequence has " + sequence.tokens() + " tokens, not " + s.keys());
+        try (var table = cache.table(sequence)) {
+            return fused(encoder, q, cache.keys(layer), cache.values(layer), table, c.pageSize(), o, null, s, lengths, lengthGroup);
         }
     }
 
@@ -531,14 +532,7 @@ public final class AttentionF16 implements AutoCloseable {
                     + MAX_FUSED_HEAD_DIM + " and " + groupBytes(variant(s.headDim())) + " bytes of group memory: " + s);
     }
 
-    private static GpuCommandEncoder dispatchPaged(GpuCommandEncoder encoder, PagedKvCache.ReadTable paged,
-            ParameterLayout layout, int tableSlot, GpuComputePipeline pipeline, Map<Integer, GpuBuffer> bindings,
-            byte[] parameters, Dimensions groups, String label) {
-        if (paged == null) return encoder.dispatch(pipeline, bindings, parameters, groups, label);
-        return encoder.dispatch(pipeline, bindings, parameters, groups, label, paged.check(tableSlot, layout));
-    }
-
-    private GpuCommandEncoder fused(GpuCommandEncoder encoder, GpuBuffer q, GpuBuffer k, GpuBuffer v, GpuBuffer table, PagedKvCache.ReadTable paged, int pageSize,
+    private GpuCommandEncoder fused(GpuCommandEncoder encoder, GpuBuffer q, GpuBuffer k, GpuBuffer v, GpuBuffer table, int pageSize,
             GpuBuffer o, GpuBuffer lse, Shape s, GpuBuffer lengths, int lengthGroup) {
         requireFused(s);
         checkLengths(lengths, lengthGroup, s.heads());
@@ -560,7 +554,7 @@ public final class AttentionF16 implements AutoCloseable {
                 .u32("splits", splits).u32("splitKeys", sp[1]).u32("rowBlocks", direct || splits > 1 ? combineGrid.gridX() : rowBlocks).u32("pageSize", pageSize).u32("batch", 0)
                 .bool("writeLse", lse != null).u32("lengthGroup", lengths == null ? 0 : lengthGroup).bytes();
         if (direct)
-            return dispatchPaged(encoder, paged, layout, 4, shortDecode, Map.of(0, q, 1, k, 2, v, 3, o, 4, table, 5, lens), params, combineGrid.groups(), "attention.decode.short");
+            return encoder.dispatch(shortDecode, Map.of(0, q, 1, k, 2, v, 3, o, 4, table, 5, lens), params, combineGrid.groups(), "attention.decode.short");
         var set = fusedPipelines(variant);
         // per dispatch: closing the handles keeps them alive for the recorded commands
         try (var partial = partials(splits, rows, s.headDim());
@@ -569,13 +563,13 @@ public final class AttentionF16 implements AutoCloseable {
             if (decode) {
                 var pipeline = full != null ? full : decodePipeline(variant, s.heads() / s.kvHeads() * s.queries(), lengths != null);
                 String label = full != null ? "attention.decode.exact256" : "attention.decode";
-                dispatchPaged(encoder, paged, layout, 5, pipeline, Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lens), params,
+                encoder.dispatch(pipeline, Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lens), params,
                         new Dimensions(1, s.kvHeads(), splits), label);
             } else if (matrixPath(s.headDim()))
-                dispatchPaged(encoder, paged, layout, 5, set.get(2), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lseBinding, 7, lens), params,
+                encoder.dispatch(set.get(2), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lseBinding, 7, lens), params,
                         new Dimensions(Math.ceilDiv(s.heads() / s.kvHeads() * s.queries(), MATRIX_ROWS), s.kvHeads(), splits), "attention.flash.simdgroup");
             else
-                dispatchPaged(encoder, paged, layout, 5, set.get(0), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lseBinding, 7, lens), params, new Dimensions(rowBlocks, s.kvHeads(), splits), "attention.flash");
+                encoder.dispatch(set.get(0), Map.of(0, q, 1, k, 2, v, 3, o, 4, partial, 5, table, 6, lseBinding, 7, lens), params, new Dimensions(rowBlocks, s.kvHeads(), splits), "attention.flash");
             if (splits > 1)
                 encoder.dispatch(set.get(1), Map.of(0, partial, 1, o, 2, lseBinding), params, combineGrid.groups(), "attention.combine");
         }
@@ -641,18 +635,15 @@ public final class AttentionF16 implements AutoCloseable {
         var c = cache.config();
         if (b.kvHeads() != c.kvHeads() || b.headDim() != c.headDim())
             throw new IllegalArgumentException("the batch's kvHeads and headDim must be the cache's: " + b + ", " + c);
-        int batch = sequences.size();
+        int batch = sequences.size(), maxKeys = 0;
         checkLengths(lengths, lengthGroup, (long) batch * b.heads());
         if (batch == 0) return encoder;
-        try (var snapshot = cache.readBatchTable(sequences, b.causal() ? b.queries() : 1)) {
-            return encodeBatch(encoder, q, cache, layer, snapshot, batch, o, b, lengths, lengthGroup);
+        for (var seq : sequences) {
+            int n = Checks.notNull(seq, "sequence").tokens();
+            if (n < (b.causal() ? b.queries() : 1))
+                throw new IllegalArgumentException("a sequence has " + n + " tokens, fewer than its " + b.queries() + " queries need");
+            maxKeys = Math.max(maxKeys, n);
         }
-    }
-
-    private GpuCommandEncoder encodeBatch(GpuCommandEncoder encoder, GpuBuffer q, PagedKvCache cache, int layer,
-            PagedKvCache.ReadTable snapshot, int batch, GpuBuffer o, DecodeBatch b, GpuBuffer lengths, int lengthGroup) {
-        int maxKeys = snapshot.maxKeys();
-        var c = cache.config();
         var s = b.shape(maxKeys);
         requireFused(s);
         Checks.range(q, 0, b.qBytes(batch) / 2, 2, "q");
@@ -670,13 +661,13 @@ public final class AttentionF16 implements AutoCloseable {
                 .u32("splits", splits).u32("splitKeys", sp[1]).u32("rowBlocks", combineGrid.gridX()).u32("pageSize", c.pageSize())
                 .u32("batch", batch).bool("writeLse", false).u32("lengthGroup", lengths == null ? 0 : lengthGroup).bytes();
         var set = fusedPipelines(variant);
-        try (var partial = partials(splits, rows, b.headDim());
+        try (var table = cache.batchTable(sequences);
+             var partial = partials(splits, rows, b.headDim());
              var noLse = scratch(16, "attention-no-lse")) {
-            var table = snapshot.buffer();
             var lens = lengths == null ? table : lengths;
             encoder.dispatch(decodePipeline(variant, b.heads() / b.kvHeads() * b.queries(), lengths != null),
                     Map.of(0, q, 1, cache.keys(layer), 2, cache.values(layer), 3, o, 4, partial, 5, table, 6, lens), params,
-                    new Dimensions(batch, b.kvHeads(), splits), "attention.decode.batch", snapshot.check(5, layout));
+                    new Dimensions(batch, b.kvHeads(), splits), "attention.decode.batch");
             if (splits > 1)
                 encoder.dispatch(set.get(1), Map.of(0, partial, 1, o, 2, noLse), params, combineGrid.groups(), "attention.combine");
         }

@@ -7,9 +7,7 @@ import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 import org.dynamisengine.gpu.api.compute.kit.PipelineSet;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
-import java.util.BitSet;
 import java.util.EnumSet;
-import java.util.function.BooleanSupplier;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,12 +77,6 @@ public final class PagedKvCache implements AutoCloseable {
     public final class Sequence implements AutoCloseable {
         private final List<Integer> pages = new ArrayList<>();
         private int tokens;
-        private long mappingGeneration, ownershipGeneration;
-
-        private void mappingsChanged() {
-            mappingGeneration++;
-            ownershipGeneration++;
-        }
         private boolean pinned = true, closed;
 
         private Sequence() { }
@@ -105,7 +97,6 @@ public final class PagedKvCache implements AutoCloseable {
             synchronized (PagedKvCache.this) {
                 if (closed) return;
                 closed = true;
-                mappingsChanged();
                 for (int page : pages) unref(page);
                 if (tableSequence == this) tableSequence = null;
                 version++;
@@ -185,7 +176,6 @@ public final class PagedKvCache implements AutoCloseable {
         live(s);
         var f = newSequence();
         for (int page : s.pages) { refs[page]++; f.pages.add(page); }
-        s.ownershipGeneration++;
         f.tokens = s.tokens;
         return f;
     }
@@ -194,8 +184,6 @@ public final class PagedKvCache implements AutoCloseable {
     public synchronized void truncate(Sequence s, int tokens) {
         live(s);
         if (tokens < 0 || tokens > s.tokens) throw new IllegalArgumentException("tokens must be in [0, " + s.tokens + "]: " + tokens);
-        if (tokens == s.tokens) return;
-        s.mappingsChanged();
         int keep = Math.ceilDiv(tokens, config.pageSize());
         if (s.pages.size() > keep && s == tableSequence) tableSequence = null;
         while (s.pages.size() > keep) unref(s.pages.removeLast());
@@ -263,7 +251,6 @@ public final class PagedKvCache implements AutoCloseable {
             s.pages.set(i, fresh);
             unref(old);
         }
-        s.mappingsChanged();
         if (s == tableSequence) tableSequence = null;
         version++;
     }
@@ -288,80 +275,14 @@ public final class PagedKvCache implements AutoCloseable {
         Checks.range(v, 0, last, 2, "v");
         long words = (long) tokens * config.kvHeads() * (config.headDim() / 2);
         var grid = Grid.forThreads(device.capabilities(), words, 256);
-        int capacity = (int) Math.min(Integer.MAX_VALUE, (long) s.pages.size() * config.pageSize());
         byte[] params = layout.block().u32("kvHeads", config.kvHeads()).u32("headDim", config.headDim()).u32("tokens", tokens)
                 .u32("position", position).u32("pageSize", config.pageSize()).u32("headStride", headStride).u32("tokenStride", tokenStride)
-                .u32("gridX", grid.gridX()).u32("reservedTokens", capacity).bytes();
+                .u32("gridX", grid.gridX()).u32("reservedTokens", s.tokens).bytes();
         detachSharedPages(encoder, s, position / config.pageSize(), Math.ceilDiv(position + tokens, config.pageSize()));
         try (var table = table(s)) {
-            encoder.dispatch(pipelines.get(0), Map.of(0, k, 1, v, 2, keys[layer], 3, values[layer], 4, table), params, grid.groups(), "kv.write", writeCheck(s));
+            encoder.dispatch(pipelines.get(0), Map.of(0, k, 1, v, 2, keys[layer], 3, values[layer], 4, table), params, grid.groups(), "kv.write");
         }
         return encoder;
-    }
-
-    private GpuRecording.SubmissionCheck writeCheck(Sequence sequence) {
-        long generation = sequence.ownershipGeneration;
-        var privatePages = new BitSet(sequence.pages.size());
-        for (int i = 0; i < sequence.pages.size(); i++) {
-            if (refs[sequence.pages.get(i)] == 1) privatePages.set(i);
-        }
-        int positionOffset = layout.offset("position"), countOffset = layout.offset("tokens");
-        return (captured, current) -> {
-            synchronized (this) {
-                if (closed || sequence.closed || sequence.ownershipGeneration != generation) return false;
-                if (captured == current) return true; // write() already checked this range and made it private
-                long start = current.u32(positionOffset), end = start + current.u32(countOffset);
-                return end > start && end <= sequence.tokens
-                        && privatePages.nextClearBit((int) start / config.pageSize()) >= Math.ceilDiv(end, config.pageSize())
-                        && captured.binding(2).equals(current.binding(2)) && captured.binding(3).equals(current.binding(3))
-                        && captured.binding(4).equals(current.binding(4));
-            }
-        };
-    }
-
-    /** Capture the table and its lifetime under the same cache lock. Each dispatch keeps its own retained binding. */
-    record ReadTable(GpuBuffer buffer, int maxKeys, BooleanSupplier mappingsValid) implements AutoCloseable {
-        GpuRecording.SubmissionCheck check(int slot, ParameterLayout layout) {
-            int pageSize = layout.offset("pageSize");
-            return (captured, current) -> mappingsValid.getAsBoolean() && (captured == current
-                    || captured.binding(slot).equals(current.binding(slot)) && captured.binding(1).equals(current.binding(1))
-                    && captured.binding(2).equals(current.binding(2)) && captured.word(pageSize) == current.word(pageSize));
-        }
-
-        @Override public void close() { buffer.close(); }
-    }
-
-    synchronized ReadTable readTable(Sequence s, int keys) {
-        live(s);
-        if (keys > s.tokens) throw new IllegalArgumentException("the sequence has " + s.tokens + " tokens, requested " + keys);
-        long generation = s.mappingGeneration;
-        return new ReadTable(table(s), keys, () -> {
-            synchronized (this) { return !closed && !s.closed && generation == s.mappingGeneration; }
-        });
-    }
-
-    synchronized ReadTable readBatchTable(List<Sequence> batch, int minimumKeys) {
-        var members = List.copyOf(batch);
-        var generations = new long[members.size()];
-        int maxKeys = 0;
-        for (int i = 0; i < members.size(); i++) {
-            var member = members.get(i);
-            live(member);
-            if (member.tokens < minimumKeys)
-                throw new IllegalArgumentException("a sequence has " + member.tokens + " tokens, requires " + minimumKeys);
-            maxKeys = Math.max(maxKeys, member.tokens);
-            generations[i] = member.mappingGeneration;
-        }
-        return new ReadTable(batchTable(members), maxKeys, () -> {
-            synchronized (this) {
-                if (closed) return false;
-                for (int i = 0; i < generations.length; i++) {
-                    var member = members.get(i);
-                    if (member.closed || member.mappingGeneration != generations[i]) return false;
-                }
-                return true;
-            }
-        });
     }
 
     /**
@@ -369,9 +290,10 @@ public final class PagedKvCache implements AutoCloseable {
      * pages. It is kept, immutable, while the batch and its sequences' tokens and pages are unchanged, so the layers of
      * a step share it; a retained view, as {@link #table(Sequence)}.
      */
-    private GpuBuffer batchTable(List<Sequence> batch) {
+    synchronized GpuBuffer batchTable(List<Sequence> batch) {
         open();
         if (batch.isEmpty()) throw new IllegalArgumentException("the batch is empty");
+        for (var s : batch) live(s);
         boolean same = batchTable != null && batchVersion == version && batchSequences.size() == batch.size();
         for (int i = 0; same && i < batch.size(); i++) same = batchSequences.get(i) == batch.get(i);
         if (!same) {
@@ -397,7 +319,7 @@ public final class PagedKvCache implements AutoCloseable {
     }
 
     /** A retained view of the immutable table. Recorded bindings keep their snapshot across page changes. */
-    private GpuBuffer table(Sequence s) {
+    synchronized GpuBuffer table(Sequence s) {
         live(s);
         if (s != tableSequence) {
             long bytes = Math.max(16, 4L * s.pages.size());

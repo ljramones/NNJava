@@ -864,17 +864,7 @@ attention.encodeBatch(encoder, q, cache, layer, List.of(seqA, seqB, seqC), o, At
   snapshot on the next use. Recorded commands retain their original table. On the M4 Max, four layers of
   512-key decode with cached kernel metadata took 224 µs on the GPU with a private table upload per layer
   and 195 µs with the snapshot. Wall time fell from 343–347 to 290–293 µs in two runs each.
-- **Recording lifetime.** Before each submission, single-sequence and batched attention check the captured
-  page mappings of each referenced sequence. Truncating, remapping or closing one of those sequences
-  requires a new recording. A fork keeps read recordings valid and requires recapture for writes.
-  A replayed write can advance into newly reserved tokens inside pages that were private at capture.
-  Paged dispatches retain the captured pool and table bindings. Rejection raises
-  `ComputeException.Code.STALE_RECORDING` before GPU work. Batch headers retain their captured lengths.
-  On the M4 Max, unchanged 512-token decode with one KV write and one paged attention read took
-  23.21 → 25.38 µs of host submission time on Metal and 30.46 → 30.38 µs on MoltenVK
-  (alpha.3 → alpha.4). Submit through completion measured 229.88 → 244.21 µs and
-  231.33 → 218.04 µs respectively. Each figure is the median of three fresh-JVM medians,
-  with 100 warm-ups and 900 samples per JVM under the shared lock. The timing ranges overlap.
+- Captured writes can replay a stale page table or repeat a page copy after a fork. Use a fresh one-shot encoder for writes to shared pages. [Known recording limitations](https://github.com/ljramones/NNJava/issues/11)
 - **Batched decode (1.11.1):** `AttentionF16.encodeBatch` decodes a batch of sequences of different lengths, which may
   share pages, in one dispatch, as continuous batching needs.
   - **How:** group x of the decode kernel is the sequence. Its tokens and the offset of its pages come from a header
@@ -1039,7 +1029,7 @@ The table gives staged / compact GPU milliseconds for 32 causal heads, head dime
 
 The Metal profile uses compact forward at head dimension 128 and staged backward. For dimension 64, both FP16 and FP32 output use staged forward. Two supplemental locked sweeps covered the other three native Metal forward entry points at the same five lengths. At 4,096 tokens, the two FP16 runs at dimension 64 measured 6.50/6.83 and 6.49/6.87 ms (staged/compact). The FP32 runs measured 6.54/6.90 and 6.49/6.84 ms. At dimension 128, FP32 measured 19.87/18.39 and 19.81/18.31 ms. The shared staged shader serves both dimension-64 entries. On MoltenVK, forward prefers staged. dK/dV prefers staged from 4,096 keys and compact below that. At 2,048 its results overlapped across six pairs. dQ prefers staged up to 512 keys and compact thereafter. Devices without a matching profile use compact staging. The compiled memory requirements still govern eligibility.
 
-To repeat a measurement on the calibration runner, invoke `-Dtest=StagingCalibration#calibrate` in the GPU profile with `-Dstaging.backend=metal` or `moltenvk`, `-Dstaging.tokens=2048`, and `-Ddynamisgpu.test.attention.staged=true` or `-Ddynamisgpu.test.attention.compact=true`. Run each invocation in a fresh JVM under the shared lock. The removed Metal forward branch can be measured by running the calibration test against the parent commit's kernels.
+To repeat a measurement on the calibration runner, invoke `-Dtest=StagingCalibration#calibrate` in the GPU profile with `-Dstaging.backend=metal` or `moltenvk`, `-Dstaging.tokens=2048`, and `-Ddynamisgpu.test.attention.staged=true` or `-Ddynamisgpu.test.attention.compact=true`. Run each invocation in a fresh JVM under the shared lock. The forced staging settings exercise both Metal matrix forward variants.
 
 The fidelity job checks the selected pipelines at all five lengths. It also times 2,048 tokens, with limits of 52 ms for Metal backward and 12 ms for MoltenVK fused forward. On the updated profile, fused forward / backward measured 4.64 / 37.69 ms on Metal and 9.42 / 167.88 ms on MoltenVK. The correctness jobs exercise the profile and both forced staging choices when supported. Previous measurements and the reasoning behind the timing limits are in the [pre-N1 fidelity baselines](https://github.com/ljramones/NNJava/blob/2381ec533b78563304c244931615101de399a5f3/docs/primitives.md#attention-fidelity-baselines).
 

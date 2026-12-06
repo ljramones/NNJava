@@ -17,11 +17,6 @@ final class AttentionDispatchTrace implements GpuCommandEncoder {
         return this;
     }
 
-    @Override public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
-            byte[] parameters, Dimensions groups, String label, GpuRecording.SubmissionCheck check) {
-        return dispatch(pipeline, bindings, parameters, groups, label);
-    }
-
     private final java.util.List<String> rows = new java.util.ArrayList<>();
 
     void fingerprint(GpuDevice device) {

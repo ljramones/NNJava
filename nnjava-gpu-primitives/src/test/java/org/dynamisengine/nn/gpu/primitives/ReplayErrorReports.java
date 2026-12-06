@@ -12,7 +12,6 @@ import org.dynamisengine.gpu.api.compute.GpuCommandEncoder;
 import org.dynamisengine.gpu.api.compute.GpuComputePipeline;
 import org.dynamisengine.gpu.api.compute.GpuDevice;
 import org.dynamisengine.gpu.api.compute.GpuReadback;
-import org.dynamisengine.gpu.api.compute.GpuRecording;
 import org.dynamisengine.gpu.api.compute.KernelErrors;
 import org.dynamisengine.gpu.api.compute.Placement;
 
@@ -81,10 +80,6 @@ final class ReplayErrorReports implements AutoCloseable {
         @Override public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> buffers,
                                                    byte[] parameters, Dimensions groups, String label) {
             encoder.dispatch(pipeline, buffers, parameters, groups, label); return this;
-        }
-        @Override public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> buffers,
-                                                   byte[] parameters, Dimensions groups, String label, GpuRecording.SubmissionCheck check) {
-            encoder.dispatch(pipeline, buffers, parameters, groups, label, check); return this;
         }
         @Override public GpuCommandEncoder label(String label) { encoder.label(label); return this; }
         @Override public void close() { throw new UnsupportedOperationException("The surrounding token owns the encoder"); }
