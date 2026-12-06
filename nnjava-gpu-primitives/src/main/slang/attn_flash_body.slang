@@ -1,3 +1,4 @@
+#include "attention_math.slang"
 // Fused attention, one pass over the keys (1.11.0): O = softmax(scale Q K^T + mask) V without the scores in memory
 // (FlashAttention-2's online softmax). Q and O are [heads][queries][headDim], K and V [kvHeads][cacheKeys][headDim],
 // FP16 (packed in pairs). The entry file defines DMAX (64, 128 or 256: the largest head dimension), BC (keys per
@@ -195,13 +196,13 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
         float mb = dg_negative_infinity();
         [ForceUnroll] for (uint j = 0; j < BC; j++) mb = max(mb, ss[lr * BC + j]);
         float mNew = max(m, mb);
-        float alpha = m == dg_negative_infinity() ? 0.0f : exp(m - mNew);
+        float alpha = m == dg_negative_infinity() ? 0.0f : attentionExp(m - mNew);
         [ForceUnroll]
         for (uint u = 0; u < KPT; u++)
         {
             uint j = kk + u * TPR;
             float s = ss[lr * BC + j];
-            ps[lr * BC + j] = s == dg_negative_infinity() ? 0.0f : exp(s - mNew);
+            ps[lr * BC + j] = s == dg_negative_infinity() ? 0.0f : attentionExp(s - mNew);
         }
         m = mNew;
         GroupMemoryBarrierWithGroupSync();
@@ -245,7 +246,7 @@ void ENTRY(uint3 group : SV_GroupID, uint3 local : SV_GroupThreadID)
         }
         return;
     }
-    if (p.writeLse != 0 && kk == 0) lse[row] = l == 0.0f ? dg_negative_infinity() : m + log(l);
+    if (p.writeLse != 0 && kk == 0) lse[row] = l == 0.0f ? dg_negative_infinity() : m + attentionLog(l);
     [ForceUnroll]
     for (uint u = 0; u < PPT; u++)
     {

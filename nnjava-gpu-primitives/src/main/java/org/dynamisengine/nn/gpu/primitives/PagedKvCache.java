@@ -25,7 +25,7 @@ import java.util.Set;
  * <b>Sharing.</b> {@link #fork} gives a sequence that shares all of another's pages (reference counts), the mechanism
  * prefix caching needs; the prefix index itself (hashing token IDs, a radix tree) belongs to the serving layer. A
  * page is written only while its sequence holds it alone: {@link #reserve} copies a shared, partly filled last page
- * first (copy on write, in every layer). Full shared pages are never written again.
+ * before appending. Overwriting a shared range with {@link #write} makes those pages private in all layers.
  * <p>
  * <b>Writing a step.</b> {@link #reserve} grows a sequence by n tokens (pages from the pool, copies recorded on the
  * encoder), then {@link #write} stores each layer's new keys and values at their positions.
@@ -202,32 +202,57 @@ public final class PagedKvCache implements AutoCloseable {
         if (tokens < 0) throw new IllegalArgumentException("tokens must not be negative: " + tokens);
         int ps = config.pageSize();
         boolean cow = s.tokens % ps != 0 && tokens > 0 && refs[s.pages.getLast()] > 1;
-        int need = Math.ceilDiv(s.tokens + tokens, ps) - s.pages.size() + (cow ? 1 : 0);
-        if (need > freePages.size())
-            throw new ComputeException(ComputeException.Code.RESOURCE_EXHAUSTED, "the KV cache needs " + need + " pages and has " + freePages.size() + " free");
+        int newTokens = Math.addExact(s.tokens, tokens);
+        int need = Math.ceilDiv(newTokens, ps) - s.pages.size() + (cow ? 1 : 0);
+        requireFreePages(need);
+        if (cow) detachSharedPages(encoder, s, s.pages.size() - 1, s.pages.size());
         if (need > 0 && s == tableSequence) tableSequence = null;
-        if (cow) {
-            int old = s.pages.removeLast(), fresh = freePages.poll();
-            refs[fresh] = 1;
-            long pb = config.pageBytes();
-            for (int l = 0; l < config.layers(); l++) {
-                try (var oldKeys = keys[l].slice(old * pb, pb); var newKeys = keys[l].slice(fresh * pb, pb);
-                     var oldValues = values[l].slice(old * pb, pb); var newValues = values[l].slice(fresh * pb, pb)) {
-                    encoder.copy(oldKeys, newKeys);
-                    encoder.copy(oldValues, newValues);
-                }
-            }
-            unref(old);
-            s.pages.add(fresh);
-        }
-        while (s.pages.size() < Math.ceilDiv(s.tokens + tokens, ps)) {
+        while (s.pages.size() < Math.ceilDiv(newTokens, ps)) {
             int page = freePages.poll();
             refs[page] = 1;
             s.pages.add(page);
         }
-        s.tokens += tokens;
+        s.tokens = newTokens;
         version++;
         return encoder;
+    }
+
+    private void requireFreePages(int count) {
+        if (count > freePages.size())
+            throw new ComputeException(ComputeException.Code.RESOURCE_EXHAUSTED,
+                    "the KV cache needs " + count + " pages and has " + freePages.size() + " free");
+    }
+
+    /** Publish new page mappings only after all copies have been recorded. */
+    private void detachSharedPages(GpuCommandEncoder encoder, Sequence s, int first, int end) {
+        int shared = 0;
+        for (int i = first; i < end; i++) if (refs[s.pages.get(i)] > 1) shared++;
+        if (shared == 0) return;
+        requireFreePages(shared);
+        var available = freePages.iterator();
+        long bytes = config.pageBytes();
+        for (int i = first; i < end; i++) {
+            int old = s.pages.get(i);
+            if (refs[old] == 1) continue;
+            int fresh = available.next();
+            for (int layer = 0; layer < config.layers(); layer++) {
+                try (var srcK = keys[layer].slice(old * bytes, bytes); var dstK = keys[layer].slice(fresh * bytes, bytes);
+                     var srcV = values[layer].slice(old * bytes, bytes); var dstV = values[layer].slice(fresh * bytes, bytes)) {
+                    encoder.copy(srcK, dstK);
+                    encoder.copy(srcV, dstV);
+                }
+            }
+        }
+        for (int i = first; i < end; i++) {
+            int old = s.pages.get(i);
+            if (refs[old] == 1) continue;
+            int fresh = freePages.removeFirst();
+            refs[fresh] = 1;
+            s.pages.set(i, fresh);
+            unref(old);
+        }
+        if (s == tableSequence) tableSequence = null;
+        version++;
     }
 
     /**
@@ -253,6 +278,7 @@ public final class PagedKvCache implements AutoCloseable {
         byte[] params = layout.block().u32("kvHeads", config.kvHeads()).u32("headDim", config.headDim()).u32("tokens", tokens)
                 .u32("position", position).u32("pageSize", config.pageSize()).u32("headStride", headStride).u32("tokenStride", tokenStride)
                 .u32("gridX", grid.gridX()).u32("reservedTokens", s.tokens).bytes();
+        detachSharedPages(encoder, s, position / config.pageSize(), Math.ceilDiv(position + tokens, config.pageSize()));
         try (var table = table(s)) {
             encoder.dispatch(pipelines.get(0), Map.of(0, k, 1, v, 2, keys[layer], 3, values[layer], 4, table), params, grid.groups(), "kv.write");
         }

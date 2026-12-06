@@ -25,8 +25,8 @@ class MetalAttentionTest extends AttentionConformance {
                 for (int dim : new int[] {64, 128}) {
                     assertAll(
                             () -> assertFits(attention.fusedPipelines(dim).get(2)),
-                            () -> assertFits(attention.matrixBackwardQ(dim)),
-                            () -> assertFits(attention.matrixBackwardKV(dim)));
+                            () -> assertFits(attention.matrixBackwardQ(dim, 2048)),
+                            () -> assertFits(attention.matrixBackwardKV(dim, 2048)));
                 }
             }
         }
@@ -38,8 +38,8 @@ class MetalAttentionTest extends AttentionConformance {
                 for (int dim : new int[] {64, 128, 256}) {
                     assertAll(
                             () -> assertFits(attention.fusedPipelines(dim).get(0)),
-                            () -> assertFits(attention.backwardPipelines(dim).get(1)),
-                            () -> assertFits(attention.backwardPipelines(dim).get(2)));
+                            () -> assertFits(attention.backwardPipelines(dim, 2048).get(1)),
+                            () -> assertFits(attention.backwardPipelines(dim, 2048).get(2)));
                 }
             }
         }

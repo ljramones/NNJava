@@ -46,7 +46,7 @@ abstract class KitPrimitivesConformance {
 
     GpuBuffer buffer(long bytes) { return buffer(device, bytes); }
 
-    private static GpuBuffer buffer(GpuDevice device, long bytes) {
+    static GpuBuffer buffer(GpuDevice device, long bytes) {
         return device.allocate(new BufferDescriptor(Math.max(4, bytes), EnumSet.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_SOURCE,
                 BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE));
     }

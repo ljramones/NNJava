@@ -4,6 +4,7 @@ import org.dynamisengine.gpu.api.compute.*;
 import org.dynamisengine.gpu.api.compute.kit.AccuracyContract;
 import org.dynamisengine.gpu.api.compute.kit.Checks;
 import org.dynamisengine.gpu.api.compute.kit.Grid;
+import org.dynamisengine.gpu.api.compute.kit.KitOptions;
 import org.dynamisengine.gpu.api.compute.kit.ParameterLayout;
 import org.dynamisengine.gpu.api.compute.kit.PipelineSet;
 import org.dynamisengine.gpu.api.compute.kit.KernelVariants;
@@ -109,6 +110,9 @@ public final class AttentionF16 implements AutoCloseable {
 
     private final GpuDevice device;
     private final boolean longMetalDecode;
+    private final PrimitiveRoute.AttentionStaging staging;
+    private final boolean reproducible;
+    private final Map<String, Object> mathConstants;
     private final GemmF16 scores;
     private final Softmax softmax;
     private final GemmF16 values;
@@ -120,10 +124,14 @@ public final class AttentionF16 implements AutoCloseable {
     private boolean closed;
 
     private AttentionF16(GpuDevice device, GemmF16 scores, Softmax softmax, GemmF16 values) {
+        this.reproducible = KitOptions.current().reproducible();
+        this.mathConstants = reproducible ? Map.of("REPRODUCIBLE_MATH", 1) : Map.of();
         this.device = device; this.scores = scores; this.softmax = softmax; this.values = values;
         var caps = device.capabilities();
-        longMetalDecode = PrimitiveRoute.forDevice(device).contains(PrimitiveRoute.EXACT_PAGED_DECODE)
-                && device.adapter().backend() == Backend.METAL && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible()
+        var profile = PrimitiveRoute.profile(device);
+        staging = profile.attention();
+        longMetalDecode = profile.routes().contains(PrimitiveRoute.EXACT_PAGED_DECODE)
+                && device.adapter().backend() == Backend.METAL && !reproducible
                 && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
                 && caps.maxGroupThreads() >= 128 && caps.maxGroupSize().x() >= 128
                 && caps.shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC);
@@ -228,7 +236,7 @@ public final class AttentionF16 implements AutoCloseable {
             int splitKeys = Math.min(cap, Math.max(128, Math.ceilDiv(Math.ceilDiv(s.keys(), want), 128) * 128));
             // the combine takes at most 1024 ranges
             splitKeys = Math.max(splitKeys, Math.ceilDiv(Math.ceilDiv(s.keys(), MAX_SPLITS), 128) * 128);
-            if (splitKeys > cap) throw new IllegalArgumentException("too many keys for the decode kernel: " + s);
+            // Ranges larger than the score tile use the same online chunk loop as batched decode.
             return new int[] {Math.ceilDiv(s.keys(), splitKeys), splitKeys};
         }
         int bc = keyBlock(variant(s.headDim()));
@@ -247,37 +255,42 @@ public final class AttentionF16 implements AutoCloseable {
 
     /** Whether the SIMD-group matrix flash kernel serves this device and head dimension: native Metal, 64 or 128. */
     boolean matrixPath(int headDim) {
-        return (headDim == 64 || headDim == 128) && device.adapter().backend() == Backend.METAL
+        return !reproducible && (headDim == 64 || headDim == 128) && device.adapter().backend() == Backend.METAL
                 && device.capabilities().shaderFeatures().contains(GpuCapabilities.SUBGROUP_MATRIX_F16);
     }
 
     /** The kernel {@link #encode(GpuCommandEncoder, GpuBuffer, GpuBuffer, GpuBuffer, GpuBuffer, Shape)} runs for {@code s}. */
     String fusedKernel(Shape s) { return shortDecode(s) ? "decode.short" : decodes(s) ? "decode" : matrixPath(s.headDim()) ? "flash.simdgroup" : "flash"; }
 
-    private boolean compactStaging;
+    enum Staging { PROFILE, COMPACT, STAGED }
+    private Staging override = Staging.PROFILE;
 
-    /** Test each compact implementation even on devices where the preferred implementation fits. */
-    void useCompactStaging() {
+    /** Exercise either supported implementation independently of the registered profile. */
+    void stagingForTest(Staging mode) {
         if (!fused.isEmpty() || !backwardPipelines.isEmpty() || !matrixBackwardQ.isEmpty() || !matrixBackwardKV.isEmpty())
             throw new IllegalStateException("attention staging pipelines are already compiled");
-        compactStaging = true;
+        override = mode;
     }
 
-    private KernelVariants portableStaging(String name, List<Access> accesses) {
+    private boolean staged(boolean preference) {
+        return override == Staging.PROFILE ? preference : override == Staging.STAGED;
+    }
+
+    private KernelVariants portableStaging(String name, List<Access> accesses, boolean staged) {
         var types = Set.of(GpuCapabilities.FP32);
-        var compact = GemmF16.KERNELS.pipeline(name, accesses, types, Set.of());
+        var compact = GemmF16.KERNELS.pipeline(name, accesses, types, Set.of(), mathConstants);
         if (device.adapter().backend() == Backend.MOCK) return KernelVariants.single(compact);
-        if (compactStaging) return KernelVariants.staging(compact);
-        var fast = GemmF16.KERNELS.pipeline(name + "_fast", accesses, types, Set.of());
+        if (!staged) return KernelVariants.staging(compact);
+        var fast = GemmF16.KERNELS.pipeline(name + "_fast", accesses, types, Set.of(), mathConstants);
         return KernelVariants.staging(fast, compact);
     }
 
-    private KernelVariants matrixStaging(String source, String entry, String abi, List<Access> accesses) {
+    private KernelVariants matrixStaging(String source, String entry, String abi, List<Access> accesses, boolean staged) {
         var slots = new java.util.ArrayList<BindingLayout.BufferBinding>();
         for (int i = 0; i < accesses.size(); i++) slots.add(new BindingLayout.BufferBinding(i, accesses.get(i), 4));
         var layout = new BindingLayout(slots, GemmF16.KERNELS.parameterBytes(abi));
         var compact = matrixDescriptor(source, entry, layout, false);
-        return compactStaging ? KernelVariants.staging(compact)
+        return !staged ? KernelVariants.staging(compact)
                 : KernelVariants.staging(matrixDescriptor(source, entry, layout, true), compact);
     }
 
@@ -295,11 +308,11 @@ public final class AttentionF16 implements AutoCloseable {
             boolean wide = d == 128 && device.adapter().backend() == Backend.VULKAN
                     && caps.maxGroupThreads() >= 256 && caps.maxGroupSize().x() >= 256;
             String flashName = "attn_flash_" + d + (wide ? "_wide" : "") + suffix;
-            var list = new java.util.ArrayList<>(List.of(portableStaging(flashName, FLASH_ACCESSES),
-                    KernelVariants.single(GemmF16.KERNELS.pipeline("attn_combine" + suffix, COMBINE_ACCESSES, types, Set.of()))));
+            var list = new java.util.ArrayList<>(List.of(portableStaging(flashName, FLASH_ACCESSES, staged(staging.forward())),
+                    KernelVariants.single(GemmF16.KERNELS.pipeline("attn_combine" + suffix, COMBINE_ACCESSES, types, Set.of(), mathConstants))));
             if (matrixPath(d)) {
                 String abi = "attn_flash_" + d + suffix;
-                list.add(matrixStaging("attn_flash_simdgroup", abi + "_simdgroup", abi, FLASH_ACCESSES));
+                list.add(matrixStaging("attn_flash_simdgroup", abi + "_simdgroup", abi, FLASH_ACCESSES, staged(d == 64 && staging.matrixForward64())));
             }
             return PipelineSet.compileVariants(device, list);
         });
@@ -323,9 +336,11 @@ public final class AttentionF16 implements AutoCloseable {
 
     private GpuComputePipeline compileDecodePipeline(DecodeVariant variant) {
         String suffix = variant.headDim() + (output() == Precision.FP32 ? "_f32" : "");
-        var constants = Map.<String, Object>of("ROW_TIER", variant.rowTier(), "USE_LENGTHS", variant.useLengths() ? 1 : 0);
+        var constants = new HashMap<>(mathConstants);
+        constants.put("ROW_TIER", variant.rowTier());
+        constants.put("USE_LENGTHS", variant.useLengths() ? 1 : 0);
         var types = Set.of(GpuCapabilities.FP32);
-        if (subgroups && device.capabilities().shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC)) {
+        if (!reproducible && subgroups && device.capabilities().shaderFeatures().contains(GpuCapabilities.SUBGROUP_ARITHMETIC)) {
             try {
                 return device.pipeline(GemmF16.KERNELS.pipeline("attn_decode_wave_" + suffix, DECODE_ACCESSES, types,
                         Set.of(GpuCapabilities.SUBGROUP_ARITHMETIC), constants));
@@ -339,7 +354,7 @@ public final class AttentionF16 implements AutoCloseable {
 
     private boolean shortDecode(Shape s) {
         var caps = device.capabilities();
-        return !shortDecodeUnsupported && device.adapter().backend() == Backend.METAL && s.headDim() == 128 && decodes(s) && s.keys() <= 512
+        return !reproducible && !shortDecodeUnsupported && device.adapter().backend() == Backend.METAL && s.headDim() == 128 && decodes(s) && s.keys() <= 512
                 && caps.minSubgroupSize() == 32 && caps.maxSubgroupSize() == 32
                 && caps.maxGroupThreads() >= 512 && caps.maxGroupSize().x() >= 512
                 && caps.shaderFeatures().containsAll(SHORT_FEATURES);
@@ -659,26 +674,30 @@ public final class AttentionF16 implements AutoCloseable {
         return encoder;
     }
 
-    private final Map<Integer, PipelineSet> backwardPipelines = new HashMap<>();
+    private record BackwardVariant(int dim, boolean kv, boolean q) {}
+    private final Map<BackwardVariant, PipelineSet> backwardPipelines = new HashMap<>();
 
     private static final List<Access> BWD_Q_ACCESSES = List.of(Access.READ, Access.READ, Access.READ, Access.READ,
             Access.READ, Access.READ, Access.READ_WRITE);
     private static final List<Access> BWD_KV_ACCESSES = List.of(Access.READ, Access.READ, Access.READ, Access.READ,
             Access.READ, Access.READ, Access.READ_WRITE, Access.READ_WRITE);
 
-    PipelineSet backwardPipelines(int variant) {
+    PipelineSet backwardPipelines(int variant, int keys) {
         if (closed) throw new IllegalStateException("closed");
-        return backwardPipelines.computeIfAbsent(variant, d -> {
+        var selection = new BackwardVariant(variant, staged(staging.backwardKv().contains(keys)), staged(staging.backwardQ().contains(keys)));
+        return backwardPipelines.computeIfAbsent(selection, route -> {
+            int d = route.dim();
             var types = Set.of(GpuCapabilities.FP32);
             var dot = GemmF16.KERNELS.pipeline(output() == Precision.FP32 ? "attn_bwd_dot" : "attn_bwd_dot_h",
                     List.of(Access.READ, Access.READ, Access.READ_WRITE, Access.READ), types, Set.of());
             return PipelineSet.compileVariants(device, List.of(KernelVariants.single(dot),
-                    portableStaging("attn_bwd_kv_" + d, BWD_KV_ACCESSES), portableStaging("attn_bwd_q_" + d, BWD_Q_ACCESSES)));
+                    portableStaging("attn_bwd_kv_" + d, BWD_KV_ACCESSES, route.kv()), portableStaging("attn_bwd_q_" + d, BWD_Q_ACCESSES, route.q())));
         });
     }
 
+    private record MatrixVariant(int dim, boolean staged) {}
     private boolean scalarBackward;
-    private final Map<Integer, GpuComputePipeline> matrixBackwardQ = new HashMap<>();
+    private final Map<MatrixVariant, GpuComputePipeline> matrixBackwardQ = new HashMap<>();
 
     /** Tests only: run the portable backward kernels even where the matrix ones would serve (1.12.1). */
     void useScalarBackward() { scalarBackward = true; }
@@ -688,22 +707,24 @@ public final class AttentionF16 implements AutoCloseable {
      * SIMD-group matrices, head dimension 64 or 128, and not reproducible mode.
      */
     boolean matrixBackward(Shape s) {
-        return !scalarBackward && matrixPath(s.headDim()) && !org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible();
+        return !scalarBackward && matrixPath(s.headDim());
     }
 
-    private final Map<Integer, GpuComputePipeline> matrixBackwardKV = new HashMap<>();
+    private final Map<MatrixVariant, GpuComputePipeline> matrixBackwardKV = new HashMap<>();
 
-    GpuComputePipeline matrixBackwardKV(int d) {
-        return matrixBackwardKV.computeIfAbsent(d, x -> {
+    GpuComputePipeline matrixBackwardKV(int d, int keys) {
+        var selection = new MatrixVariant(d, staged(staging.backwardKv().contains(keys)));
+        return matrixBackwardKV.computeIfAbsent(selection, x -> {
             String abi = "attn_bwd_kv_" + d;
-            return matrixStaging("attn_bwd_simdgroup", abi + "_simdgroup", abi, BWD_KV_ACCESSES).compile(device);
+            return matrixStaging("attn_bwd_simdgroup", abi + "_simdgroup", abi, BWD_KV_ACCESSES, x.staged()).compile(device);
         });
     }
 
-    GpuComputePipeline matrixBackwardQ(int d) {
-        return matrixBackwardQ.computeIfAbsent(d, x -> {
+    GpuComputePipeline matrixBackwardQ(int d, int keys) {
+        var selection = new MatrixVariant(d, staged(staging.backwardQ().contains(keys)));
+        return matrixBackwardQ.computeIfAbsent(selection, x -> {
             String abi = "attn_bwd_q_" + d;
-            return matrixStaging("attn_bwd_simdgroup", abi + "_simdgroup", abi, BWD_Q_ACCESSES).compile(device);
+            return matrixStaging("attn_bwd_simdgroup", abi + "_simdgroup", abi, BWD_Q_ACCESSES, x.staged()).compile(device);
         });
     }
 
@@ -756,7 +777,7 @@ public final class AttentionF16 implements AutoCloseable {
         checkLengths(lengths, lengthGroup, s.heads());
         var lens = lengths == null ? q : lengths;
         int variant = variant(s.headDim()), bq = backwardRows(variant);
-        var set = backwardPipelines(variant);
+        var set = backwardPipelines(variant, s.keys());
         var dotGrid = Grid.forThreads(device.capabilities(), rows, 256);
         byte[] params = ParameterLayout.of(GemmF16.KERNELS, "attn_bwd_kv_" + variant).block().u32("heads", s.heads()).u32("kvHeads", s.kvHeads())
                 .u32("queries", s.queries()).u32("keys", s.keys()).u32("headDim", s.headDim()).u32("cacheKeys", s.cacheKeys()).f32("scale", s.scale())
@@ -767,12 +788,12 @@ public final class AttentionF16 implements AutoCloseable {
         try (var dD = scratch(4 * (rows + lengthWords), "attention-backward-d")) {
             encoder.dispatch(set.get(0), Map.of(0, o, 1, dO, 2, dD, 3, lens), params, dotGrid.groups(), "attention.backward.dot");
             if (matrixBackward(s))
-                encoder.dispatch(matrixBackwardKV(variant), Map.of(0, q, 1, k, 2, v, 3, dO, 4, lse, 5, dD, 6, dK, 7, dV), params,
+                encoder.dispatch(matrixBackwardKV(variant, s.keys()), Map.of(0, q, 1, k, 2, v, 3, dO, 4, lse, 5, dD, 6, dK, 7, dV), params,
                         new Dimensions(Math.ceilDiv(s.keys(), 32), s.kvHeads(), 1), "attention.backward.kv.simdgroup");
             else encoder.dispatch(set.get(1), Map.of(0, q, 1, k, 2, v, 3, dO, 4, lse, 5, dD, 6, dK, 7, dV), params,
                     new Dimensions(Math.ceilDiv(s.keys(), 16), s.kvHeads(), 1), "attention.backward.kv");
             if (matrixBackward(s))
-                encoder.dispatch(matrixBackwardQ(variant), Map.of(0, q, 1, k, 2, v, 3, dO, 4, lse, 5, dD, 6, dQ), params,
+                encoder.dispatch(matrixBackwardQ(variant, s.keys()), Map.of(0, q, 1, k, 2, v, 3, dO, 4, lse, 5, dD, 6, dQ), params,
                         new Dimensions(Math.ceilDiv(rowsKv, 32), s.kvHeads(), 1), "attention.backward.q.simdgroup");
             else
                 encoder.dispatch(set.get(2), Map.of(0, q, 1, k, 2, v, 3, dO, 4, lse, 5, dD, 6, dQ), params,
@@ -800,7 +821,7 @@ public final class AttentionF16 implements AutoCloseable {
      */
     public AccuracyContract fusedContract() {
         return new AccuracyContract("AttentionF16 fused, " + output() + " O", List.of("FP16", "FP16", "FP16"), "FP32",
-                output() == Precision.FP32 ? "FP32" : "FP32 rounded once to half", AccuracyContract.Order.DEVICE,
+                output() == Precision.FP32 ? "FP32" : "FP32 rounded once to half", reproducible ? AccuracyContract.Order.FIXED : AccuracyContract.Order.DEVICE,
                 AccuracyContract.Bound.formula("|O - exact| <= sum_j (2 eps_max + eps_j) P_j |V_j| + (keys + 2 + 2 B) 2^-24 sum (P + dP) |V| "
                         + "+ rounding of acc / l and of O; eps_j = 2 max|dS| + (max - s_j + 2 max|dS|) 2^-24 + (B + 2) exp error, B the key blocks. "
                         + "Subgroup decode sums P in subgroup order. Direct short decode reorders the FP32 dot products, sums of P and sums of P V. "

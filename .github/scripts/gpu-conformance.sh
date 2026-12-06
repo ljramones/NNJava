@@ -13,13 +13,13 @@ if [[ "$backend" == lavapipe ]]; then
   vulkaninfo --summary | grep -E 'deviceName|driverInfo'
 fi
 
-mvn -B -ntp -pl nnjava-backend-vectrix-gpu -am "-Pgpu,$profile" "${loader[@]}" \
+mvn -B -ntp -pl nnjava-backend-gpu -am "-Pgpu,$profile" "${loader[@]}" \
   '-Dtest=*HardwareTest' -Dsurefire.failIfNoSpecifiedTests=false test
 # A missing backend profile must not turn a hardware run into a successful empty suite.
 python3 - <<'PYTHON'
 from pathlib import Path
 import xml.etree.ElementTree as ET
-reports = Path("nnjava-backend-vectrix-gpu/target/surefire-reports").glob("TEST-*HardwareTest.xml")
+reports = Path("nnjava-backend-gpu/target/surefire-reports").glob("TEST-*HardwareTest.xml")
 cases = [case for report in reports for case in ET.parse(report).iter("testcase")]
 executed = sum(case.find("skipped") is None for case in cases)
 overflow = [case for case in cases if case.get("classname", "").endswith(".GpuBatchedGradientHardwareTest")
@@ -53,8 +53,10 @@ mvn "${primitive_args[@]}" "${routing[@]}" "-Dnn.gpu.backend=$fixed_backend" tes
 python3 tools/check_fixed_conformance.py "$backend"
 python3 tools/check_primitive_reports.py "$backend" "$mode"
 
-mvn "${primitive_args[@]}" "-Dtest=$suite" -Dsurefire.failIfNoSpecifiedTests=false \
-  -Ddynamisgpu.test.attention.compact=true test
+for variant in compact staged; do
+  mvn "${primitive_args[@]}" "-Dtest=$suite" -Dsurefire.failIfNoSpecifiedTests=false \
+    "-Ddynamisgpu.test.attention.$variant=true" test
+done
 
 if [[ "$backend" == moltenvk ]]; then
   mvn "${primitive_args[@]}" -Dcompute.metal.required=true \

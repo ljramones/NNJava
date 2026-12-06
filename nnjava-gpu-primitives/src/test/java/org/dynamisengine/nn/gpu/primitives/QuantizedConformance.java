@@ -377,7 +377,10 @@ abstract class QuantizedConformance {
                             assertEquals(skinny, gemm.algorithm(kv, new QuantizedMatrix(Format.Q6K, 256, 1024, 4096)));
                         }
                     });
-                    reproducible.run(() -> assertEquals(tiled, gemm.algorithm(shape, w)));
+                    reproducible.run(() -> assertEquals(expected, gemm.algorithm(shape, w)));
+                    try (var exact = reproducible.call(() -> QuantizedGemm.create(device, input, output))) {
+                        ordinary.run(() -> assertEquals(tiled, exact.algorithm(shape, w)));
+                    }
                 }
             }
         }

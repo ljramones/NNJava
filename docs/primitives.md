@@ -4,9 +4,7 @@ The `nnjava-gpu-primitives` module owns the ML kernels, precision contracts and 
 
 With the pinned releases installed in `MAVEN_REPOSITORY`, run `python3 tools/build_gpu_shaders.py` after changing a Slang source. The Apple fidelity job verifies the generated Metal, SPIR-V and reflection files byte-for-byte.
 
-`nnjava-gpu-primitives` (module `org.dynamisengine.nn.gpu.primitives`) holds throughput kernels on the compute API,
-written in Slang and built with `dynamis-gpu-shaders`. Their contract is an accuracy bound, not bit-exactness. The
-exact GPU twins of Vectrix's kernels are vectrix-gpu.
+`nnjava-gpu-primitives` (module `org.dynamisengine.nn.gpu.primitives`) supplies exact and throughput kernels for `nnjava-backend-gpu`. Its Slang shaders are built with `dynamis-gpu-shaders`. Each primitive documents its numerical contract.
 
 | Primitive | Does | Since |
 |---|---|---|
@@ -600,9 +598,13 @@ try (Softmax softmax = Softmax.create(device, Precision.FP16)) {      // FP16 ou
 - **Measured:** the tests check every element on native Metal, MoltenVK and lavapipe. FP32 output stays within a
   quarter of the bound; FP16 output is dominated by its final rounding.
 
+An unmasked NaN score makes every visible softmax probability in its row NaN. Masked positions remain zero, and a masked NaN does not affect visible probabilities. Rows containing only negative infinity remain zero.
+
 ## `AttentionF16`
 
 `O = softmax(scale Q K^T + mask) V` for every head.
+- **Reproducible mode** is captured at primitive creation. Fused prefill and backward use portable fixed-order kernels. Decode uses the fixed reduction tree for short, long and batched queries. Software exponential and logarithm come from the DynamisGPU shader library.
+- **Long grouped-query decode** streams successive score tiles inside each split when needed. A 64-query-head, eight-KV-head sequence can cross 131,072 keys without exceeding the combine kernel's 1,024 splits.
 - **Layout:** Q is `[heads][queries][headDim]`, K and V `[kvHeads][cacheKeys][headDim]` (of which the first `keys` are
   attended), all FP16. O has the layout of Q, in FP16 or FP32.
 - **Grouped-query attention (1.11.0):** `kvHeads` divides `heads`; query head `h` reads KV head `h / (heads / kvHeads)`.
@@ -844,7 +846,7 @@ attention.encodeBatch(encoder, q, cache, layer, List.of(seqA, seqB, seqC), o, At
   serves the whole model.
 - **Steps:**
   - `reserve` grows a sequence by n tokens: it takes pages from the pool and records any copy on write.
-  - `write` stores one layer's new keys and values. Its strides take head-major and token-major sources.
+  - `write` stores one layer's keys and values. Overwriting a shared range after a fork or truncation first copies the affected pages in every layer. Its strides take head-major and token-major sources.
   - `truncate` shortens a sequence (a rejected speculation).
 - **Sharing:**
   - **`fork`:** shares all of a sequence's pages (reference counts): the mechanism prefix caching needs. The prefix
@@ -862,6 +864,7 @@ attention.encodeBatch(encoder, q, cache, layer, List.of(seqA, seqB, seqC), o, At
   snapshot on the next use. Recorded commands retain their original table. On the M4 Max, four layers of
   512-key decode with cached kernel metadata took 224 µs on the GPU with a private table upload per layer
   and 195 µs with the snapshot. Wall time fell from 343–347 to 290–293 µs in two runs each.
+- Captured writes can replay a stale page table or repeat a page copy after a fork. Use a fresh one-shot encoder for writes to shared pages. [Known recording limitations](https://github.com/ljramones/NNJava/issues/11)
 - **Batched decode (1.11.1):** `AttentionF16.encodeBatch` decodes a batch of sequences of different lengths, which may
   share pages, in one dispatch, as continuous batching needs.
   - **How:** group x of the decode kernel is the sequence. Its tokens and the offset of its pages come from a header
@@ -955,7 +958,7 @@ AdamW and SGD (momentum, Nesterov, weight decay) over FP32 parameters.
 - **FP16 copy (optional):** of the updated parameters, the weights a mixed-precision forward pass reads.
 - **Bit for bit `adamWReference` and `sgdReference`:** every operation rounds once, none fused.
   - **Division and square root:** correctly rounded on all three test backends (0 ULP measured).
-  - **vectrix-gpu's `GpuOptim`** holds twins that fuse two operations, as `Optimizer` does.
+  - **NNJava's `GpuOptim`** holds twins that fuse two operations, as `Optimizer` does.
 
 ### Attention: the training forward pass and the backward pass
 
@@ -1005,43 +1008,30 @@ AdamW and SGD (momentum, Nesterov, weight decay) over FP32 parameters.
 
 DynamisGPU and NNJava timing steps acquire the same exclusive host lock at `/tmp/dynamis-gpu-benchmark.lock`.
 A second run waits until the holder exits, including when the runner accounts have different temporary directories.
-A local timing command can use `python3 scripts/with-benchmark-lock.py -- COMMAND ...`.
+Use `scripts/with-benchmark-lock.py` from the pinned DynamisGPU workflow checkout for local calibration.
 
-Native Metal and Vulkan select fast or compact staging per kernel. Native Metal queries the compiled pipeline.
-Vulkan checks specialized SPIR-V before creation and uses the executable statistic when the driver exposes it.
-The correctness suite runs preferred and compact staging in both validation and fidelity CI.
+#### M4 Max staging calibration
 
-The M4 Max fidelity job checks the pipelines dispatched for 32 heads, 2,048 causal tokens and head dimension 128
-with FP16 output and validation disabled. It checks the compiled bundle and entry point for the fused forward
-pass and both backward stages (KV and Q). The trace also records the shared-memory requirement against the
-32,768-byte device limit. In bytes, forward/KV/Q measured 23,808/30,848/26,624 on Metal and
-24,896/22,912/22,912 on MoltenVK. Forcing compact staging fails all three identity checks on each backend.
+The table gives staged / compact GPU milliseconds for 32 causal heads, head dimension 128 and FP16 output. Each pair ran under the shared lock on NNJava `2381ec5`, with a fresh JVM for each configuration. The second sweep reversed variant, backend and token-count order. Each process warmed up twice, then profiled five individual submissions and reported the median per dispatch. Cells are medians of the JVM medians. Metal at 512 and MoltenVK at 2,048 had four additional alternating pairs. Dispatch timestamps include profiler overhead and the two gradient times need not add up to the unprofiled backward gate.
 
-| M4 Max path | Preferred time across sessions (ms) | Forced compact, three fresh JVMs (ms) | Fidelity check |
-|---|---:|---:|---|
-| Metal fused forward | 5.08–5.09 in the paired runs | 4.60, 4.60, 4.61 | Preferred pipeline |
-| Metal backward | 37.49–39.63 | 65.88, 66.24, 66.15 | Preferred KV/Q and ≤52 ms |
-| MoltenVK fused forward | 9.36–9.56 | 14.62, 14.81, 14.74 | Preferred pipeline and ≤12 ms |
-| MoltenVK backward | 158.83–185.80 | 168.60, 168.38, 168.58 | Preferred KV/Q; log the median of three warmed batches |
+| Backend | Tokens | Forward | Forward with LSE | dK/dV | dQ |
+|---|---:|---:|---:|---:|---:|
+| metal | 512 | 0.70 / 0.63 | 0.64 / 0.62 | 2.65 / 3.98 | 1.55 / 1.72 |
+| metal | 1,024 | 1.44 / 1.28 | 1.43 / 1.28 | 5.83 / 12.10 | 4.27 / 5.30 |
+| metal | 2,048 | 5.08 / 4.68 | 5.09 / 4.68 | 31.63 / 45.24 | 25.63 / 64.41 |
+| metal | 4,096 | 19.82 / 18.31 | 19.85 / 18.22 | 122.43 / 177.36 | 89.52 / 256.05 |
+| metal | 8,192 | 77.58 / 72.21 | 77.61 / 72.15 | 482.80 / 705.66 | 329.89 / 1018.67 |
+| moltenvk | 512 | 0.65 / 1.02 | 0.65 / 1.02 | 2.03 / 0.89 | 1.52 / 2.10 |
+| moltenvk | 1,024 | 2.42 / 3.76 | 2.41 / 3.75 | 22.04 / 18.39 | 15.22 / 10.78 |
+| moltenvk | 2,048 | 9.42 / 14.86 | 9.40 / 14.81 | 98.97 / 102.82 | 71.22 / 58.52 |
+| moltenvk | 4,096 | 37.83 / 60.96 | 37.87 / 60.84 | 391.91 / 416.81 | 280.51 / 235.27 |
+| moltenvk | 8,192 | 151.21 / 247.48 | 151.26 / 247.62 | 1455.39 / 1698.85 | 1034.97 / 962.50 |
 
-For the two timing limits, the midpoint between the slowest preferred run and fastest forced-compact run
-is 52.76 ms on Metal backward and 12.09 ms on MoltenVK forward. MoltenVK backward's compact samples fall
-inside its preferred envelope. Metal forward's compact samples were faster in this calibration.
+The Metal profile uses compact forward at head dimension 128 and staged backward. For dimension 64, both FP16 and FP32 output use staged forward. Two supplemental locked sweeps covered the other three native Metal forward entry points at the same five lengths. At 4,096 tokens, the two FP16 runs at dimension 64 measured 6.50/6.83 and 6.49/6.87 ms (staged/compact). The FP32 runs measured 6.54/6.90 and 6.49/6.84 ms. At dimension 128, FP32 measured 19.87/18.39 and 19.81/18.31 ms. The shared staged shader serves both dimension-64 entries. On MoltenVK, forward prefers staged. dK/dV prefers staged from 4,096 keys and compact below that. At 2,048 its results overlapped across six pairs. dQ prefers staged up to 512 keys and compact thereafter. Devices without a matching profile use compact staging. The compiled memory requirements still govern eligibility.
 
-The preferred envelope includes 13 CI sessions across multiple commits with the same attention kernels.
-Three examples, in Metal backward / MoltenVK forward / MoltenVK backward order, were 37.99 / 9.56 / 158.83,
-39.63 / 9.52 / 159.79 and 38.04 / 9.42 / 183.09 ms. A matched run on unchanged main reached 185.80 ms.
-[First session](https://github.com/ljramones/DynamicGPU/actions/runs/47454037698) ·
-[Second session](https://github.com/ljramones/DynamicGPU/actions/runs/47463495087) ·
-[Third session](https://github.com/ljramones/DynamicGPU/actions/runs/47473648699/attempts/2) ·
-[Matched control](https://github.com/ljramones/DynamicGPU/pull/17#issuecomment-7430882539)
+To repeat a measurement on the calibration runner, invoke `-Dtest=StagingCalibration#calibrate` in the GPU profile with `-Dstaging.backend=metal` or `moltenvk`, `-Dstaging.tokens=2048`, and `-Ddynamisgpu.test.attention.staged=true` or `-Ddynamisgpu.test.attention.compact=true`. Run each invocation in a fresh JVM under the shared lock. The forced staging settings exercise both Metal matrix forward variants.
 
-Calibration used the same M4 Max, benchmark lock, input and warmed best-of-four GPU submission measurement
-as CI. Each backend ran in a fresh JVM in compact/preferred/compact/preferred/compact order, alternating the
-backend order between rounds. For compact runs, use the matching hardware profile and the existing
-`MetalAttentionTest#benchmark` or `VulkanAttentionTest#benchmark` with `-Dgemm.benchmark=true` and
-`-Ddynamisgpu.test.attention.compact=true`. Both the compact benchmark and the preferred fidelity job report a three-batch MoltenVK backward median. Each CI timing step logs load averages,
-the top five CPU processes and Docker VM state.
+The fidelity job checks the selected pipelines at all five lengths. It also times 2,048 tokens, with limits of 52 ms for Metal backward and 12 ms for MoltenVK fused forward. On the updated profile, fused forward / backward measured 4.64 / 37.69 ms on Metal and 9.42 / 167.88 ms on MoltenVK. The correctness jobs exercise the profile and both forced staging choices when supported. Previous measurements and the reasoning behind the timing limits are in the [pre-N1 fidelity baselines](https://github.com/ljramones/NNJava/blob/2381ec533b78563304c244931615101de399a5f3/docs/primitives.md#attention-fidelity-baselines).
 
 | Tokens | Restored Metal fused forward | Restored Metal backward |
 |---:|---:|---:|

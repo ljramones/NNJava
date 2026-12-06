@@ -1,9 +1,6 @@
 # NNJava Multi Module Design
 
-Organize NNJava by capabilities that applications can select independently. Keep
-model construction independent of numerical providers, and let the upstream stack
-supply the mathematics: Vectrix on the CPU, and on the GPU both vectrix-gpu (exact
-twins) and DynamisGPU's primitives (throughput kernels). The initial module extraction is implemented.
+Organize NNJava by capabilities that applications can select independently. Model construction is independent of numerical providers. NNJava owns the neural kernels on CPU and GPU. Vectrix supplies CPU math and DynamisGPU supplies general compute kernels and device execution.
 The [migration guide](module-migration.md) records JPMS names and current GPU limits.
 
 ## Maven modules and planned extensions
@@ -20,7 +17,7 @@ The optional GPU adapter implements the subset in the migration guide.
 | Artifact                     | Responsibility                                                                                                                               | Internal dependencies                                                                                                                  |
 |------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
 | `nnjava-core`                | Tensor metadata and ownership, Ops, autograd, execution contexts, backend SPI, neutral model/state contracts.                                | None                                                                                                                                   |
-| `nnjava-backend-vectrix`     | CPU numerical adapter and provider registration using `vectrix-core` and `vectrix-ml` 4.1.x (not the `vectrix` compatibility artifact).      | core                                                                                                                                   |
+| `nnjava-backend-vectrix`     | CPU numerical adapter and provider registration using Vectrix core math and `nnjava-cpu-kernels`.      | core                                                                                                                                   |
 | `nnjava-nn`                  | Parameters, modules, layer configurations, dense networks, composition, and NN builders.                                                     | core                                                                                                                                   |
 | `nnjava-transformer`         | Attention, positional components, decoder/encoder building blocks, KV caches, and language-model builders.                                   | core, nn                                                                                                                               |
 | `nnjava-generation`          | Token-based generation, sampling/logits processors, inference sessions, streaming, and batching/cache orchestration.                         | core, nn, transformer; no training or tokenizer dependency                                                                             |
@@ -31,24 +28,12 @@ The optional GPU adapter implements the subset in the migration guide.
 | `nnjava-pretrained`          | Optional explicit family configuration/weight adapters; initial standard HF Llama safetensors path.                                          | io, transformer; no concrete backend, tokenizer, training or data module                                                                |
 | `nnjava-inference` | Optional local text-model loading, tokenizer compatibility, text streaming/stops/cancellation and ownership facade. | pretrained, generation, tokenizers; no concrete provider, training or data dependency |
 | `nnjava-training`            | Losses, optimizers, schedules, metrics, Trainer, token-loss/adapter training helpers, callbacks, and full training checkpoint orchestration. | core, nn, data, io; transformer integration via public model interfaces                                                                |
-| `nnjava-backend-vectrix-gpu` | Optional GPU adapter with an exact mode (vectrix-gpu) and a throughput mode (`nnjava-gpu-primitives`), on the DynamisGPU runtime.           | core; `vectrix-gpu`, `nnjava-gpu-primitives`, `dynamis-gpu-api`. The application adds `dynamis-gpu-metal` and/or `dynamis-gpu-vulkan` |
+| `nnjava-backend-gpu` | Optional GPU adapter with an exact FP32 mode and a throughput mode (`nnjava-gpu-primitives`), on the DynamisGPU runtime.           | core; `nnjava-gpu-primitives`, `dynamis-gpu-kernels`, `dynamis-gpu-api`. The application adds `dynamis-gpu-metal` and/or `dynamis-gpu-vulkan` |
 | `nnjava`                     | Convenience starter assembling the CPU framework for applications that want a single dependency.                                             | CPU capability modules above                                                                                                           |
 | `nnjava-bom`                 | Align NNJava artifacts and tested numerical-provider versions. No runtime code.                                                              | Version constraints only                                                                                                               |
 | `nnjava-examples`            | Runnable classical architectures, LM construction/pretraining, pretrained inference, and adaptation through public APIs.                     | Selected nn, transformer, generation, tokenizers, data, io, training, and backend modules                                              |
 
-The GPU adapter depends on DynamisGPU directly:
-
-- **The runtime:** buffers, arenas, submissions, recording and strided views.
-- **The throughput kernels:** `nnjava-gpu-primitives`.
-
-vectrix-gpu supplies the exact twins and itself depends only on `dynamis-gpu-api`.
-
-The division of work:
-
-- **NNJava:** model and tensor semantics.
-- **Vectrix and vectrix-gpu:** CPU kernels and their exact GPU twins.
-- **DynamisGPU:** the runtime and the throughput kernels. NNJava should request missing kernels
-  upstream rather than maintain a competing ML shader collection.
+`nnjava-backend-gpu` runs both exact and throughput neural kernels from `nnjava-gpu-primitives`. It uses `dynamis-gpu-kernels` for general operations and DynamisGPU for buffers, submission and replay.
 
 A minimal inference application can select core, nn, transformer, io, and a backend.
 It should not need training or dataset infrastructure. The convenience starter can
@@ -156,6 +141,4 @@ The CPU build uses Vectrix 4.1.0; the optional GPU adapter pins DynamisGPU 1.14.
 Model and builder design can proceed independently of GPU integration. The
 [main roadmap](roadmap.md) records implemented milestones and remaining work.
 
-JPMS names were decided and implemented during R1; see the migration guide. The numerical dependencies are named
-modules: `org.dynamisengine.vectrix`, `org.dynamisengine.vectrix.ml`,
-`org.dynamisengine.vectrix.compute` (vectrix-gpu) and `org.dynamisengine.gpu.*`.
+The GPU adapter's JPMS name is `org.dynamisengine.nn.backend.gpu`. The [migration guide](module-migration.md) lists the framework modules.

@@ -197,7 +197,7 @@ public final class TrainingBenchmark {
                             "optimizer","AdamW lr=.001, beta=.9/.999, eps=1e-4, decay=.01; warmup/cosine(2,100,.1); clip=1",
                             "precision","FP32 forward/backward/parameters/optimizer state; no quantization, FP16/BF16 training or inference caches",
                             "reference_steps",REFERENCE_STEPS,"reference_execution","ordinary CPU without activation checkpointing","warmups",warmups,"iterations",iterations,"correctness",errors.report(),"samples",samples,"diagnostics",observed,
-                            "context_open_ns",openNanos,"first_step_ns",cold,"vectrix","5.0.0-alpha.2","dynamisgpu",provider.equals("vectrix")?null:"2.0.0-alpha.3",
+                            "context_open_ns",openNanos,"first_step_ns",cold,"vectrix","5.0.0-alpha.2","dynamisgpu",provider.equals("vectrix")?null:"2.0.0-alpha.4",
                             "java",System.getProperty("java.runtime.version"),"jvm_arguments",ManagementFactory.getRuntimeMXBean().getInputArguments(),
                             "os",System.getProperty("os.name"),"arch",System.getProperty("os.arch"),"processors",Runtime.getRuntime().availableProcessors(),
                             "scope","Small deterministic library workload, not real-model pretraining throughput. One measured step includes host batch/mask creation, uploads, forward/backward, accumulation, clipping, metrics/readbacks, AdamW and synchronization. CPU reference, initial weight loading, snapshots/checkpoint IO and diagnostics are outside timing. Kernels may already be cached.");

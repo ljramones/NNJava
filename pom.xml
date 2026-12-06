@@ -24,7 +24,7 @@
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <vectrix.version>5.0.0-alpha.2</vectrix.version>
-        <dynamisgpu.version>2.0.0-alpha.3</dynamisgpu.version>
+        <dynamisgpu.version>2.0.0-alpha.4</dynamisgpu.version>
         <vectrix.classifier></vectrix.classifier>
         <nn.jvm.args></nn.jvm.args>
         <junit.version>5.11.0</junit.version>
@@ -81,7 +81,7 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>nnjava-backend-vectrix-gpu</artifactId>
+                <artifactId>nnjava-backend-gpu</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -284,7 +284,7 @@
             <id>gpu</id>
             <modules>
                 <module>nnjava-gpu-primitives</module>
-                <module>nnjava-backend-vectrix-gpu</module>
+                <module>nnjava-backend-gpu</module>
             </modules>
         </profile>
         <profile>

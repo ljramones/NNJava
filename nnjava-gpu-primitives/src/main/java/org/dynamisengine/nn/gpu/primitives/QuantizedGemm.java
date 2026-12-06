@@ -65,6 +65,7 @@ public final class QuantizedGemm implements AutoCloseable {
     /** Pipelines by algorithm, format, block size and (SKINNY) rows tier, compiled on first use. */
     private final Map<String, GpuComputePipeline> pipelines = new java.util.HashMap<>();
     private final boolean dispatch;
+    private final boolean reproducible = KitOptions.current().reproducible();
     private final Set<PrimitiveRoute> routes;
     private final boolean fusedQ4k;
     private final boolean packedSingle;
@@ -160,14 +161,14 @@ public final class QuantizedGemm implements AutoCloseable {
      */
     public Algorithm algorithm(Shape s) {
         if (!dispatch) return algorithms.getFirst();
-        return s.m() <= SKINNY_MAX_M && !KitOptions.current().reproducible() ? Algorithm.SKINNY : Algorithm.TILED;
+        return s.m() <= SKINNY_MAX_M && !reproducible ? Algorithm.SKINNY : Algorithm.TILED;
     }
 
     /** The algorithm {@link #encode} runs for {@code s} and the weights {@code w}. @since 1.15.0 */
     public Algorithm algorithm(Shape s, QuantizedMatrix w) {
         Checks.notNull(w, "weights");
         if (!dispatch) return algorithms.getFirst();
-        return !KitOptions.current().reproducible() && s.m() <= skinnyMaxM(w.format(), s)
+        return !reproducible && s.m() <= skinnyMaxM(w.format(), s)
                 ? Algorithm.SKINNY : Algorithm.TILED;
     }
 

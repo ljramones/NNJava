@@ -69,7 +69,7 @@ def main():
             installed = repository / Path(name).relative_to("maven")
             if not installed.is_file() or digest(installed) != digest(bundle / name): raise ValueError("Installed release differs: " + name)
             checks[name] = digest(installed)
-        if item["packaging"] == "jar" and item["artifact"] != "nnjava-backend-vectrix-gpu":
+        if item["packaging"] == "jar" and item["artifact"] != "nnjava-backend-gpu":
             jars.append(repository / manifest["group"].replace(".", "/") / item["artifact"] / info["version"] / f"{item['artifact']}-{info['version']}.jar")
     group = repository / "org/dynamisengine"
     jars.append(group / "vectrix-core/5.0.0-alpha.2/vectrix-core-5.0.0-alpha.2.jar")
