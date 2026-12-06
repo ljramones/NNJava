@@ -104,6 +104,209 @@ abstract class AttentionConformance {
         }
     }
 
+    /** Paired release comparison uses this same method unchanged on both revisions. */
+    @Test void unchangedPagedDecodeSubmissionCost() {
+        Assumptions.assumeTrue(Boolean.getBoolean("nnjava.replay.benchmark"));
+        var shape = Shape.of(32, 1, 512, 128).withKvHeads(8).asCausal();
+        try (var a = attention(Precision.FP16);
+             var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 8, 128, 32, 16));
+             var seq = cache.newSequence(); var setup = device.encoder(); var step = device.encoder();
+             var input = buffer(8 * 128 * 2); var q = buffer(shape.qBytes()); var o = buffer(shape.oBytes(Precision.FP16))) {
+            cache.reserve(setup, seq, 512);
+            setup.fill(q, 0).fill(input, 0).fill(cache.keys(0), 0).fill(cache.values(0), 0);
+            try (var job = device.queue().submit(setup)) { assertTrue(job.await(WAIT)); }
+            cache.write(step, 0, seq, 511, input, input, 1, 128, 128);
+            a.encode(step, q, cache, 0, seq, o, shape);
+            try (var recording = step.record()) {
+                long[] host = new long[900], total = new long[900];
+                for (int i = -100; i < host.length; i++) {
+                    long start = System.nanoTime();
+                    try (var job = device.queue().submit(recording)) {
+                        long submitted = System.nanoTime();
+                        assertTrue(job.await(WAIT));
+                        if (i >= 0) {
+                            host[i] = submitted - start;
+                            total[i] = System.nanoTime() - start;
+                        }
+                    }
+                }
+                java.util.Arrays.sort(host);
+                java.util.Arrays.sort(total);
+                System.out.printf("unchanged paged decode (%s): host %d ns, submit+wait %d ns%n",
+                        device.adapter().backend(), host[450], total[450]);
+            }
+        }
+    }
+
+    private void submit(GpuRecording recording) {
+        try (var done = device.queue().submit(recording)) { assertTrue(done.await(WAIT)); }
+    }
+
+    private void submit(GpuCommandEncoder encoder) {
+        try (var done = device.queue().submit(encoder)) { assertTrue(done.await(WAIT)); }
+    }
+
+    private void assertStale(GpuRecording recording) {
+        var before = device.queue().stats();
+        assertEquals(ComputeException.Code.STALE_RECORDING, assertThrows(ComputeException.class, () -> device.queue().submit(recording)).code());
+        assertEquals(before, device.queue().stats(), "no work submitted");
+    }
+
+    private int firstWord(PagedKvCache cache, PagedKvCache.Sequence sequence) {
+        try (var read = device.encoder()) {
+            var result = read.download(cache.keys(0));
+            submit(read);
+            return ByteBuffer.wrap(result.bytes()).order(ByteOrder.nativeOrder()).getInt(sequence.pages()[0] * 32 * 4);
+        }
+    }
+
+    @Test void forkRejectsCapturedWriteAndRecapturePreservesTheChild() {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 2));
+             var parent = cache.newSequence(); var input = buffer(4); var setup = device.encoder(); var step = device.encoder()) {
+            cache.reserve(setup, parent, 1);
+            setup.fill(input, 11);
+            submit(setup);
+            cache.write(step, 0, parent, 0, input, input, 1, 2, 2);
+            try (var old = step.record()) {
+                submit(old);
+                try (var child = cache.fork(parent); var change = device.encoder(); var next = device.encoder()) {
+                    change.fill(input, 99);
+                    submit(change);
+                    assertStale(old);
+                    assertEquals(11, firstWord(cache, child));
+                    cache.write(next, 0, parent, 0, input, input, 1, 2, 2);
+                    try (var fresh = next.record()) { submit(fresh); }
+                    assertEquals(99, firstWord(cache, parent));
+                    assertEquals(11, firstWord(cache, child));
+                }
+            }
+        }
+    }
+
+    @Test void pagedReadsRejectRecycledPagesAndBatchTracksEveryMember() {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 3));
+             var first = cache.newSequence(); var last = cache.newSequence(); var other = cache.newSequence();
+             var a = attention(Precision.FP16); var q = buffer(8); var o = buffer(8);
+             var setup = device.encoder(); var read = device.encoder(); var batch = device.encoder()) {
+            cache.reserve(setup, first, 1);
+            cache.reserve(setup, last, 33);
+            setup.fill(q, 0).fill(cache.keys(0), 0).fill(cache.values(0), 0);
+            submit(setup);
+            a.encode(read, q, cache, 0, last, o, Shape.of(1, 1, 33, 2));
+            a.encodeBatch(batch, q, cache, 0, List.of(first, last), o, new AttentionF16.DecodeBatch(1, 1, 1, 2, 1, true));
+            try (var single = read.record(); var both = batch.record(); var fork = cache.fork(last);
+                 var more = device.encoder()) {
+                cache.reserve(more, first, 1);
+                submit(single);
+                submit(both);
+                fork.close();
+                int freed = last.pages()[1];
+                cache.truncate(last, 1);
+                cache.reserve(more, other, 1);
+                assertEquals(freed, other.pages()[0]);
+                assertStale(single);
+                assertStale(both);
+            }
+        }
+    }
+
+    @Test void unchangedReadSurvivesAppendButRejectsPageRemapAndPoolRebinding() {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 2));
+             var seq = cache.newSequence(); var q = buffer(4); var o = buffer(4);
+             var a = attention(Precision.FP16); var init = device.encoder(); var step = device.encoder()) {
+            cache.reserve(init, seq, 1);
+            init.fill(q, 0).fill(cache.keys(0), 0).fill(cache.values(0), 0);
+            submit(init);
+            a.encode(step, q, cache, 0, seq, o, Shape.of(1, 1, 1, 2));
+            try (var read = step.record(); var more = device.encoder()) {
+                cache.reserve(more, seq, 1);
+                submit(read);
+                read.bind(0, 1, cache.values(0));
+                assertStale(read);
+                // Capture again to remove all binding edits, including edits unsupported by some kernels.
+                try (var fresh = device.encoder()) {
+                    a.encode(fresh, q, cache, 0, seq, o, Shape.of(1, 1, 2, 2));
+                    try (var recording = fresh.record(); var sibling = cache.fork(seq)) {
+                        submit(recording);
+                        cache.reserve(more, seq, 1);
+                        submit(more);
+                        assertStale(recording);
+                    }
+                }
+            }
+        }
+    }
+
+    private byte[] writePosition(int pos, int capacity) {
+        return ParameterLayout.of(GemmF16.KERNELS, "kv_write").block()
+                .u32("kvHeads", 1).u32("headDim", 2).u32("tokens", 1).u32("position", pos)
+                .u32("pageSize", 32).u32("headStride", 2).u32("tokenStride", 2).u32("gridX", 1)
+                .u32("reservedTokens", capacity).bytes();
+    }
+
+    @Test void editedWritesStayWithinOriginallyPrivatePagesAndCanAdvanceAfterReserve() {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 2));
+             var parent = cache.newSequence(); var input = buffer(4); var setup = device.encoder()) {
+            cache.reserve(setup, parent, 32);
+            setup.fill(input, 99).fill(cache.keys(0), 0);
+            submit(setup);
+            try (var child = cache.fork(parent); var step = device.encoder(); var more = device.encoder()) {
+                cache.reserve(step, child, 1);
+                cache.write(step, 0, child, 32, input, input, 1, 2, 2);
+                try (var recording = step.record()) {
+                    submit(recording);
+                    recording.parameters(0, writePosition(0, 64));
+                    assertStale(recording);
+                    recording.parameters(0, writePosition(33, 64));
+                    assertStale(recording);
+                    for (int pos = 33; pos < 36; pos++) {
+                        cache.reserve(more, child, 1);
+                        recording.parameters(0, writePosition(pos, 64));
+                        submit(recording);
+                    }
+                    assertEquals(0, firstWord(cache, parent));
+                    child.close();
+                    assertStale(recording);
+                }
+            }
+        }
+    }
+
+    @Test void replayOfRecapturedCopyKeepsPreviouslyAppendedTokens() {
+        try (var cache = PagedKvCache.create(device, new PagedKvCache.Config(1, 1, 2, 32, 2));
+             var parent = cache.newSequence(); var input = buffer(4); var setup = device.encoder()) {
+            cache.reserve(setup, parent, 1);
+            setup.fill(cache.keys(0), 0).fill(cache.values(0), 0).fill(input, 11);
+            cache.write(setup, 0, parent, 0, input, input, 1, 2, 2);
+            submit(setup);
+            try (var child = cache.fork(parent); var step = device.encoder(); var more = device.encoder()) {
+                cache.write(step, 0, parent, 0, input, input, 1, 2, 2);
+                try (var recording = step.record()) {
+                    submit(recording);
+                    cache.reserve(more, parent, 1);
+                    more.fill(input, 99);
+                    submit(more);
+                    recording.parameters(0, writePosition(1, 32));
+                    submit(recording);
+                    try (var another = device.encoder()) {
+                        cache.reserve(another, parent, 1);
+                        another.fill(input, 77);
+                        submit(another);
+                    }
+                    recording.parameters(0, writePosition(2, 32));
+                    submit(recording);
+                    try (var read = device.encoder()) {
+                        var result = read.download(cache.keys(0));
+                        submit(read);
+                        var words = ByteBuffer.wrap(result.bytes()).order(ByteOrder.nativeOrder()).asIntBuffer();
+                        assertEquals(99, words.get(parent.pages()[0] * 32 + 1), "previously appended token");
+                        assertEquals(77, words.get(parent.pages()[0] * 32 + 2));
+                    }
+                }
+            }
+        }
+    }
+
     @Test void replayedKvPositionWritesOnlyTheLastReservedToken() {
         var layout = ParameterLayout.of(GemmF16.KERNELS, "kv_write");
         var config = new PagedKvCache.Config(1, 1, 2, 32, 1);
@@ -116,7 +319,7 @@ abstract class AttentionConformance {
             try (var recorded = step.record()) {
                 var bytes = layout.block().u32("kvHeads", 1).u32("headDim", 2).u32("tokens", 1).u32("position", 0)
                         .u32("pageSize", 32).u32("headStride", 2).u32("tokenStride", 2).u32("gridX", 1)
-                        .u32("reservedTokens", 7).bytes();
+                        .u32("reservedTokens", 32).bytes();
                 ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(layout.offset("position"), 6);
                 recorded.parameters(0, bytes);
                 try (var job = device.queue().submit(recorded)) { assertTrue(job.await(WAIT)); }
@@ -1082,6 +1285,21 @@ abstract class AttentionConformance {
                     trace.require("attention.flash", "attn_flash_128_wide_fast", "attn_flash_128_wide");
                     trace.require("attention.backward.kv", tokens >= 4096 ? "attn_bwd_kv_128_fast" : "attn_bwd_kv_128", "attn_bwd_kv_128");
                     trace.require("attention.backward.q", tokens <= 512 ? "attn_bwd_q_128_fast" : "attn_bwd_q_128", "attn_bwd_q_128");
+                }
+            }
+        }
+    }
+
+    @Test void m4MaxMatrixForwardRoutesByHeadDimensionForBothOutputTypes() {
+        Assumptions.assumeTrue(Boolean.getBoolean("dynamisgpu.attention.fidelityGate")
+                && device.adapter().backend() == Backend.METAL, "native Metal fidelity job");
+        for (var output : List.of(Precision.FP16, Precision.FP32)) {
+            try (var a = attention(output)) {
+                for (int d : new int[]{64, 128}) {
+                    var p = a.fusedPipelines(d).get(2);
+                    assertEquals("dynamisgpu.primitives.attn_flash_simdgroup" + (d == 64 ? "_fast" : ""),
+                            p.descriptor().kernel().name());
+                    assertTrue(p.limits().groupSharedBytes() <= device.capabilities().maxGroupSharedBytes());
                 }
             }
         }

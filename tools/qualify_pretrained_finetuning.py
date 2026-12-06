@@ -137,7 +137,7 @@ def module_path(repository, variant):
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
         paths += [artifact("nnjava-backend-gpu"), artifact("nnjava-gpu-primitives")]
-        paths += [artifact(name, "2.0.0-alpha.3") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
+        paths += [artifact(name, "2.0.0-alpha.4") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.exists():
             raise FileNotFoundError(path)
@@ -158,7 +158,7 @@ def validate_report(report, variant, phase, policy, prepared_hash):
     provider, simd = VARIANTS[variant]
     if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"], report["simd"], report["prepared_sha256"]) != (1, True, provider, phase, policy, simd, prepared_hash):
         raise ValueError("Worker identity/configuration mismatch")
-    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.2" or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0-alpha.3"):
+    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.2" or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0-alpha.4"):
         raise ValueError("Unexpected numerical dependency graph")
     gate = report["correctness"]
     if (gate["passed"] is not True or not math.isfinite(gate["max_absolute_error"]) or gate["max_absolute_error"] < 0

@@ -26,15 +26,15 @@ enum PrimitiveRoute {
         boolean contains(int keys) { return keys >= first && keys <= last; }
     }
 
-    record AttentionStaging(boolean forward, Lengths backwardKv, Lengths backwardQ) {}
+    record AttentionStaging(boolean forward, boolean matrixForward64, Lengths backwardKv, Lengths backwardQ) {}
     record Profile(Set<PrimitiveRoute> routes, AttentionStaging attention) {}
 
     private static final DeviceProfiles<Profile> PROFILES = new DeviceProfiles<>(
-            new Profile(Set.of(), new AttentionStaging(false, Lengths.NONE, Lengths.NONE)), Map.of(
+            new Profile(Set.of(), new AttentionStaging(false, false, Lengths.NONE, Lengths.NONE)), Map.of(
             METAL, new Profile(Set.of(PAIRED_SKINNY, Q6K_ROWS, EXACT_PAGED_DECODE, PACKED_PROJECTIONS, FUSED_Q4K),
-                    new AttentionStaging(false, Lengths.ALL, Lengths.ALL)),
+                    new AttentionStaging(false, true, Lengths.ALL, Lengths.ALL)),
             MOLTENVK, new Profile(Set.of(PAIRED_SKINNY, Q6K_ROWS),
-                    new AttentionStaging(true, new Lengths(4096, Integer.MAX_VALUE), new Lengths(1, 512)))));
+                    new AttentionStaging(true, false, new Lengths(4096, Integer.MAX_VALUE), new Lengths(1, 512)))));
 
     static Profile profile(GpuDevice device) { return PROFILES.forDevice(device); }
     static Set<PrimitiveRoute> forDevice(GpuDevice device) { return profile(device).routes(); }

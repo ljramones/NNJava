@@ -101,10 +101,22 @@ final class GpuDecodeCapture implements CommandCapture, GpuCommandEncoder {
     @Override
     public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
                                       byte[] parameters, Dimensions groups, String label) {
+        return appendDispatch(pipeline, bindings, parameters, groups, label, null);
+    }
+
+    @Override
+    public GpuCommandEncoder dispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
+                                      byte[] parameters, Dimensions groups, String label, GpuRecording.SubmissionCheck check) {
+        return appendDispatch(pipeline, bindings, parameters, groups, label, java.util.Objects.requireNonNull(check));
+    }
+
+    private GpuCommandEncoder appendDispatch(GpuComputePipeline pipeline, Map<Integer, ? extends GpuBuffer> bindings,
+                                      byte[] parameters, Dimensions groups, String label, GpuRecording.SubmissionCheck check) {
+        if (check == null) encoder.dispatch(pipeline, bindings, parameters, groups, label);
+        else encoder.dispatch(pipeline, bindings, parameters, groups, label, check);
         if ("kv.write".equals(label)) {
             writes.add(new WritePatch(dispatches, parameters.clone()));
         }
-        encoder.dispatch(pipeline, bindings, parameters, groups, label);
         dispatches++;
         return this;
     }

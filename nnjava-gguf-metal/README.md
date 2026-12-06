@@ -2,7 +2,7 @@
 
 This optional Java 25 module runs the Llama 3.1 8B Instruct Q4_K_M GGUF mapping on native M4 Max Metal. A model holds the 32 distinct layers and Q6_K vocabulary head. A session owns an advancing paged FP16 KV cache. The public API returns complete FP32 logits, accepts application-supplied token IDs, and offers a checkpoint tokenizer for text input. No training or test-harness classes are runtime dependencies.
 
-The standalone module uses the released DynamisGPU 2.0.0-alpha.3 and Vectrix 5.0.0-alpha.2 artifacts. Prepare a fresh Maven repository from the same checksum-pinned bundles as CI, then package the module and record its runtime classpath. Run these commands from the NNJava root.
+The standalone module uses the released DynamisGPU 2.0.0-alpha.4 and Vectrix 5.0.0-alpha.2 artifacts. Prepare a fresh Maven repository from the same checksum-pinned bundles as CI, then package the module and record its runtime classpath. Run these commands from the NNJava root.
 
 ```sh
 export MAVEN_REPOSITORY="$(mktemp -d)"

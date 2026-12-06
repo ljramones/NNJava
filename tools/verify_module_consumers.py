@@ -98,7 +98,7 @@ if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectr
 if args.gpu_metal:
     gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-gpu-primitives", "nnjava-backend-gpu")]
     gpu += numerics
-    gpu += [artifact(name, "2.0.0-alpha.3") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
+    gpu += [artifact(name, "2.0.0-alpha.4") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)
