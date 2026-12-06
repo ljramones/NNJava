@@ -123,3 +123,43 @@ reduce_max_backward reduce_max_backward.slang reduce_max_backward
 clip_sumsq clip_sumsq.slang clip_sumsq
 clip_combine clip_combine.slang clip_combine
 clip_scale clip_scale.slang clip_scale
+# Fixed-order kernels
+gemm fixed_gemm.slang gemm spirv,metal
+softmax fixed_softmax.slang softmax spirv,metal
+softmax_inplace fixed_softmax_inplace.slang softmaxInPlace spirv,metal
+activation fixed_activation.slang activation spirv,metal
+activation_inplace fixed_activation_inplace.slang activationInPlace spirv,metal
+activation_self fixed_activation_self.slang activationSelf spirv,metal
+gelu fixed_gelu.slang gelu spirv,metal
+gelu_inplace fixed_gelu_inplace.slang geluInPlace spirv,metal
+gelu_self fixed_gelu_self.slang geluSelf spirv,metal
+dropout fixed_dropout.slang dropout spirv,metal
+dropout_inplace fixed_dropout_inplace.slang dropoutInPlace spirv,metal
+adamw fixed_adamw.slang adamw spirv,metal
+sgd fixed_sgd.slang sgd spirv,metal
+attention_scores fixed_attention_scores.slang attentionScores spirv,metal
+attention_softmax fixed_attention_softmax.slang attentionSoftmax spirv,metal
+attention_softmax_backward fixed_attention_softmax_backward.slang attentionSoftmaxBackward spirv,metal
+attention_mix fixed_attention_mix.slang attentionMix spirv,metal
+attention_accumulate fixed_attention_accumulate.slang attentionAccumulate spirv,metal
+gemv fixed_gemv.slang gemv spirv,metal
+quantize_int8 fixed_quantize_int8.slang quantizeInt8 spirv,metal
+dequantize_int8 fixed_dequantize_int8.slang dequantizeInt8 spirv,metal
+gemv_int8 fixed_gemv_int8.slang gemvInt8 spirv,metal
+argmax fixed_argmax.slang argmax spirv,metal
+log_softmax fixed_log_softmax.slang logSoftmax spirv,metal
+log_softmax_inplace fixed_log_softmax_inplace.slang logSoftmaxInPlace spirv,metal
+softmax_backward fixed_softmax_backward.slang softmaxBackward spirv,metal
+softmax_backward_inplace fixed_softmax_backward_inplace.slang softmaxBackwardInPlace spirv,metal
+log_softmax_backward fixed_log_softmax_backward.slang logSoftmaxBackward spirv,metal
+log_softmax_backward_inplace fixed_log_softmax_backward_inplace.slang logSoftmaxBackwardInPlace spirv,metal
+layer_norm fixed_layer_norm.slang layerNorm spirv,metal
+layer_norm_inplace fixed_layer_norm_inplace.slang layerNormInPlace spirv,metal
+rms_norm fixed_rms_norm.slang rmsNorm spirv,metal
+rms_norm_inplace fixed_rms_norm_inplace.slang rmsNormInPlace spirv,metal
+norm_backward fixed_norm_backward.slang normBackward spirv,metal
+norm_backward_inplace fixed_norm_backward_inplace.slang normBackwardInPlace spirv,metal
+norm_param_grads fixed_norm_param_grads.slang normParamGrads spirv,metal
+rope fixed_rope.slang rope spirv,metal
+embedding_gather fixed_embedding_gather.slang embeddingGather spirv,metal
+embedding_scatter_add fixed_embedding_scatter_add.slang embeddingScatterAdd spirv,metal

@@ -1,6 +1,6 @@
 package org.dynamisengine.nn.gpu.primitives;
 
-import org.dynamisengine.vectrix.nn.BlockQuant;
+import org.dynamisengine.nn.cpu.BlockQuant;
 
 import org.dynamisengine.gpu.api.compute.Backend;
 import org.dynamisengine.nn.gpu.primitives.GemmF16.Input;

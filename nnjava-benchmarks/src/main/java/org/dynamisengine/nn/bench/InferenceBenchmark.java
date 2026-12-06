@@ -14,7 +14,7 @@ import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.*;
 import org.dynamisengine.nn.transformer.CausalLanguageModel;
 import org.dynamisengine.nn.transformer.InferenceOptions;
-import org.dynamisengine.vectrix.nn.Sampler;
+import org.dynamisengine.nn.cpu.Sampler;
 
 /**
  * One fresh-JVM benchmark worker. The Python launcher controls variants, forks and aggregation.
@@ -109,7 +109,7 @@ public final class InferenceBenchmark {
                         "reference_metadata_sha256", BenchmarkReference.hash(referencePath), "reference_logits_sha256", reference.digest,
                         "weight_format", reference.quantized ? "gguf-q4_0" : "safetensors-fp32", "weight_sha256", reference.weightDigest,
                         "weight_storage_bytes", model.weightStorageBytes(), "reference_weight_contract", reference.document.get("weights"),
-                        "vectrix", "5.0.0-alpha.1", "dynamisgpu", gpu ? "2.0.0-alpha.1" : null, "java", System.getProperty("java.runtime.version"),
+                        "vectrix", "5.0.0-alpha.2", "dynamisgpu", gpu ? "2.0.0-alpha.3" : null, "java", System.getProperty("java.runtime.version"),
                         "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(), "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"),
                         "available_processors", Runtime.getRuntime().availableProcessors(), "max_heap_bytes", Runtime.getRuntime().maxMemory(),
                         "collectors", ManagementFactory.getGarbageCollectorMXBeans().stream().map(bean -> bean.getName()).toList(),

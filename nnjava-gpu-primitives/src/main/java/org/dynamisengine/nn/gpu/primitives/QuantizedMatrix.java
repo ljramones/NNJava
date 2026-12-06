@@ -1,7 +1,7 @@
 package org.dynamisengine.nn.gpu.primitives;
 
 import org.dynamisengine.gpu.api.compute.kit.Checks;
-import org.dynamisengine.vectrix.nn.BlockQuant;
+import org.dynamisengine.nn.cpu.BlockQuant;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -53,7 +53,7 @@ import java.nio.ByteOrder;
  * Values must be finite, and a block's scale must fit FP16 (|x| up to about 65504 times the code range).
  * <p>
  * <b>The math is Vectrix's</b> (1.13.0): the encoders, scale packing and decoding are
- * {@link org.dynamisengine.vectrix.nn.BlockQuant}'s, which holds the same formats under the same names; this record
+ * {@link org.dynamisengine.nn.cpu.BlockQuant}'s, which holds the same formats under the same names; this record
  * adds the GPU layout.
  *
  * @param format the block format

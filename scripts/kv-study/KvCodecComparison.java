@@ -3,8 +3,8 @@
  * in magnitudedev/magnitude (inference/engine/kernels/tests/attention_k8v4.rs) to Java.
  * Copyright 2026 Magnitude AI Inc. Licensed under Apache-2.0, see LICENSE.magnitude.
  */
-import org.dynamisengine.vectrix.nn.BlockQuant;
-import org.dynamisengine.vectrix.nn.BlockQuant.Format;
+import org.dynamisengine.nn.cpu.BlockQuant;
+import org.dynamisengine.nn.cpu.BlockQuant.Format;
 
 import java.util.Arrays;
 import java.util.Locale;

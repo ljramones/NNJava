@@ -15,7 +15,7 @@ class DataEfficiencyReportTest(unittest.TestCase):
         metrics = {"loss": 3., "perplexity": math.exp(3), "supervised_targets": 52}
         return {"schema": 1, "accepted": True, "provider": "vectrix-gpu-exact", "phase": "verify", "checkpoint_blocks": 2,
                 "cohort": "unpacked-fixed", "prepared_sha256": "a" * 64, "simd": False,
-                "cpu_backend_present": False, "vectrix": "5.0.0-alpha.1", "dynamisgpu": "2.0.0-alpha.1", "device": "METAL:test",
+                "cpu_backend_present": False, "vectrix": "5.0.0-alpha.2", "dynamisgpu": "2.0.0-alpha.3", "device": "METAL:test",
                 "correctness": {"passed": True, "compared_values": 100, "max_absolute_error": 0,
                                 "max_gradient_relative_l2": 0, "minimum_gradient_cosine": 1},
                 "qualification": {"byte_identical_resume": True, "complete_corpus_each_update": True,

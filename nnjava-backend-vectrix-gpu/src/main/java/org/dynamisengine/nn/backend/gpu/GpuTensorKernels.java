@@ -18,8 +18,8 @@ import org.dynamisengine.nn.backend.KernelTensor;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
-import org.dynamisengine.vectrix.compute.GpuRope;
-import org.dynamisengine.vectrix.nn.Rope;
+import org.dynamisengine.nn.gpu.primitives.GpuRope;
+import org.dynamisengine.nn.cpu.Rope;
 
 /**
  * Exact word/index operations and CPU-compatible rotary embeddings, composed entirely on the device.
@@ -350,7 +350,7 @@ final class GpuTensorKernels implements AutoCloseable {
         } else {
             rope.applyBackward(e, dim, layout, backend.storage(frequencies), backend.storage(call.output()), call.output().layout().offset(), dim, count, backend.storage(positions), 0, 1);
         }
-        backend.selected(call.operation(), "vectrix-gpu", GpuNeuralKernels.exactContract(call.operation()));
+        backend.selected(call.operation(), "nnjava-gpu-primitives", GpuNeuralKernels.exactContract(call.operation()));
     }
 
     @Override

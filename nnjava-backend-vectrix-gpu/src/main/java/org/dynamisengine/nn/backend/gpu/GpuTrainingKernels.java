@@ -16,8 +16,8 @@ import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.backend.OptimizerCall;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
-import org.dynamisengine.vectrix.compute.GpuLoss;
-import org.dynamisengine.vectrix.compute.GpuOptim;
+import org.dynamisengine.nn.gpu.primitives.GpuSoftmax;
+import org.dynamisengine.nn.gpu.primitives.GpuOptim;
 
 /**
  * Released loss/update kernels, with device-only NNJava masking, normalization and layouts.
@@ -31,9 +31,8 @@ final class GpuTrainingKernels implements AutoCloseable {
     private final GpuTensorKernels tensors;
     private final Map<OptimizerCall.Kind, AccuracyContract> contracts = new EnumMap<>(OptimizerCall.Kind.class);
     private final Map<OptimizerCall.Kind, String> tiers = new EnumMap<>(OptimizerCall.Kind.class);
-    private GpuLoss exactLoss;
     private GpuOptim exactOptimizer;
-    private CrossEntropy throughputLoss;
+    private CrossEntropy loss;
     private Optimizer throughputOptimizer;
 
     GpuTrainingKernels(GpuBackend backend, GpuDevice device, GpuMode mode, GpuTensorKernels tensors) {
@@ -50,7 +49,7 @@ final class GpuTrainingKernels implements AutoCloseable {
     static boolean supports(KernelCall call) {
         var shape = call.inputs().getFirst().layout().shape();
         long width = shape.dimension(shape.rank() - 1);
-        return width <= GpuLoss.MAX_ROW && shape.elements() / width <= MAX_ROWS;
+        return width <= GpuSoftmax.MAX_ROW && shape.elements() / width <= MAX_ROWS;
     }
 
     private static AccuracyContract lossContract(Operation operation) {
@@ -119,24 +118,12 @@ final class GpuTrainingKernels implements AutoCloseable {
             }
             var losses = scratch.tensor(Shape.of(rows));
             var gradient = backward ? scratch.tensor(Shape.of(rows, width)) : null;
-            if (mode == GpuMode.EXACT) {
-                if (exactLoss == null) {
-                    exactLoss = new GpuLoss(device);
-                }
-                if (backward) {
-                    exactLoss.crossEntropyBackward(e, rows, backend.storage(logits), 0, width, width,
-                            backend.storage(safeTargets), 0, 1, backend.storage(gradient), 0, width);
-                } else {
-                    exactLoss.crossEntropy(e, rows, backend.storage(logits), 0, width, width, backend.storage(safeTargets), 0, backend.storage(losses), 0);
-                }
-            } else {
-                if (throughputLoss == null) {
-                    throughputLoss = CrossEntropy.create(device);
-                }
-                var mapped = op(e, scratch, Operation.WHERE, DType.INT32, Shape.of(rows), ignored, integer(e, scratch, CrossEntropy.IGNORE), targets);
-                throughputLoss.encode(e, backend.storage(logits), backend.storage(mapped), backend.storage(losses),
-                        gradient == null ? null : backend.storage(gradient), 1, CrossEntropy.Shape.of(rows, width));
+            if (loss == null) {
+                loss = backend.compileKernel(() -> CrossEntropy.create(device));
             }
+            var mapped = op(e, scratch, Operation.WHERE, DType.INT32, Shape.of(rows), ignored, integer(e, scratch, CrossEntropy.IGNORE), targets);
+            loss.encode(e, backend.storage(logits), backend.storage(mapped), backend.storage(losses),
+                    gradient == null ? null : backend.storage(gradient), 1, CrossEntropy.Shape.of(rows, width));
             if (backward) {
                 var upstream = scratch.packed(e, call.inputs().get(2), true);
                 upstream = GpuScratch.flat(upstream, reduction.equals("none") ? Shape.of(rows) : Shape.of());
@@ -156,7 +143,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                     backend.encode(e, new KernelCall(Operation.SUM_TO, List.of(scaled), call.output(), 0));
                 }
             }
-            backend.selected(call.operation(), mode == GpuMode.EXACT ? "vectrix-gpu + device masking/reduction" : "nnjava-gpu-primitives",
+            backend.selected(call.operation(), mode == GpuMode.EXACT ? "nnjava-gpu-primitives + device masking/reduction" : "nnjava-gpu-primitives",
                     mode == GpuMode.EXACT ? GpuNeuralKernels.exactContract(call.operation()) : lossContract(call.operation()));
         }
     }
@@ -182,8 +169,8 @@ final class GpuTrainingKernels implements AutoCloseable {
                             backend.storage(m), m.layout().offset(), n, h.learningRate(), h.beta1(), h.weightDecay(), h.nesterov());
                 }
                 contracts.put(h.kind(), new AccuracyContract(h.kind().name(), List.of("FP32 parameters/gradients/state"), "FP32, Vectrix fused CPU order", "FP32",
-                        AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix 5.0.0-alpha.1 nn.Optim." + (v == null ? "sgd" : "adamW")));
-                tiers.put(h.kind(), "vectrix-gpu");
+                        AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix 5.0.0-alpha.2 nn.Optim." + (v == null ? "sgd" : "adamW")));
+                tiers.put(h.kind(), "nnjava-gpu-primitives");
             } else {
                 if (throughputOptimizer == null) {
                     throughputOptimizer = Optimizer.create(device);
@@ -216,7 +203,7 @@ final class GpuTrainingKernels implements AutoCloseable {
     @Override
     public void close() throws Exception {
         Exception failure = null;
-        for (var resource : new AutoCloseable[]{exactLoss, exactOptimizer, throughputLoss, throughputOptimizer}) {
+        for (var resource : new AutoCloseable[]{exactOptimizer, loss, throughputOptimizer}) {
             if (resource != null) {
                 try {
                     resource.close();

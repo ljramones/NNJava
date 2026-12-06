@@ -1,0 +1,3 @@
+# name source entry: test probes, built into src/test/resources/org/dynamisengine/nn/gpu/primitives/testkernels by scripts/build-kernels.sh
+math_probe math_probe.slang probe
+f64_probe f64_probe.slang f64Probe

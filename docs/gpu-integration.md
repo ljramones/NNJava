@@ -1,6 +1,6 @@
 # GPU Integration Plan
 
-NNJava's GPU support targets Vectrix 5.0.0-alpha.1 and DynamisGPU 2.0.0-alpha.1. Most of what this plan
+NNJava's GPU support targets Vectrix 5.0.0-alpha.2 and DynamisGPU 2.0.0-alpha.3. Most of what this plan
 originally asked of upstream now exists:
 
 - a GPU runtime with pooled memory, command replay, strided views and profiling;
@@ -12,27 +12,15 @@ NNJava's work is the adapter: it maps tensors, autograd and modules onto those p
 
 ## Ownership
 
-| Component                                                   | Responsibility                                                                                                                                                       |
-|-------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| NNJava                                                      | Tensor shapes and ownership, operation semantics, differentiation, modules, builders, training, state, and the numerical adapters that choose and compose kernels.   |
-| Vectrix (CPU)                                               | CPU numerical kernels: the reference semantics for each operation.                                                                                                   |
-| vectrix-gpu (in the Vectrix repository)                     | **Exact** GPU twins of Vectrix kernels, bit-identical to the CPU, FP32.                                                                                              |
-| NNJava `nnjava-gpu-primitives`                         | **Throughput** GPU kernels (FP32/FP16/BF16/quantized), each with a published `AccuracyContract`, plus inference pieces: paged KV cache, GPU sampler, quantized GEMM. |
-| DynamisGPU runtime (`dynamis-gpu-api`, `-metal`, `-vulkan`) | Devices and capability tiers, memory pools and arenas, residency budgets, queues and synchronization, command recording and replay, pipelines, profiling, errors.    |
-
-NNJava never writes Metal, Vulkan or Slang kernels. A missing operation becomes an upstream request:
-
-- to Vectrix, when it needs CPU semantics and an exact twin;
-- to DynamisGPU, when it needs a throughput kernel.
-
-Until a request lands, the operation is unsupported on that tier, or composed from existing kernels on the same
-device. CPU fallback stays explicit.
+NNJava owns the neural CPU reference in `nnjava-cpu-kernels` and ML GPU kernels in
+`nnjava-gpu-primitives`. DynamisGPU owns device access, general arithmetic, level-1 BLAS,
+reductions, Philox and format conversions. Vectrix supplies the CPU math reference.
 
 ## Two GPU modes
 
 A GPU execution context runs in one of two modes, chosen when it is created:
 
-- **Exact:** vectrix-gpu kernels. Results equal the CPU backend bit for bit (subnormals aside), so a training run can
+- **Exact:** fixed-order NNJava neural kernels and DynamisGPU arithmetic in reproducible mode. Results equal the CPU backend bit for bit (subnormals aside), so a training run can
   be checked against, or resumed from, a CPU run. FP32 only.
 - **Throughput:** `nnjava-gpu-primitives`, falling back to exact twins where no throughput kernel exists.
   Comparisons with the CPU use each kernel's `AccuracyContract`.
@@ -44,41 +32,22 @@ enable float atomics.
 
 `nnjava-backend-vectrix-gpu` (one optional module, both modes) depends on:
 
-- **Kernels:** `org.dynamisengine:vectrix-gpu:5.0.0-alpha.1` for the exact twins, and
-  `org.dynamisengine:nnjava-gpu-primitives` for the throughput kernels.
-- **Runtime:** `org.dynamisengine:dynamis-gpu-api:2.0.0-alpha.1` for devices, buffers, `GpuArena`, `GpuRecording`,
+- **Kernels:** `nnjava-gpu-primitives` for neural operations and `dynamis-gpu-kernels` for shared arithmetic.
+- **Runtime:** `org.dynamisengine:dynamis-gpu-api:2.0.0-alpha.3` for devices, buffers, `GpuArena`, `GpuRecording`,
   `GpuSubmission`, `StridedView` and `AccuracyContract`.
 - **Backends:** `dynamis-gpu-metal` and `dynamis-gpu-vulkan`, chosen by the application at runtime. The starter does
   not pull them in.
 
-Core, layers, model definitions and CPU consumers never load these. The CPU backend depends on
-`org.dynamisengine:vectrix-core` and `vectrix-ml` 5.0.0-alpha.1 only (NNJava uses `blas`, `hash`, `core` and `nn`), not on
-the `vectrix` compatibility artifact, which also brings the render and signal jars.
+Core, layers, model definitions and CPU consumers never load these. The CPU backend uses Vectrix core math and NNJava CPU kernels.
 
 ## Distribution
 
-Neither library is on Maven Central. Each GitHub release carries a Maven repository ZIP with an `install.sh`:
+CI installs the pinned Vectrix and DynamisGPU GitHub release bundles into a fresh Maven repository.
+The install script records both versions and verifies their SHA-256 digests before extracting them.
+For local builds, use the same script with `MAVEN_REPOSITORY` set to an empty directory.
 
-- `vectrix-4.1.0-maven.zip` from github.com/ljramones/vectrix;
-- `dynamisgpu-1.14.1-maven.zip` from github.com/ljramones/DynamicGPU.
-
-NNJava's CI installs both before building, as DynamisGPU's CI installs Vectrix's. Two version caveats:
-
-- **vectrix-gpu is in the Vectrix ZIP since 4.0.1.** 4.0.0 attached it only as loose jars, with no POM.
-- **Versions:** vectrix-gpu 4.0.1 and 4.1.0 declare `dynamis-gpu-api` 1.13.0. The API is unchanged in 1.14.x, and
-  `nnjava-bom` pins the DynamisGPU version it tests.
-- **`INT64`:** the exact GELU and `GpuRope` emulate double arithmetic with 64-bit integers, so they need the device's
-  `INT64` capability. Native Metal, MoltenVK and lavapipe all have it.
-
-JVM flags:
-
-- **SIMD:** with the `simd` classifier of `vectrix-core`/`vectrix-ml`, pass `--add-modules jdk.incubator.vector`.
-- **Native access:** for Metal, `--enable-native-access=org.dynamisengine.gpu.metal` on the module path, or
-  `ALL-UNNAMED` on the class path.
-- **Vulkan on macOS:** it needs the SDK's loader and MoltenVK driver; see DynamisGPU's `docs/compute-runtime.md`.
-
-Vectrix 3.x and 4.0 cannot share a build: the 3.x jar holds the same packages. The CPU migration (EXEC-01) therefore
-comes before any GPU dependency.
+On the module path, enable native access for the selected GPU backend. On macOS, MoltenVK
+also needs a Vulkan loader. The SIMD CPU backend requires `--add-modules jdk.incubator.vector`.
 
 ## Compatibility gate status
 
@@ -105,7 +74,7 @@ comes before any GPU dependency.
     - **Decode loops:** a cached decode step records once and replays through `GpuRecording`.
 5. **Capabilities:** preflight a model's operations against the chosen mode, the tier table and the device's
    capability tier (`GpuCapabilities`), and report unsupported components by module path before allocation.
-6. **Versions:** `nnjava-bom` pins Vectrix/vectrix-gpu 5.0.0-alpha.1 and DynamisGPU 2.0.0-alpha.1, as tested.
+6. **Versions:** `nnjava-bom` pins Vectrix/vectrix-gpu 5.0.0-alpha.2 and DynamisGPU 2.0.0-alpha.3, as tested.
 
 ## Implementation and acceptance order
 

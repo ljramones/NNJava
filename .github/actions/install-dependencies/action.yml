@@ -6,7 +6,7 @@ runs:
     - uses: actions/checkout@v4
       with:
         repository: ljramones/DynamicGPU
-        ref: 38a9efd85707e139b7542532e2feeb1a7aaa8c18
+        ref: fa402609a2e5d7bcf056f7b6586ae436867e5bf4
         path: .ci/gpu-build-tools
         sparse-checkout: scripts
         persist-credentials: false

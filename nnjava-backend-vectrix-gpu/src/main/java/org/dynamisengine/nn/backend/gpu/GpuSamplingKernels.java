@@ -16,7 +16,7 @@ import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.ops.SamplingOptions;
 import org.dynamisengine.nn.tensor.DType;
 import org.dynamisengine.nn.tensor.Shape;
-import org.dynamisengine.vectrix.compute.GpuSampler;
+import org.dynamisengine.nn.gpu.primitives.GpuTokenSampler;
 
 /**
  * Strict logit validation and optional provider sampling, without numerical readbacks or new shaders.
@@ -27,7 +27,7 @@ final class GpuSamplingKernels implements AutoCloseable {
     private Reduce reduce;
     private Logic logic;
     private Cast cast;
-    private GpuSampler greedy;
+    private GpuTokenSampler greedy;
     private Sampler sampler;
 
     GpuSamplingKernels(GpuBackend backend, GpuDevice device) {
@@ -88,10 +88,10 @@ final class GpuSamplingKernels implements AutoCloseable {
             var output = call.output();
             if (options.greedySelection()) {
                 if (greedy == null) {
-                    greedy = new GpuSampler(device);
+                    greedy = new GpuTokenSampler(device);
                 }
                 greedy.argmax(e, rows, backend.storage(x), 0, width, width, backend.storage(output), output.layout().offset());
-                backend.selected(Operation.SAMPLE, "vectrix-gpu", new AccuracyContract("SAMPLE greedy", List.of("FP32 logits"), "none", "INT32 token",
+                backend.selected(Operation.SAMPLE, "nnjava-gpu-primitives", new AccuracyContract("SAMPLE greedy", List.of("FP32 logits"), "none", "INT32 token",
                         AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix Sampler.argmax on valid rows"));
             } else {
                 if (sampler == null) {

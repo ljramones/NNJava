@@ -23,8 +23,8 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <vectrix.version>5.0.0-alpha.1</vectrix.version>
-        <dynamisgpu.version>2.0.0-alpha.1</dynamisgpu.version>
+        <vectrix.version>5.0.0-alpha.2</vectrix.version>
+        <dynamisgpu.version>2.0.0-alpha.3</dynamisgpu.version>
         <vectrix.classifier></vectrix.classifier>
         <nn.jvm.args></nn.jvm.args>
         <junit.version>5.11.0</junit.version>
@@ -32,6 +32,7 @@
     </properties>
     <modules>
         <module>nnjava-core</module>
+        <module>nnjava-cpu-kernels</module>
         <module>nnjava-backend-vectrix</module>
         <module>nnjava-nn</module>
         <module>nnjava-transformer</module>
@@ -150,13 +151,8 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>vectrix-ml</artifactId>
-                <version>${vectrix.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.dynamisengine</groupId>
-                <artifactId>vectrix-gpu</artifactId>
-                <version>${vectrix.version}</version>
+                <artifactId>nnjava-cpu-kernels</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>

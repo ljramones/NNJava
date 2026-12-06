@@ -1,5 +1,8 @@
 name: CPU verification
-on: [ push, pull_request ]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -50,6 +53,6 @@ jobs:
 
 
   hardware:
-    uses: ljramones/DynamicGPU/.github/workflows/ci.yml@38a9efd85707e139b7542532e2feeb1a7aaa8c18
+    uses: ljramones/DynamicGPU/.github/workflows/ci.yml@fa402609a2e5d7bcf056f7b6586ae436867e5bf4
     with:
-      gpu_tools_ref: 38a9efd85707e139b7542532e2feeb1a7aaa8c18
+      gpu_tools_ref: fa402609a2e5d7bcf056f7b6586ae436867e5bf4

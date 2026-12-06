@@ -4,7 +4,7 @@ import org.dynamisengine.nn.backend.KernelCall;
 import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.tensor.Shape;
 import org.dynamisengine.nn.tensor.TensorLayout;
-import org.dynamisengine.vectrix.nn.*;
+import org.dynamisengine.nn.cpu.*;
 
 import java.util.Arrays;
 

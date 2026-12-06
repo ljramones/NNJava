@@ -5,8 +5,8 @@ import org.dynamisengine.nn.backend.Operation;
 import org.dynamisengine.nn.ops.Conv2dConfig;
 import org.dynamisengine.nn.ops.Pool2dConfig;
 import org.dynamisengine.nn.tensor.Shape;
-import org.dynamisengine.vectrix.nn.Conv2d;
-import org.dynamisengine.vectrix.nn.Pool2d;
+import org.dynamisengine.nn.cpu.Conv2d;
+import org.dynamisengine.nn.cpu.Pool2d;
 
 import java.util.Arrays;
 

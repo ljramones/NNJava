@@ -35,6 +35,25 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named = "nn.gpu.backend", matches = "METAL|VULKAN")
 class GpuNeuralHardwareTest {
 
+    private static float cancellationSum(GpuMode mode) {
+        float[] input = new float[17];
+        input[0] = 0x1p24f;
+        input[8] = 1f;
+        input[16] = -0x1p24f;
+        try (var context = ExecutionContext.create(new GpuBackend(device(), mode));
+             var x = context.tensor(input, Shape.of(1, 17)); var sum = Ops.sum(x, 1, false)) {
+            return sum.toFloatArray()[0];
+        }
+    }
+
+    @Test void exactSumUsesBlasOrder() {
+        assertEquals(Float.floatToRawIntBits(0f), Float.floatToRawIntBits(cancellationSum(GpuMode.EXACT)));
+    }
+
+    @Test void throughputSumUsesReduceOrder() {
+        assertEquals(Float.floatToRawIntBits(1f), Float.floatToRawIntBits(cancellationSum(GpuMode.THROUGHPUT)));
+    }
+
     private static Derivative derivative(ExecutionContext context, float[] values, Shape shape, boolean transpose,
                                          Function<Tensor, Tensor> operation) {
         try (var x = context.tensor(values, shape, true); var tape = context.gradientTape();
@@ -170,7 +189,7 @@ class GpuNeuralHardwareTest {
                     compare(expected.input, actual.input, mode, 3e-5f);
                     empty(gpu, backend);
                 }
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.GELU));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.GELU));
                 assertTrue(backend.accuracyContracts().get(Operation.GELU).bound().kind().name().equals("EXACT"));
             }
         }
@@ -203,7 +222,7 @@ class GpuNeuralHardwareTest {
                     assertArrayEquals(new float[3], Arrays.copyOf(actual.input, 3));
                     empty(gpu, backend);
                 }
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.LOG_SOFTMAX));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.LOG_SOFTMAX));
             }
         }
     }
@@ -237,7 +256,7 @@ class GpuNeuralHardwareTest {
                 compare(expected.output, actual.output, GpuMode.EXACT, 0);
                 compare(expected.input, actual.input, GpuMode.EXACT, 0);
                 empty(gpu, backend);
-                assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.DROPOUT));
+                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.DROPOUT));
             }
         }
     }

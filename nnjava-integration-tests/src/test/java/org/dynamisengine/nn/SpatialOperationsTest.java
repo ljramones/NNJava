@@ -116,7 +116,7 @@ class SpatialOperationsTest {
                 outShape = output.shape();
                 tape.backward(loss);
             }
-            var plan = org.dynamisengine.vectrix.nn.Conv2d.of(4, 4, 3, 4, 2, 3, 1, 1, 1, 2);
+            var plan = org.dynamisengine.nn.cpu.Conv2d.of(4, 4, 3, 4, 2, 3, 1, 1, 1, 2);
             int inputSize = 48, outputSize = (int) (outShape.elements() / 2);
             float[] expected = new float[actual.length], dx = new float[input.length], dw = new float[weights.length], db = new float[4];
             float[] dy = new float[actual.length], scratch = new float[plan.scratchSize()];

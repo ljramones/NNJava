@@ -62,7 +62,7 @@ class GpuSamplingHardwareTest {
             for (int row = 0; row < 3; row++) {
                 stored[3 + column * 3 + row] = rows[row][column];
             }
-        int[] expected = Arrays.stream(rows).mapToInt(values -> org.dynamisengine.vectrix.nn.Sampler.argmax(values, 0, values.length)).toArray();
+        int[] expected = Arrays.stream(rows).mapToInt(values -> org.dynamisengine.nn.cpu.Sampler.argmax(values, 0, values.length)).toArray();
         for (var mode : GpuMode.values()) {
             var backend = new GpuBackend(device(), mode);
             try (var context = ExecutionContext.create(backend)) {
@@ -70,7 +70,7 @@ class GpuSamplingHardwareTest {
                      var selected = Ops.sample(logits, SamplingOptions.greedy(), 0)) {
                     assertArrayEquals(expected, selected.toIntArray());
                     assertEquals(Shape.of(3), selected.shape());
-                    assertEquals("vectrix-gpu", backend.executedTiers().get(Operation.SAMPLE));
+                    assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
                 }
                 empty(context, backend);
             }

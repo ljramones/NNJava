@@ -72,7 +72,7 @@ def main():
         if item["packaging"] == "jar" and item["artifact"] != "nnjava-backend-vectrix-gpu":
             jars.append(repository / manifest["group"].replace(".", "/") / item["artifact"] / info["version"] / f"{item['artifact']}-{info['version']}.jar")
     group = repository / "org/dynamisengine"
-    jars += [group / name / "5.0.0-alpha.1" / f"{name}-5.0.0-alpha.1.jar" for name in ("vectrix-core", "vectrix-ml")]
+    jars.append(group / "vectrix-core/5.0.0-alpha.2/vectrix-core-5.0.0-alpha.2.jar")
     jackson = manifest["dependencies"]["jackson"]
     jars.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
     import os
