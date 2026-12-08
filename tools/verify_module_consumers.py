@@ -36,6 +36,7 @@ root = Path(__file__).resolve().parents[1]
 if args.pretrained_inference != "fp32" and args.pretrained_provider != "dynamis-gpu-throughput":
     parser.error("Paged FP16 inference requires --pretrained-provider dynamis-gpu-throughput")
 nnjava_version = args.nnjava_version or ET.parse(root / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
+kernels_version = ET.parse(root / "pom.xml").findtext(".//{*}properties/{*}dynamismlkernels.version")
 repository = args.repository / "org/dynamisengine"
 
 def artifact(name, version, classifier=""):
@@ -54,7 +55,7 @@ def run(module, paths, *arguments, native=False):
     command += ["--module-path", os.pathsep.join(map(str, paths)), "-m", module, *arguments]
     subprocess.run(command, check=True, cwd=root)
 
-numerics = [artifact("vectrix-core", "5.0.0-alpha.2", "simd" if args.simd else ""), artifact("nnjava-cpu-kernels", nnjava_version)]
+numerics = [artifact("vectrix-core", "5.0.0-alpha.2", "simd" if args.simd else ""), artifact("dynamis-ml-kernels-cpu", kernels_version)]
 jackson_version = ET.parse(root / "nnjava-bom/pom.xml").getroot().findtext(
     "{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
 if not jackson_version:
@@ -96,7 +97,8 @@ if args.text_report and not args.gguf_dir and args.pretrained_provider == "vectr
     run("example.nnjava.text/example.TextWorkflowConsumer", list(dict.fromkeys(text_modules)),
         "safetensors", str(args.pretrained_dir), str(args.pretrained_dir / "tokenizer.json"), str(args.pretrained_dir / "reference.json"), str(args.text_report), "vectrix")
 if args.gpu_metal:
-    gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-gpu-primitives", "nnjava-backend-gpu")]
+    gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-backend-gpu")]
+    gpu.append(artifact("dynamis-ml-kernels-gpu", kernels_version))
     gpu += numerics
     gpu += [artifact(name, "2.0.0-alpha.4") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):

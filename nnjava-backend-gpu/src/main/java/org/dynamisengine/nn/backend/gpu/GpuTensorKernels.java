@@ -305,7 +305,7 @@ final class GpuTensorKernels implements AutoCloseable {
             backend.copy(e, new KernelTensor(dx.buffer(), dx.layout().permute(inverse)), call.output());
         }
         if (call.operation() == Operation.MAX_BACKWARD) {
-            backend.selected(call.operation(), "nnjava-gpu-primitives (exact)", tensorContract(call));
+            backend.selected(call.operation(), "dynamis-ml-kernels-gpu (exact)", tensorContract(call));
         } else {
             selected(call.operation(), tensorContract(call));
         }
@@ -351,7 +351,7 @@ final class GpuTensorKernels implements AutoCloseable {
         } else {
             rope.applyBackward(e, dim, layout, backend.storage(frequencies), backend.storage(call.output()), call.output().layout().offset(), dim, count, backend.storage(positions), 0, 1);
         }
-        backend.selected(call.operation(), "nnjava-gpu-primitives", GpuNeuralKernels.exactContract(call.operation()));
+        backend.selected(call.operation(), "dynamis-ml-kernels-gpu", GpuNeuralKernels.exactContract(call.operation()));
     }
 
     @Override

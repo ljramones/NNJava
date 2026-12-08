@@ -411,7 +411,7 @@ class GpuTensorHardwareTest {
                         bits(expected.gradient, actual.gradient);
                         empty(gpu, backend);
                     }
-                assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.ROPE));
+                assertEquals("dynamis-ml-kernels-gpu", backend.executedTiers().get(Operation.ROPE));
             }
         }
     }

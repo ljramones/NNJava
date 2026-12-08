@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 NNJAVA_VERSION = ET.parse(ROOT / "pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}version")
+KERNELS_VERSION = ET.parse(ROOT / "pom.xml").findtext(".//{*}properties/{*}dynamismlkernels.version")
 VARIANTS = {
     "cpu-scalar": ("vectrix", "fp32", False),
     "cpu-simd": ("vectrix", "fp32", True),
@@ -92,14 +93,14 @@ def classpath(repository, variant):
     if not benchmark.is_file():
         raise FileNotFoundError(f"Build -Pbenchmarks first: {benchmark}")
     paths = [benchmark, *[artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-formats", "nnjava-pretrained")]]
-    paths += [artifact("vectrix-core", "5.0.0-alpha.2", "simd" if simd else ""), artifact("nnjava-cpu-kernels")]
+    paths += [artifact("vectrix-core", "5.0.0-alpha.2", "simd" if simd else ""), artifact("dynamis-ml-kernels-cpu", KERNELS_VERSION)]
     ns = "{http://maven.apache.org/POM/4.0.0}"
     jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext(f"{ns}properties/{ns}jackson.version")
     paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
-        paths += [artifact("nnjava-backend-gpu"), artifact("nnjava-gpu-primitives")]
+        paths += [artifact("nnjava-backend-gpu"), artifact("dynamis-ml-kernels-gpu", KERNELS_VERSION)]
         paths += [artifact(name, "2.0.0-alpha.4") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.is_file():

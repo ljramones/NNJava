@@ -91,7 +91,7 @@ final class GpuSamplingKernels implements AutoCloseable {
                     greedy = new GpuTokenSampler(device);
                 }
                 greedy.argmax(e, rows, backend.storage(x), 0, width, width, backend.storage(output), output.layout().offset());
-                backend.selected(Operation.SAMPLE, "nnjava-gpu-primitives", new AccuracyContract("SAMPLE greedy", List.of("FP32 logits"), "none", "INT32 token",
+                backend.selected(Operation.SAMPLE, "dynamis-ml-kernels-gpu", new AccuracyContract("SAMPLE greedy", List.of("FP32 logits"), "none", "INT32 token",
                         AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix Sampler.argmax on valid rows"));
             } else {
                 if (sampler == null) {
@@ -104,7 +104,7 @@ final class GpuSamplingKernels implements AutoCloseable {
                 if (target != output) {
                     backend.copy(e, target, output);
                 }
-                backend.selected(Operation.SAMPLE, "nnjava-gpu-primitives", Sampler.contract());
+                backend.selected(Operation.SAMPLE, "dynamis-ml-kernels-gpu", Sampler.contract());
             }
         }
     }

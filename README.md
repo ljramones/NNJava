@@ -60,8 +60,10 @@ select capability modules. Packages live under `org.dynamisengine.nn`; sources u
 standard Maven layouts inside each module. See the [module migration guide](docs/module-migration.md)
 for JPMS names, experimental import changes, and model-only consumption.
 
-The build pins **Vectrix 5.0.0-alpha.2** for CPU math and **DynamisGPU 2.0.0-alpha.4** for general GPU kernels and device access. NNJava owns its CPU and GPU neural kernels in
-`nnjava-cpu-kernels` and `nnjava-gpu-primitives`. CI verifies both upstream release bundles by SHA-256.
+The build pins **Vectrix 5.0.0-alpha.2** for CPU math and **DynamisGPU 2.0.0-alpha.4** for general GPU kernels and device access. The CPU and GPU neural kernels come from
+[DynamisMLKernels](https://github.com/ljramones/DynamisMLKernels) (`dynamis-ml-kernels-cpu`, `dynamis-ml-kernels-gpu`),
+which NNJava shares with ExpressoInference; see the [kernel move](docs/dynamis-ml-kernels.md). CI verifies both upstream
+release bundles by SHA-256 and builds DynamisMLKernels at a pinned commit until it has a release.
 
 The framework is a Maven reactor with explicit JPMS production modules, an
 examples module, integration tests, and optional benchmarks/GPU adapters. The

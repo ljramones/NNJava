@@ -143,7 +143,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                     backend.encode(e, new KernelCall(Operation.SUM_TO, List.of(scaled), call.output(), 0));
                 }
             }
-            backend.selected(call.operation(), mode == GpuMode.EXACT ? "nnjava-gpu-primitives + device masking/reduction" : "nnjava-gpu-primitives",
+            backend.selected(call.operation(), mode == GpuMode.EXACT ? "dynamis-ml-kernels-gpu + device masking/reduction" : "dynamis-ml-kernels-gpu",
                     mode == GpuMode.EXACT ? GpuNeuralKernels.exactContract(call.operation()) : lossContract(call.operation()));
         }
     }
@@ -170,7 +170,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                 }
                 contracts.put(h.kind(), new AccuracyContract(h.kind().name(), List.of("FP32 parameters/gradients/state"), "FP32, Vectrix fused CPU order", "FP32",
                         AccuracyContract.Order.FIXED, AccuracyContract.Bound.exact(), "Vectrix 5.0.0-alpha.2 nn.Optim." + (v == null ? "sgd" : "adamW")));
-                tiers.put(h.kind(), "nnjava-gpu-primitives");
+                tiers.put(h.kind(), "dynamis-ml-kernels-gpu");
             } else {
                 if (throughputOptimizer == null) {
                     throughputOptimizer = Optimizer.create(device);
@@ -195,7 +195,7 @@ final class GpuTrainingKernels implements AutoCloseable {
                     backend.copy(e, vv, v);
                 }
                 contracts.put(h.kind(), Optimizer.contract());
-                tiers.put(h.kind(), "nnjava-gpu-primitives");
+                tiers.put(h.kind(), "dynamis-ml-kernels-gpu");
             }
         }
     }
