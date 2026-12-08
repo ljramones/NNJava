@@ -18,8 +18,8 @@ def validate_report(report, variant, phase, policy, prepared_hash, seed_hash):
     if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"],
             report["prepared_sha256"], report["simd"]) != (1, True, provider, phase, policy, prepared_hash, simd):
         raise ValueError("Profile identity differs")
-    if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.2"
-            or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0-alpha.4")
+    if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0"
+            or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0")
             or provider != "vectrix" and "METAL:" not in report["device"]):
         raise ValueError("Wrong numerical/device graph")
     gate = report["correctness"]

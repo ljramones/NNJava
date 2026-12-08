@@ -109,7 +109,7 @@ public final class InferenceBenchmark {
                         "reference_metadata_sha256", BenchmarkReference.hash(referencePath), "reference_logits_sha256", reference.digest,
                         "weight_format", reference.quantized ? "gguf-q4_0" : "safetensors-fp32", "weight_sha256", reference.weightDigest,
                         "weight_storage_bytes", model.weightStorageBytes(), "reference_weight_contract", reference.document.get("weights"),
-                        "vectrix", "5.0.0-alpha.2", "dynamisgpu", gpu ? "2.0.0-alpha.4" : null, "java", System.getProperty("java.runtime.version"),
+                        "vectrix", "5.0.0", "dynamisgpu", gpu ? "2.0.0" : null, "java", System.getProperty("java.runtime.version"),
                         "jvm_arguments", ManagementFactory.getRuntimeMXBean().getInputArguments(), "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"),
                         "available_processors", Runtime.getRuntime().availableProcessors(), "max_heap_bytes", Runtime.getRuntime().maxMemory(),
                         "collectors", ManagementFactory.getGarbageCollectorMXBeans().stream().map(bean -> bean.getName()).toList(),

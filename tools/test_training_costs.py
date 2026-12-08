@@ -7,7 +7,7 @@ from profile_training_costs import STAGES, validate_report
 class TrainingCostReportTest(unittest.TestCase):
     def report(self):
         return {"schema": 1, "accepted": True, "provider": "vectrix-gpu-exact", "phase": "readout", "checkpoint_blocks": 0,
-                "prepared_sha256": "a" * 64, "simd": False, "cpu_backend_present": False, "vectrix": "5.0.0-alpha.2", "dynamisgpu": "2.0.0-alpha.4",
+                "prepared_sha256": "a" * 64, "simd": False, "cpu_backend_present": False, "vectrix": "5.0.0", "dynamisgpu": "2.0.0",
                 "device": "METAL:test", "diagnostics_only": True,
                 "correctness": {"passed": True, "compared_values": 1000, "max_absolute_error": 0, "max_gradient_relative_l2": 0, "minimum_gradient_cosine": 1},
                 "samples": [{"step": 4, "supervised_tokens": 4, "loss": 1., "synchronized_wall_ns": 1000,

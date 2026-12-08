@@ -129,7 +129,7 @@ def module_path(repository, variant):
         return repository / "org/dynamisengine" / name / version / f"{name}-{version}{suffix}.jar"
     paths = [ROOT / "examples/finetuning-consumer/target/classes"]
     paths += [artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-data", "nnjava-training", "nnjava-formats", "nnjava-pretrained", "nnjava-tokenizers")]
-    paths += [artifact("vectrix-core", "5.0.0-alpha.2", "simd" if simd else ""), artifact("dynamis-ml-kernels-cpu", KERNELS_VERSION)]
+    paths += [artifact("vectrix-core", "5.0.0", "simd" if simd else ""), artifact("dynamis-ml-kernels-cpu", KERNELS_VERSION)]
     import xml.etree.ElementTree as ET
     jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
     paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
@@ -137,7 +137,7 @@ def module_path(repository, variant):
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
         paths += [artifact("nnjava-backend-gpu"), artifact("dynamis-ml-kernels-gpu", KERNELS_VERSION)]
-        paths += [artifact(name, "2.0.0-alpha.4") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
+        paths += [artifact(name, "2.0.0") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.exists():
             raise FileNotFoundError(path)
@@ -158,7 +158,7 @@ def validate_report(report, variant, phase, policy, prepared_hash):
     provider, simd = VARIANTS[variant]
     if (report["schema"], report["accepted"], report["provider"], report["phase"], report["checkpoint_blocks"], report["simd"], report["prepared_sha256"]) != (1, True, provider, phase, policy, simd, prepared_hash):
         raise ValueError("Worker identity/configuration mismatch")
-    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0-alpha.2" or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0-alpha.4"):
+    if report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0" or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0"):
         raise ValueError("Unexpected numerical dependency graph")
     gate = report["correctness"]
     if (gate["passed"] is not True or not math.isfinite(gate["max_absolute_error"]) or gate["max_absolute_error"] < 0
