@@ -27,7 +27,8 @@ checked before loading. See the [memory contract](inference-memory.md).
 Q4_K/Q5_K/Q6_K, rotary scaling, partial RoPE, sliding-window attention, biases,
 extra tensors and unsupported architectures fail explicitly. This profile does
 not imply compatibility with every file labelled “Q4” or “Llama”. The separate
-`nnjava-gguf-metal` experiment retains its own dependency and support boundary.
+ExpressoInference engine (formerly `nnjava-gguf-metal`) keeps its own dependency
+and support boundary.
 
 ## Application use
 

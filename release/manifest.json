@@ -135,8 +135,7 @@
   ],
   "excluded_development_artifacts": [
     "nnjava-integration-tests",
-    "nnjava-benchmarks",
-    "nnjava-gguf-metal"
+    "nnjava-benchmarks"
   ],
   "runtime_isolation": {
     "nnjava-formats": [

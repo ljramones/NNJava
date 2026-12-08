@@ -48,8 +48,6 @@ jobs:
           python3 tools/check_gpu_ownership.py
       - name: Compile GPU adapter and verify portable contracts
         run: mvn -B -Pgpu clean install
-      - name: Verify standalone GGUF Metal module from the same bundles
-        run: mvn -B -f nnjava-gguf-metal/pom.xml clean verify
 
 
   hardware:

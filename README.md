@@ -222,12 +222,16 @@ ownership, distribution and the remaining gates, and
 [numerical coverage](docs/numerical-coverage.md) maps every operation to its
 kernels and lists the upstream requests. CPU users have no native GPU dependencies.
 
-The merged [GGUF Metal experiment](nnjava-gguf-metal/README.md) separately supplies
-a Llama 3.1 Q4_K_M reader, checkpoint tokenizer, and paged inference session. It
-builds independently against private `1.15.0-step12-SNAPSHOT` GPU artifacts and
-Vectrix 4.0.0; it is outside the main reactor/BOM. Its README records model-specific
-accuracy and hardware limits. It does not change the pinned general-purpose
-backend or imply complete GPU coverage through the tensor API.
+The standalone Llama 3.1 8B Q4_K_M Metal inference engine that used to live in
+`nnjava-gguf-metal/` is now its own product,
+[ExpressoInference](https://github.com/ljramones/ExpressoInference)
+(`org.dynamisengine:expresso-inference`). It ships the Step 24 engine on the
+public DynamisGPU 1.17.1 release and needs no NNJava artifact; NNJava does not
+depend on it. The optional
+[NNJavaBridge](https://github.com/ljramones/NNJavaBridge) adapter translates
+NNJava model configuration, weight names and tokenizer information for the
+engine. See [the split notes](docs/expresso-inference-split.md) for the old and
+new coordinates.
 
 ## Plans and guides
 
