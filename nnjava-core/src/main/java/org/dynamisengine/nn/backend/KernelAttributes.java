@@ -22,9 +22,14 @@ public final class KernelAttributes {
     }
 
     public KernelAttributes and(String name, Object value) {
+        if (value instanceof double[] numbers) {
+            value = java.util.Arrays.stream(numbers).boxed().toList();
+        }
         if (value instanceof List<?> list) {
-            if (list.stream().anyMatch(item -> !(item instanceof Integer))) {
-                throw new IllegalArgumentException("Axis attributes require immutable integer values");
+            boolean integers = list.stream().allMatch(item -> item instanceof Integer);
+            boolean numbers = !list.isEmpty() && list.stream().allMatch(item -> item instanceof Double);
+            if (!integers && !numbers) {
+                throw new IllegalArgumentException("List attributes require immutable integer or double values");
             }
             value = List.copyOf(list);
         } else if (value instanceof Float || value instanceof Double) {
@@ -69,6 +74,14 @@ public final class KernelAttributes {
 
     public boolean has(String name) {
         return values.containsKey(name);
+    }
+
+    /** A list of doubles, such as per-pair rotary frequency factors. */
+    public double[] numbers(String name) {
+        if (!(required(name) instanceof List<?> list) || list.isEmpty() || list.stream().anyMatch(item -> !(item instanceof Double))) {
+            throw new IllegalArgumentException("Expected number list attribute " + name);
+        }
+        return list.stream().mapToDouble(item -> (Double) item).toArray();
     }
 
     public int[] axes() {

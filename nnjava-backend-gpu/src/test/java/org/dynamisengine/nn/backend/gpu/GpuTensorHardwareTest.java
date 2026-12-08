@@ -434,6 +434,24 @@ class GpuTensorHardwareTest {
     }
 
     @Test
+    void rotaryFrequencyFactorsMatchTheCpuBitForBit() throws Exception {
+        double[] factors = {1, 1.25, 8, 8};
+        for (var mode : GpuMode.values()) {
+            var backend = new GpuBackend(device(), mode);
+            try (var cpu = ExecutionContext.cpu(); var gpu = ExecutionContext.create(backend)) {
+                Function<ExecutionContext, List<Snapshot>> fixture = context -> {
+                    try (var x = context.tensor(values(32), Shape.of(2, 2, 8)); var positions = context.tensor(new int[]{4093, 70_000}, Shape.of(2))) {
+                        return List.of(snapshot(Ops.rope(x, 4093, 500_000, factors, true)),
+                                snapshot(Ops.rope(x, positions, 500_000, factors, true)));
+                    }
+                };
+                assertEquals(fixture.apply(cpu), fixture.apply(gpu));
+                empty(gpu, backend);
+            }
+        }
+    }
+
+    @Test
     void embeddingsRotaryAndMaskedGroupedQueryAttentionComposeWithGradients() throws Exception {
         for (var mode : GpuMode.values()) {
             var backend = new GpuBackend(device(), mode);

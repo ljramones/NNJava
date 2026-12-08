@@ -197,6 +197,11 @@ public record KernelCall(Operation operation, List<KernelTensor> inputs, KernelT
         if (operation == Operation.ROPE || operation == Operation.ROPE_BACKWARD) {
             require(first.rank() >= 2 && first.dimension(first.rank() - 1) > 0 && first.dimension(first.rank() - 1) % 2 == 0, "Rotary dimension");
             require(Double.isFinite(attributes.number("base")) && attributes.number("base") > 0, "Rotary base");
+            if (attributes.has("frequencyFactors")) {
+                double[] factors = attributes.numbers("frequencyFactors");
+                require(factors.length == first.dimension(first.rank() - 1) / 2, "Rotary frequency factor count");
+                require(java.util.Arrays.stream(factors).allMatch(f -> f > 0 && Double.isFinite(f)), "Rotary frequency factors");
+            }
             if (inputs.size() == 2) {
                 require(Shape.broadcast(inputs.get(1).layout().shape(), first.prefix(first.rank() - 1)).equals(first.prefix(first.rank() - 1)), "Position broadcasting");
             } else {
