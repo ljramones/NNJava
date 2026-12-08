@@ -17,7 +17,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Local standard Llama GGUF v3. Q4_0 matrices stay quantized; F32/F16 matrices and norms expand to FP32.
+ * Local Llama GGUF v3, including Llama 3.1 rotary frequency factors. Q4_0, Q4_K and Q6_K matrices stay quantized as
+ * frozen weights (on providers that support them); F32/F16 matrices and norms expand to FP32.
  */
 public final class GgufLlamaCheckpoint {
     private final Path path;
@@ -42,7 +43,7 @@ public final class GgufLlamaCheckpoint {
     }
 
     private static QuantizedWeightState.Spec spec(TensorDescriptor tensor) {
-        return new QuantizedWeightState.Spec(QuantizedWeightState.Format.Q4_0,
+        return new QuantizedWeightState.Spec(WeightStoragePlan.quantized(tensor.type()),
                 Math.toIntExact(tensor.shape().getFirst()), Math.toIntExact(tensor.shape().getLast()));
     }
 
@@ -82,8 +83,8 @@ public final class GgufLlamaCheckpoint {
             if (!expected.equals(Shape.of(tensor.dimensions())) || tensor.elements() > Integer.MAX_VALUE) {
                 throw new IOException("Llama GGUF shape or per-tensor budget mismatch: " + tensor.name());
             }
-            if (tensor.type() != TensorType.F32 && tensor.type() != TensorType.F16 && !(matrix != null && tensor.type() == TensorType.Q4_0)) {
-                throw new IOException("Unsupported Llama GGUF type " + tensor.type() + " for " + tensor.name() + "; supported: Q4_0 matrices, F32/F16 matrices and norms");
+            if (tensor.type() != TensorType.F32 && tensor.type() != TensorType.F16 && !(matrix != null && WeightStoragePlan.quantized(tensor.type()) != null)) {
+                throw new IOException("Unsupported Llama GGUF type " + tensor.type() + " for " + tensor.name() + "; supported: Q4_0, Q4_K and Q6_K matrices, F32/F16 matrices and norms");
             }
         }
         return mappings;
@@ -179,6 +180,22 @@ public final class GgufLlamaCheckpoint {
     }
 
     /**
+     * The checkpoint's {@code tokenizer.*} metadata (vocabulary, merges, token types, special token IDs), as read
+     * from the file. Lists and strings are immutable.
+     */
+    public Map<String, Object> tokenizerMetadata() throws IOException {
+        try (var file = Gguf.open(path)) {
+            var result = new LinkedHashMap<String, Object>();
+            for (var entry : file.metadata().entrySet()) {
+                if (entry.getKey().startsWith("tokenizer.")) {
+                    result.put(entry.getKey(), entry.getValue() instanceof List<?> list ? List.copyOf(list) : entry.getValue());
+                }
+            }
+            return java.util.Collections.unmodifiableMap(result);
+        }
+    }
+
+    /**
      * Owns returned model and its retained weights; source mapping closes before return. No tokenizer inference.
      */
     public CausalLanguageModel load(ExecutionContext context, int capacity) throws IOException {
@@ -201,6 +218,16 @@ public final class GgufLlamaCheckpoint {
     }
 
     public CausalLanguageModel load(ExecutionContext context, int capacity, WeightLoadLimits limits) throws IOException {
+        return load(context, capacity, limits, false);
+    }
+
+    /**
+     * As {@link #load(ExecutionContext, int, WeightLoadLimits)}; with {@code retainEncodedBlocks}, each quantized matrix
+     * also keeps a host copy of its GGML blocks ({@code QuantizedWeights.encodedBlocks()}), in this model's row order:
+     * query and key rows in the split-half rotary layout. Costs host memory equal to the quantized payload.
+     */
+    public CausalLanguageModel load(ExecutionContext context, int capacity, WeightLoadLimits limits, boolean retainEncodedBlocks)
+            throws IOException {
         var definition = configuration.definition(capacity);
         try (var file = Gguf.open(path)) {
             if (!configuration.equals(configuration(file))) {
@@ -218,8 +245,8 @@ public final class GgufLlamaCheckpoint {
                 }
                 for (var entry : mappings.entrySet()) {
                     var tensor = file.tensors().get(entry.getKey());
-                    if (tensor.type() == TensorType.Q4_0) {
-                        weights.put(entry.getValue(), context.quantizedWeights(spec(tensor), ordered(file, tensor)));
+                    if (WeightStoragePlan.quantized(tensor.type()) != null) {
+                        weights.put(entry.getValue(), context.quantizedWeights(spec(tensor), ordered(file, tensor), retainEncodedBlocks));
                         loader.ignoreSource(tensor.name());
                     } else {
                         loader.map(tensor.name(), entry.getValue());

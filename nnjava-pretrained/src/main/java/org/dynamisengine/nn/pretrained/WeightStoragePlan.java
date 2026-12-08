@@ -37,7 +37,7 @@ public final class WeightStoragePlan {
                 throw new IllegalArgumentException("Checkpoint shape or element limit mismatch: " + mapping.getKey());
             }
             if (descriptor.type() != TensorType.F32 && descriptor.type() != TensorType.F16 && descriptor.type() != TensorType.BF16
-                    && !(descriptor.type() == TensorType.Q4_0 && quantizedTargets.contains(mapping.getValue()))) {
+                    && !(quantized(descriptor.type()) != null && quantizedTargets.contains(mapping.getValue()))) {
                 throw new UnsupportedOperationException("Unsupported checkpoint type: " + mapping.getKey() + "/" + descriptor.type());
             }
             entries.add(new Entry(mapping.getKey(), mapping.getValue(), descriptor));
@@ -45,9 +45,20 @@ public final class WeightStoragePlan {
         return new WeightStoragePlan(entries);
     }
 
+    /** The frozen-weight format that keeps this GGML type's blocks, or null if the type expands to FP32. */
+    static QuantizedWeightState.Format quantized(TensorType type) {
+        return switch (type) {
+            case Q4_0 -> QuantizedWeightState.Format.Q4_0;
+            case Q4_K -> QuantizedWeightState.Format.Q4_K;
+            case Q6_K -> QuantizedWeightState.Format.Q6_K;
+            default -> null;
+        };
+    }
+
     private static long residentBytes(ExecutionContext context, TensorDescriptor descriptor) {
-        return descriptor.type() == TensorType.Q4_0
-                ? context.quantizedWeightBytes(new QuantizedWeightState.Spec(QuantizedWeightState.Format.Q4_0,
+        var format = quantized(descriptor.type());
+        return format != null
+                ? context.quantizedWeightBytes(new QuantizedWeightState.Spec(format,
                 Math.toIntExact(descriptor.shape().getFirst()), Math.toIntExact(descriptor.shape().getLast())))
                 : context.tensorAllocationBytes(DType.FP32, descriptor.elements());
     }
@@ -76,7 +87,7 @@ public final class WeightStoragePlan {
         for (var entry : entries) {
             long resident = residentBytes(context, entry.descriptor);
             MemoryLimitException.requireWithin("import payload " + entry.source, Math.max(resident, entry.descriptor.byteSize()), limits.maxTensorBytes());
-            if (entry.descriptor.type() != TensorType.Q4_0) {
+            if (quantized(entry.descriptor.type()) == null) {
                 if (entry.descriptor.elements() > context.maxElements(DType.FP32)) {
                     throw new IllegalArgumentException("Weight exceeds provider element limit: " + entry.source);
                 }

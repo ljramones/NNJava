@@ -12,7 +12,11 @@ public final class QuantizedWeights implements AutoCloseable {
     private boolean closed;
 
     QuantizedWeights(ExecutionContext context, QuantizedWeightState.Spec spec, QuantizedWeightState state) {
-        shared = new Shared(context, spec, state);
+        this(context, spec, state, null, null);
+    }
+    QuantizedWeights(ExecutionContext context, QuantizedWeightState.Spec spec, QuantizedWeightState state,
+                     java.lang.foreign.Arena arena, java.lang.foreign.MemorySegment encoded) {
+        shared = new Shared(context, spec, state, arena, encoded);
     }
     private QuantizedWeights(Shared shared) { this.shared = shared; shared.references++; }
     AutoCloseable resource() { return shared; }
@@ -20,6 +24,17 @@ public final class QuantizedWeights implements AutoCloseable {
     public QuantizedWeightState.Spec specification() { ensureOpen(); return shared.spec; }
     public ExecutionContext executionContext() { ensureOpen(); return shared.context; }
     public long residentBytes() { ensureOpen(); return shared.state.residentBytes(); }
+    /** True if the original GGML blocks were kept at import ({@code retainEncodedBlocks}). */
+    public boolean retainsEncodedBlocks() { ensureOpen(); return shared.encoded != null; }
+    /**
+     * The original little-endian GGML blocks this matrix was imported from, read-only, valid while the weights are
+     * open. Requires import with {@code retainEncodedBlocks}; for export, for example to another inference engine.
+     */
+    public java.lang.foreign.MemorySegment encodedBlocks() {
+        ensureOpen();
+        if (shared.encoded == null) { throw new IllegalStateException("Encoded blocks were not retained at import"); }
+        return shared.encoded.asReadOnly();
+    }
     /** Opaque identity shared by retained handles, for deduplicating tied storage. */
     public long storageId() { ensureOpen(); return shared.id; }
 
@@ -71,16 +86,22 @@ public final class QuantizedWeights implements AutoCloseable {
         final ExecutionContext context;
         final QuantizedWeightState.Spec spec;
         final QuantizedWeightState state;
+        final java.lang.foreign.Arena arena;
+        final java.lang.foreign.MemorySegment encoded;
         int references = 1;
         boolean closed;
-        Shared(ExecutionContext context, QuantizedWeightState.Spec spec, QuantizedWeightState state) {
-            this.context = context; this.spec = spec; this.state = state;
+        Shared(ExecutionContext context, QuantizedWeightState.Spec spec, QuantizedWeightState state,
+               java.lang.foreign.Arena arena, java.lang.foreign.MemorySegment encoded) {
+            this.context = context; this.spec = spec; this.state = state; this.arena = arena; this.encoded = encoded;
         }
         @Override public void close() {
             if (!closed) {
                 closed = true;
                 try { context.synchronize(); }
-                finally { try { state.close(); } finally { context.releaseResource(this); } }
+                finally {
+                    try { state.close(); }
+                    finally { try { if (arena != null) { arena.close(); } } finally { context.releaseResource(this); } }
+                }
             }
         }
     }

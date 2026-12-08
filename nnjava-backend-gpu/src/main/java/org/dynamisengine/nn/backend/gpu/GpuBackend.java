@@ -145,8 +145,7 @@ public final class GpuBackend implements Backend {
         if (!supportsQuantizedWeights(spec)) {
             throw new UnsupportedOperationException("Provider cannot import " + spec);
         }
-        return new org.dynamisengine.nn.gpu.primitives.QuantizedMatrix(org.dynamisengine.nn.gpu.primitives.QuantizedMatrix.Format.Q4,
-                32, spec.rows(), spec.columns()).bytes();
+        return GpuQuantizedKernels.matrix(spec).bytes();
     }
 
     @Override

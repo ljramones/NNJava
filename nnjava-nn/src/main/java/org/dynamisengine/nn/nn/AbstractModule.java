@@ -107,6 +107,26 @@ public abstract class AbstractModule implements Module {
         return Collections.unmodifiableMap(result);
     }
 
+    /**
+     * Frozen quantized matrices by dotted name, parallel to {@link #namedParameters()} (for example
+     * {@code block0.attention.query.weight}). The handles are borrowed: valid while this module is open, not to be closed.
+     */
+    public final Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> namedFrozenWeights() {
+        ensureOpen();
+        Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> result = new LinkedHashMap<>(localFrozenWeights());
+        children.forEach((prefix, child) -> {
+            if (child instanceof AbstractModule module) {
+                module.namedFrozenWeights().forEach((name, weights) -> result.put(prefix + "." + name, weights));
+            }
+        });
+        return Collections.unmodifiableMap(result);
+    }
+
+    /** This module's own frozen matrices; none by default. */
+    protected Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> localFrozenWeights() {
+        return Map.of();
+    }
+
     @Override
     public final Map<String, Module> children() {
         ensureOpen();

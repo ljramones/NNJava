@@ -137,6 +137,15 @@ public final class ExecutionContext implements AutoCloseable {
      * Imports frozen GGML matrix bytes without creating a trainable FP32 parameter.
      */
     public QuantizedWeights quantizedWeights(QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source) {
+        return quantizedWeights(spec, source, false);
+    }
+
+    /**
+     * Imports frozen GGML blocks. With {@code retainEncodedBlocks} a host copy of {@code source} stays readable through
+     * {@link QuantizedWeights#encodedBlocks()} until the weights close (host memory equal to the source size).
+     */
+    public QuantizedWeights quantizedWeights(QuantizedWeightState.Spec spec, java.lang.foreign.MemorySegment source,
+                                             boolean retainEncodedBlocks) {
         ensureOpen();
         Objects.requireNonNull(spec);
         Objects.requireNonNull(source);
@@ -149,7 +158,22 @@ public final class ExecutionContext implements AutoCloseable {
         if (!supportsQuantizedWeights(spec)) {
             throw new UnsupportedOperationException("Provider cannot import " + spec);
         }
-        var result = new QuantizedWeights(this, spec, backend.importQuantizedWeights(spec, source));
+        java.lang.foreign.Arena arena = null;
+        java.lang.foreign.MemorySegment copy = null;
+        if (retainEncodedBlocks) {
+            arena = java.lang.foreign.Arena.ofShared();
+            copy = arena.allocate(source.byteSize(), 64);
+            copy.copyFrom(source);
+        }
+        QuantizedWeights result;
+        try {
+            result = new QuantizedWeights(this, spec, backend.importQuantizedWeights(spec, source), arena, copy);
+        } catch (RuntimeException | Error error) {
+            if (arena != null) {
+                arena.close();
+            }
+            throw error;
+        }
         resources.add(result.resource());
         return result;
     }
