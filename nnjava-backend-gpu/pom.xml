@@ -35,7 +35,7 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
-            <artifactId>nnjava-cpu-kernels</artifactId>
+            <artifactId>dynamis-ml-kernels-cpu</artifactId>
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
@@ -43,7 +43,7 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
-            <artifactId>nnjava-gpu-primitives</artifactId>
+            <artifactId>dynamis-ml-kernels-gpu</artifactId>
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>

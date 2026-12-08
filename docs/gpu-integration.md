@@ -12,8 +12,8 @@ NNJava's work is the adapter: it maps tensors, autograd and modules onto those p
 
 ## Ownership
 
-NNJava owns the neural CPU reference in `nnjava-cpu-kernels` and ML GPU kernels in
-`nnjava-gpu-primitives`. DynamisGPU owns device access, general arithmetic, level-1 BLAS,
+DynamisMLKernels owns the neural CPU reference (`dynamis-ml-kernels-cpu`) and the ML GPU kernels
+(`dynamis-ml-kernels-gpu`); NNJava owns the adapter that routes framework operations to them. DynamisGPU owns device access, general arithmetic, level-1 BLAS,
 reductions, Philox and format conversions. Vectrix supplies the CPU math reference.
 
 ## Two GPU modes
@@ -22,7 +22,7 @@ A GPU execution context runs in one of two modes, chosen when it is created:
 
 - **Exact:** fixed-order NNJava neural kernels and DynamisGPU arithmetic in reproducible mode. Results equal the CPU backend bit for bit (subnormals aside), so a training run can
   be checked against, or resumed from, a CPU run. FP32 only.
-- **Throughput:** `nnjava-gpu-primitives`, falling back to exact twins where no throughput kernel exists.
+- **Throughput:** `dynamis-ml-kernels-gpu`, falling back to exact twins where no throughput kernel exists.
   Comparisons with the CPU use each kernel's `AccuracyContract`.
 
 Diagnostics report which tier ran each operation. Both modes keep accumulation in fixed orders; NNJava does not
@@ -32,7 +32,7 @@ enable float atomics.
 
 `nnjava-backend-gpu` (one optional module, both modes) depends on:
 
-- **Kernels:** `nnjava-gpu-primitives` for neural operations and `dynamis-gpu-kernels` for shared arithmetic.
+- **Kernels:** `dynamis-ml-kernels-gpu` for neural operations and `dynamis-gpu-kernels` for shared arithmetic.
 - **Runtime:** `org.dynamisengine:dynamis-gpu-api:2.0.0-alpha.4` for devices, buffers, `GpuArena`, `GpuRecording`,
   `GpuSubmission`, `StridedView` and `AccuracyContract`.
 - **Backends:** `dynamis-gpu-metal` and `dynamis-gpu-vulkan`, chosen by the application at runtime. The starter does

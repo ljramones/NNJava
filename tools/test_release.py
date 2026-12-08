@@ -42,11 +42,10 @@ class ReleaseContractTest(unittest.TestCase):
 
     def test_inventory_and_public_bom_match_the_real_modules(self):
         manifest = load_manifest(ROOT)
-        self.assertEqual(len(manifest['artifacts']), 20)
-        self.assertIn({'artifact': 'nnjava-cpu-kernels', 'directory': 'nnjava-cpu-kernels', 'packaging': 'jar',
-                       'jpms': 'org.dynamisengine.nn.cpu'}, manifest['artifacts'])
-        self.assertIn('nnjava-gpu-primitives', {item['artifact'] for item in manifest['artifacts']})
-        self.assertEqual(sum(item['packaging'] == 'jar' for item in manifest['artifacts']), 18)
+        self.assertEqual(len(manifest['artifacts']), 18)
+        # The CPU and GPU kernels are DynamisMLKernels artifacts, released from that repository.
+        self.assertFalse({'nnjava-cpu-kernels', 'nnjava-gpu-primitives'} & {item['artifact'] for item in manifest['artifacts']})
+        self.assertEqual(sum(item['packaging'] == 'jar' for item in manifest['artifacts']), 16)
         self.assertIn('nnjava-examples', {item['artifact'] for item in manifest['artifacts']})
         self.assertNotIn('nnjava-benchmarks', {item['artifact'] for item in manifest['artifacts']})
 

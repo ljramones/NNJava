@@ -602,7 +602,7 @@ public final class GpuBackend implements Backend {
             }
             exactGemm.gemm(encoder, ta, tb, m, n, k, 1, own(a.buffer()).buffer, a.layout().offset(), lda,
                     own(b.buffer()).buffer, b.layout().offset(), ldb, 0, own(out.buffer()).buffer, out.layout().offset(), n);
-            selected(Operation.MATMUL, "nnjava-gpu-primitives", GpuNeuralKernels.exactContract(Operation.MATMUL));
+            selected(Operation.MATMUL, "dynamis-ml-kernels-gpu", GpuNeuralKernels.exactContract(Operation.MATMUL));
         } else {
             if (throughputGemm == null) {
                 throughputGemm = GemmF16.create(gpu, GemmF16.Input.FP32, Precision.FP32);
@@ -620,7 +620,7 @@ public final class GpuBackend implements Backend {
             if (alignedOut != out) {
                 copy(encoder, alignedOut, out);
             }
-            selected(Operation.MATMUL, "nnjava-gpu-primitives", throughputGemm.contract());
+            selected(Operation.MATMUL, "dynamis-ml-kernels-gpu", throughputGemm.contract());
         }
     }
 

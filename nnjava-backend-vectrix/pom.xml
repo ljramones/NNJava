@@ -21,7 +21,7 @@
         </dependency>
         <dependency>
             <groupId>org.dynamisengine</groupId>
-            <artifactId>nnjava-cpu-kernels</artifactId>
+            <artifactId>dynamis-ml-kernels-cpu</artifactId>
         </dependency>
     </dependencies>
 </project>

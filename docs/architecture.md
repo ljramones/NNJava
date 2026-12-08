@@ -171,9 +171,9 @@ The root is `nnjava-parent`; consumers use `nnjava`, capability modules, or the
 `neuralnetworks` compatibility starter, all at `0.1.0-SNAPSHOT`. The package root
 is `org.dynamisengine.nn`. A BOM and explicit JPMS descriptors are implemented.
 
-The CPU backend uses `vectrix-core` and `nnjava-cpu-kernels`.
+The CPU backend uses `vectrix-core` and `dynamis-ml-kernels-cpu` (DynamisMLKernels).
 The [module migration guide](module-migration.md) documents current GPU coverage.
-The `nnjava-backend-gpu` adapter builds on `nnjava-gpu-primitives`, general DynamisGPU kernels and the DynamisGPU
+The `nnjava-backend-gpu` adapter builds on `dynamis-ml-kernels-gpu` (DynamisMLKernels), general DynamisGPU kernels and the DynamisGPU
 runtime. [GPU integration](gpu-integration.md) gives the storage, completion and
 distribution details, and [numerical coverage](numerical-coverage.md) lists the
 kernels requested upstream.

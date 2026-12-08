@@ -159,7 +159,7 @@ final class GpuNeuralKernels implements AutoCloseable {
     }
 
     private void exact(Operation op) {
-        selected(op, "nnjava-gpu-primitives", exactContract(op));
+        selected(op, "dynamis-ml-kernels-gpu", exactContract(op));
     }
 
     private void activation(GpuCommandEncoder e, KernelCall call, GpuScratch scratch) {
@@ -184,14 +184,14 @@ final class GpuNeuralKernels implements AutoCloseable {
             if (backward) {
                 var operation = Activations.Binary.valueOf(op.name());
                 throughputActivations().binary(e, operation, backend.storage(x), vector(x), backend.storage(dy), vector(dy), backend.storage(out), vector(out));
-                selected(op, "nnjava-gpu-primitives", Activations.contract(operation));
+                selected(op, "dynamis-ml-kernels-gpu", Activations.contract(operation));
             } else if (op == Operation.TANH) {
                 elementwise().unary(e, Elementwise.Unary.TANH, backend.storage(x), vector(x), backend.storage(out), vector(out));
                 selected(op, "dynamis-gpu-kernels", Elementwise.contract(Elementwise.Unary.TANH));
             } else {
                 var operation = Activations.Unary.valueOf(op.name());
                 throughputActivations().unary(e, operation, backend.storage(x), vector(x), backend.storage(out), vector(out));
-                selected(op, "nnjava-gpu-primitives", Activations.contract(operation));
+                selected(op, "dynamis-ml-kernels-gpu", Activations.contract(operation));
             }
             return;
         }
@@ -284,7 +284,7 @@ final class GpuNeuralKernels implements AutoCloseable {
         if (twin) {
             exact(op);
         } else {
-            selected(op, "nnjava-gpu-primitives", backward ? Softmax.backwardContract() : Softmax.contract(Precision.FP32));
+            selected(op, "dynamis-ml-kernels-gpu", backward ? Softmax.backwardContract() : Softmax.contract(Precision.FP32));
         }
     }
 
@@ -354,11 +354,11 @@ final class GpuNeuralKernels implements AutoCloseable {
                 }
                 norms.backward(e, kind, backend.storage(x), backend.storage(weight), backend.storage(dy), backend.storage(dx),
                         dg == null ? null : backend.storage(dg), db == null ? null : backend.storage(db), Norms.BackwardShape.of(rows, n, eps), false);
-                selected(op, "nnjava-gpu-primitives", Norms.backwardContract(kind, Precision.FP32));
+                selected(op, "dynamis-ml-kernels-gpu", Norms.backwardContract(kind, Precision.FP32));
             } else {
                 norms.encode(e, kind, backend.storage(x), null, null, backend.storage(weight), bias == null ? null : backend.storage(bias),
                         backend.storage(out), Norms.Shape.of(rows, n, eps));
-                selected(op, "nnjava-gpu-primitives", Norms.contract(kind, Precision.FP32, Precision.FP32));
+                selected(op, "dynamis-ml-kernels-gpu", Norms.contract(kind, Precision.FP32, Precision.FP32));
             }
         }
         if (out != call.output()) {

@@ -70,7 +70,7 @@ class GpuSamplingHardwareTest {
                      var selected = Ops.sample(logits, SamplingOptions.greedy(), 0)) {
                     assertArrayEquals(expected, selected.toIntArray());
                     assertEquals(Shape.of(3), selected.shape());
-                    assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
+                    assertEquals("dynamis-ml-kernels-gpu", backend.executedTiers().get(Operation.SAMPLE));
                 }
                 empty(context, backend);
             }
@@ -107,7 +107,7 @@ class GpuSamplingHardwareTest {
                                     assertArrayEquals(expected, second.toIntArray());
                                 }
                             }
-                        assertEquals("nnjava-gpu-primitives", backend.executedTiers().get(Operation.SAMPLE));
+                        assertEquals("dynamis-ml-kernels-gpu", backend.executedTiers().get(Operation.SAMPLE));
                         assertTrue(backend.accuracyContracts().get(Operation.SAMPLE).reference().contains("Sampler.reference"));
                     }
                 }

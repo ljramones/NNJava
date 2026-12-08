@@ -10,6 +10,7 @@
         <nnjava.version>0.1.0-SNAPSHOT</nnjava.version>
         <vectrix.version>5.0.0-alpha.2</vectrix.version>
         <dynamisgpu.version>2.0.0-alpha.4</dynamisgpu.version>
+        <dynamismlkernels.version>0.1.0-SNAPSHOT</dynamismlkernels.version>
         <jackson.version>2.21.9</jackson.version>
     </properties>
     <dependencyManagement>
@@ -46,8 +47,8 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>nnjava-gpu-primitives</artifactId>
-                <version>${nnjava.version}</version>
+                <artifactId>dynamis-ml-kernels-gpu</artifactId>
+                <version>${dynamismlkernels.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
@@ -111,8 +112,8 @@
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
-                <artifactId>nnjava-cpu-kernels</artifactId>
-                <version>${nnjava.version}</version>
+                <artifactId>dynamis-ml-kernels-cpu</artifactId>
+                <version>${dynamismlkernels.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
