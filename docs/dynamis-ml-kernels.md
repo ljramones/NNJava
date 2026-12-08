@@ -19,9 +19,6 @@ These moved with the modules: the kernel docs (`primitives.md`, `cpu-kernels.md`
 scripts. The kernels' Metal, MoltenVK and lavapipe conformance, including the attention timing gates, now runs in
 DynamisMLKernels CI. NNJava's hardware CI keeps the adapter suites.
 
-DynamisMLKernels has no release yet. Until it does, CI and local builds install it from source at the commit pinned in
-`.github/scripts/install-bundles.sh`:
-
-```sh
-git clone https://github.com/ljramones/DynamisMLKernels.git && mvn -f DynamisMLKernels/pom.xml -DskipTests install
-```
+DynamisMLKernels 0.1.0 is published as a GitHub release bundle
+([v0.1.0](https://github.com/ljramones/DynamisMLKernels/releases/tag/v0.1.0)); CI installs it by SHA-256 in
+`.github/scripts/install-bundles.sh`, with Vectrix 5.0.0 and DynamisGPU 2.0.0.

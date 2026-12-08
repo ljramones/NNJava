@@ -7,7 +7,7 @@ class TrainingReportTest(unittest.TestCase):
     def report(self):
         return {"schema": 1, "provider": "vectrix", "phase": "timing", "simd": False,
                 "configuration": {"width": 8, "vocabulary": 16, "sequence": 4, "batch": 1, "accumulation": 2, "blocks": 1},
-                "warmups": 1, "iterations": 3, "reference_steps": 3, "vectrix": "5.0.0-alpha.2", "dynamisgpu": None,
+                "warmups": 1, "iterations": 3, "reference_steps": 3, "vectrix": "5.0.0", "dynamisgpu": None,
                 "correctness": {"passed": True, "compared_values": 100, "max_absolute_error": 0},
                 "initial_parameters_sha256": "a"*64, "corpus_identity": "sha256:"+"b"*64, "precision": "FP32",
                 "diagnostics": None,
