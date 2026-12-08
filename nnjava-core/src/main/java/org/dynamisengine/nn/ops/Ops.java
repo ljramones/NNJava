@@ -454,6 +454,19 @@ public final class Ops {
         return NeuralOps.rope(x, positions, 0, base, half, false);
     }
 
+    /**
+     * Rotary embedding whose frequencies {@code base^(-2i/d)} are divided by per-pair factors (Llama 3.1 scaling);
+     * {@code null} factors equal {@link #rope(Tensor, long, double, boolean)}.
+     */
+    public static Tensor rope(Tensor x, long offset, double base, double[] frequencyFactors, boolean half) {
+        return NeuralOps.rope(x, null, offset, base, frequencyFactors == null ? null : frequencyFactors.clone(), half, false);
+    }
+
+    /** Explicit positions with per-pair frequency factors; see {@link #rope(Tensor, long, double, double[], boolean)}. */
+    public static Tensor rope(Tensor x, Tensor positions, double base, double[] frequencyFactors, boolean half) {
+        return NeuralOps.rope(x, positions, 0, base, frequencyFactors == null ? null : frequencyFactors.clone(), half, false);
+    }
+
     private static Tensor gradientTo(Tensor gradient, Tensor input) {
         return input.requiresGrad() ? sumTo(gradient, input.shape()) : null;
     }

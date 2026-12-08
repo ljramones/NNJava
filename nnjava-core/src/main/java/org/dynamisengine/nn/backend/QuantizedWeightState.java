@@ -22,19 +22,37 @@ public interface QuantizedWeightState extends AutoCloseable {
     @Override
     void close();
 
-    enum Format {Q4_0}
+    /** GGML block formats: elements per block and bytes per block. */
+    enum Format {
+        Q4_0(32, 18), Q4_K(256, 144), Q6_K(256, 210);
+
+        private final int blockElements, blockBytes;
+
+        Format(int blockElements, int blockBytes) {
+            this.blockElements = blockElements;
+            this.blockBytes = blockBytes;
+        }
+
+        public int blockElements() {
+            return blockElements;
+        }
+
+        public int blockBytes() {
+            return blockBytes;
+        }
+    }
 
     record Spec(Format format, int rows, int columns) {
         public Spec {
             java.util.Objects.requireNonNull(format);
-            if (rows <= 0 || columns <= 0 || columns % 32 != 0) {
-                throw new IllegalArgumentException("Q4_0 requires positive rows and columns divisible by 32");
+            if (rows <= 0 || columns <= 0 || columns % format.blockElements() != 0) {
+                throw new IllegalArgumentException(format + " requires positive rows and columns divisible by " + format.blockElements());
             }
             Math.multiplyExact((long) rows, columns);
         }
 
         public long sourceBytes() {
-            return Math.multiplyExact((long) rows * (columns / 32), 18);
+            return Math.multiplyExact((long) rows * (columns / format.blockElements()), format.blockBytes());
         }
     }
 }

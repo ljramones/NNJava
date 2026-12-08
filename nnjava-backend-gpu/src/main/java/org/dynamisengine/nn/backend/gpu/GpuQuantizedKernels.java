@@ -68,10 +68,28 @@ final class GpuQuantizedKernels implements AutoCloseable {
         return Map.copyOf(contracts);
     }
 
+    static GgufBlocks.Type type(QuantizedWeightState.Spec spec) {
+        return switch (spec.format()) {
+            case Q4_0 -> GgufBlocks.Type.Q4_0;
+            case Q4_K -> GgufBlocks.Type.Q4_K;
+            case Q6_K -> GgufBlocks.Type.Q6_K;
+        };
+    }
+
+    /** The packed device layout of a spec, for sizing before import. */
+    static QuantizedMatrix matrix(QuantizedWeightState.Spec spec) {
+        return switch (spec.format()) {
+            case Q4_0 -> new QuantizedMatrix(QuantizedMatrix.Format.Q4, 32, spec.rows(), spec.columns());
+            case Q4_K -> new QuantizedMatrix(QuantizedMatrix.Format.Q4K, 256, spec.rows(), spec.columns());
+            case Q6_K -> new QuantizedMatrix(QuantizedMatrix.Format.Q6K, 256, spec.rows(), spec.columns());
+        };
+    }
+
     QuantizedWeightState load(QuantizedWeightState.Spec spec, MemorySegment source) {
-        var packed = GgufBlocks.fromGgml(GgufBlocks.Type.Q4_0, source.toArray(ValueLayout.JAVA_BYTE), 0, spec.rows(), spec.columns());
+        var packed = GgufBlocks.fromGgml(type(spec), source.toArray(ValueLayout.JAVA_BYTE), 0, spec.rows(), spec.columns());
         var buffer = device.allocate(new BufferDescriptor(packed.matrix().bytes(),
-                Set.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE, "nnjava-q4_0-weights"));
+                Set.of(BufferUsage.STORAGE, BufferUsage.TRANSFER_DESTINATION), Placement.PRIVATE,
+                "nnjava-" + spec.format().name().toLowerCase(java.util.Locale.ROOT) + "-weights"));
         try {
             backend.submitCommands(e -> e.upload(buffer, packed.bytes())).await();
             var state = new Weight(packed.matrix(), buffer);

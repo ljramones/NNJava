@@ -540,7 +540,7 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
             try {
                 config = new MultiHeadAttention.Config(modelWidth, attention.queryHeads,
                         attention.keyValueHeads == 0 ? attention.queryHeads : attention.keyValueHeads,
-                        attention.bias, attention.rotary, attention.rotaryBase, attention.dropout);
+                        attention.bias, attention.rotary, attention.rotaryBase, attention.dropout, attention.rotaryFactors);
             } catch (IllegalArgumentException error) {
                 throw new IllegalArgumentException(name + ".attention: check head divisibility, rotary dimensions, and dropout", error);
             }
@@ -567,6 +567,7 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         private int queryHeads = 4, keyValueHeads;
         private boolean bias, rotary = true;
         private double rotaryBase = 10_000;
+        private java.util.List<Float> rotaryFactors = java.util.List.of();
         private float dropout;
 
         private AttentionBuilder() {
@@ -602,6 +603,16 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
 
         public AttentionBuilder rotaryBase(double value) {
             rotaryBase = value;
+            return this;
+        }
+
+        /** Per-pair divisors of the rotary frequencies (Llama 3.1 {@code rope_freqs}); none gives the standard frequencies. */
+        public AttentionBuilder rotaryFrequencyFactors(float... factors) {
+            var list = new java.util.ArrayList<Float>(factors.length);
+            for (float factor : factors) {
+                list.add(factor);
+            }
+            rotaryFactors = java.util.List.copyOf(list);
             return this;
         }
 

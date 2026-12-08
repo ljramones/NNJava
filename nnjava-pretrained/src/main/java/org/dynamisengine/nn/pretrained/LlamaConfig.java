@@ -17,16 +17,25 @@ import java.util.OptionalInt;
 public record LlamaConfig(int vocabularySize, int modelWidth, int blockCount, int contextLength,
                           int queryHeads, int keyValueHeads, int hiddenWidth, float epsilon,
                           double rotaryBase, boolean tiedEmbeddings, Integer bosToken,
-                          List<Integer> eosTokenIds) {
+                          List<Integer> eosTokenIds, List<Float> rotaryFrequencyFactors) {
     public LlamaConfig {
         eosTokenIds = List.copyOf(eosTokenIds);
+        rotaryFrequencyFactors = List.copyOf(rotaryFrequencyFactors);
         if (bosToken != null && (bosToken < 0 || bosToken >= vocabularySize)
                 || eosTokenIds.stream().anyMatch(id -> id < 0 || id >= vocabularySize)) {
             throw new IllegalArgumentException("Control token outside vocabulary");
         }
         // Keep constructor validation identical to the model definition, before allocating any tensors.
         definition(vocabularySize, modelWidth, blockCount, contextLength, queryHeads, keyValueHeads,
-                hiddenWidth, epsilon, rotaryBase, tiedEmbeddings);
+                hiddenWidth, epsilon, rotaryBase, tiedEmbeddings, rotaryFrequencyFactors);
+    }
+
+    /** Standard rotary frequencies (no Llama 3.1 frequency factors). */
+    public LlamaConfig(int vocabularySize, int modelWidth, int blockCount, int contextLength, int queryHeads, int keyValueHeads,
+                       int hiddenWidth, float epsilon, double rotaryBase, boolean tiedEmbeddings, Integer bosToken,
+                       List<Integer> eosTokenIds) {
+        this(vocabularySize, modelWidth, blockCount, contextLength, queryHeads, keyValueHeads, hiddenWidth, epsilon,
+                rotaryBase, tiedEmbeddings, bosToken, eosTokenIds, List.of());
     }
 
     public static LlamaConfig read(Path path) throws IOException {
@@ -80,11 +89,15 @@ public record LlamaConfig(int vocabularySize, int modelWidth, int blockCount, in
 
     private static CausalLanguageModel.Definition definition(int vocabulary, int width, int blocks, int context,
                                                              int heads, int kvHeads, int hidden, float epsilon,
-                                                             double base, boolean tied) {
+                                                             double base, boolean tied, List<Float> factors) {
+        float[] divisors = new float[factors.size()];
+        for (int i = 0; i < divisors.length; i++) {
+            divisors[i] = factors.get(i);
+        }
         return CausalLanguageModel.builder().name("llama").vocabularySize(vocabulary).modelWidth(width)
                 .blockCount(blocks).contextLength(context).normalization(NormalizationKind.RMS)
                 .normalizationEpsilon(epsilon).tieInputOutputEmbeddings(tied)
-                .attention(a -> a.queryHeads(heads).keyValueHeads(kvHeads).bias(false).rotaryBase(base))
+                .attention(a -> a.queryHeads(heads).keyValueHeads(kvHeads).bias(false).rotaryBase(base).rotaryFrequencyFactors(divisors))
                 .feedForward(f -> f.hiddenWidth(hidden).swiGlu()).define();
     }
 
@@ -144,6 +157,6 @@ public record LlamaConfig(int vocabularySize, int modelWidth, int blockCount, in
             throw new IllegalArgumentException("Context capacity exceeds checkpoint configuration");
         }
         return definition(vocabularySize, modelWidth, blockCount, capacity, queryHeads, keyValueHeads,
-                hiddenWidth, epsilon, rotaryBase, tiedEmbeddings);
+                hiddenWidth, epsilon, rotaryBase, tiedEmbeddings, rotaryFrequencyFactors);
     }
 }

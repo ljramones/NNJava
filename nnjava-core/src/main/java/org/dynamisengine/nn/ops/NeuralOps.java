@@ -83,14 +83,21 @@ public final class NeuralOps {
     }
 
     static Tensor rope(Tensor x, Tensor positions, long offset, double base, boolean half, boolean inverse) {
+        return rope(x, positions, offset, base, null, half, inverse);
+    }
+
+    static Tensor rope(Tensor x, Tensor positions, long offset, double base, double[] factors, boolean half, boolean inverse) {
         KernelAttributes attrs = KernelAttributes.of("offset", offset).and("base", base).and("half", half);
+        if (factors != null) {
+            attrs = attrs.and("frequencyFactors", factors);
+        }
         List<Tensor> inputs = positions == null ? List.of(x) : List.of(x, positions);
         if (positions != null) {
             attrs = attrs.and("positions", true);
         }
         return Ops.execute(inverse ? Operation.ROPE_BACKWARD : Operation.ROPE, inputs, x.shape(), DType.FP32, 0, attrs,
                 (dy, saved) -> {
-                    Tensor derivative = rope(dy, saved.size() == 2 ? saved.get(1) : null, offset, base, half, !inverse);
+                    Tensor derivative = rope(dy, saved.size() == 2 ? saved.get(1) : null, offset, base, factors, half, !inverse);
                     return saved.size() == 1 ? new Tensor[]{derivative} : new Tensor[]{derivative, null};
                 });
     }

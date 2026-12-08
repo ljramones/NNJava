@@ -391,4 +391,9 @@ public final class Linear extends AbstractModule implements UnaryModule {
             return define().build(context, initialization);
         }
     }
+
+    @Override
+    protected java.util.Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> localFrozenWeights() {
+        return frozen == null ? java.util.Map.of() : java.util.Map.of("weight", frozen);
+    }
 }

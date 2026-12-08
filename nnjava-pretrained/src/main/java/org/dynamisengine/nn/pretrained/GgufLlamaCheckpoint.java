@@ -17,7 +17,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Local standard Llama GGUF v3. Q4_0 matrices stay quantized; F32/F16 matrices and norms expand to FP32.
+ * Local Llama GGUF v3, including Llama 3.1 rotary frequency factors. Q4_0, Q4_K and Q6_K matrices stay quantized as
+ * frozen weights (on providers that support them); F32/F16 matrices and norms expand to FP32.
  */
 public final class GgufLlamaCheckpoint {
     private final Path path;
@@ -27,6 +28,9 @@ public final class GgufLlamaCheckpoint {
         this.path = path;
         this.configuration = configuration;
     }
+
+    /** Llama 3.1 per-pair rotary frequency divisors, stored as one F32 vector. */
+    static final String ROPE_FREQUENCIES = "rope_freqs.weight";
 
     public static GgufLlamaCheckpoint open(Path path) throws IOException {
         try (var file = Gguf.open(path)) {
@@ -39,12 +43,13 @@ public final class GgufLlamaCheckpoint {
     }
 
     private static QuantizedWeightState.Spec spec(TensorDescriptor tensor) {
-        return new QuantizedWeightState.Spec(QuantizedWeightState.Format.Q4_0,
+        return new QuantizedWeightState.Spec(WeightStoragePlan.quantized(tensor.type()),
                 Math.toIntExact(tensor.shape().getFirst()), Math.toIntExact(tensor.shape().getLast()));
     }
 
     private static Map<String, String> plan(TensorFile file, LlamaConfig config) throws IOException {
-        long count = 9L * config.blockCount() + (config.tiedEmbeddings() ? 2 : 3);
+        boolean factors = !config.rotaryFrequencyFactors().isEmpty();
+        long count = 9L * config.blockCount() + (config.tiedEmbeddings() ? 2 : 3) + (factors ? 1 : 0);
         if (file.tensors().size() != count) { throw new IOException("Llama GGUF tensor count differs from configuration"); }
         var mappings = new LinkedHashMap<String, String>();
         mappings.put("token_embd.weight", "embedding.weight");
@@ -63,7 +68,11 @@ public final class GgufLlamaCheckpoint {
                 mappings.put(source + "ffn_" + name + ".weight", target + "feedForward." + name + ".weight");
             }
         }
-        if (!mappings.keySet().equals(file.tensors().keySet())) {
+        var modelTensors = new java.util.HashSet<>(file.tensors().keySet());
+        if (factors) {
+            modelTensors.remove(ROPE_FREQUENCIES);
+        }
+        if (!mappings.keySet().equals(modelTensors)) {
             throw new IOException("Missing or unexpected Llama GGUF tensors; expected " + mappings.keySet());
         }
         var matrices = config.definition().matrixShapes();
@@ -74,8 +83,8 @@ public final class GgufLlamaCheckpoint {
             if (!expected.equals(Shape.of(tensor.dimensions())) || tensor.elements() > Integer.MAX_VALUE) {
                 throw new IOException("Llama GGUF shape or per-tensor budget mismatch: " + tensor.name());
             }
-            if (tensor.type() != TensorType.F32 && tensor.type() != TensorType.F16 && !(matrix != null && tensor.type() == TensorType.Q4_0)) {
-                throw new IOException("Unsupported Llama GGUF type " + tensor.type() + " for " + tensor.name() + "; supported: Q4_0 matrices, F32/F16 matrices and norms");
+            if (tensor.type() != TensorType.F32 && tensor.type() != TensorType.F16 && !(matrix != null && WeightStoragePlan.quantized(tensor.type()) != null)) {
+                throw new IOException("Unsupported Llama GGUF type " + tensor.type() + " for " + tensor.name() + "; supported: Q4_0, Q4_K and Q6_K matrices, F32/F16 matrices and norms");
             }
         }
         return mappings;
@@ -111,16 +120,37 @@ public final class GgufLlamaCheckpoint {
                 || m.get("tokenizer.ggml.tokens") instanceof List<?> tokens && tokens.size() != vocabulary) {
             throw new IOException("GGUF vocabulary metadata differs from embedding rows");
         }
+        var factors = rotaryFrequencyFactors(file, dim);
         Integer bos = m.containsKey("tokenizer.ggml.bos_token_id") ? integer(m, "tokenizer.ggml.bos_token_id") : null;
         var eos = m.containsKey("tokenizer.ggml.eos_token_id") ? List.of(integer(m, "tokenizer.ggml.eos_token_id")) : List.<Integer>of();
         try {
             return new LlamaConfig(vocabulary, width, integer(m, "llama.block_count"), integer(m, "llama.context_length"),
                     heads, integer(m, "llama.attention.head_count_kv", heads), integer(m, "llama.feed_forward_length"),
                     (float) number(m, "llama.attention.layer_norm_rms_epsilon", 1e-5), number(m, "llama.rope.freq_base", 10_000),
-                    !file.tensors().containsKey("output.weight"), bos, eos);
+                    !file.tensors().containsKey("output.weight"), bos, eos, factors);
         } catch (IllegalArgumentException | ArithmeticException failure) {
             throw new IOException("Invalid Llama GGUF configuration", failure);
         }
+    }
+
+    private static List<Float> rotaryFrequencyFactors(TensorFile file, int headDimension) throws IOException {
+        var tensor = file.tensors().get(ROPE_FREQUENCIES);
+        if (tensor == null) {
+            return List.of();
+        }
+        if (tensor.type() != TensorType.F32 || !tensor.shape().equals(List.of((long) headDimension / 2))) {
+            throw new IOException("Llama GGUF rope_freqs.weight must be F32 with one factor per rotary pair");
+        }
+        var data = file.data(ROPE_FREQUENCIES);
+        var factors = new java.util.ArrayList<Float>(headDimension / 2);
+        for (int i = 0; i < headDimension / 2; i++) {
+            float value = data.getAtIndex(java.lang.foreign.ValueLayout.JAVA_FLOAT_UNALIGNED.withOrder(java.nio.ByteOrder.LITTLE_ENDIAN), i);
+            if (!(value > 0) || !Float.isFinite(value)) {
+                throw new IOException("Llama GGUF rope_freqs.weight holds an invalid factor");
+            }
+            factors.add(value);
+        }
+        return List.copyOf(factors);
     }
 
     private static int integer(Map<String, Object> metadata, String key) throws IOException {
@@ -150,6 +180,22 @@ public final class GgufLlamaCheckpoint {
     }
 
     /**
+     * The checkpoint's {@code tokenizer.*} metadata (vocabulary, merges, token types, special token IDs), as read
+     * from the file. Lists and strings are immutable.
+     */
+    public Map<String, Object> tokenizerMetadata() throws IOException {
+        try (var file = Gguf.open(path)) {
+            var result = new LinkedHashMap<String, Object>();
+            for (var entry : file.metadata().entrySet()) {
+                if (entry.getKey().startsWith("tokenizer.")) {
+                    result.put(entry.getKey(), entry.getValue() instanceof List<?> list ? List.copyOf(list) : entry.getValue());
+                }
+            }
+            return java.util.Collections.unmodifiableMap(result);
+        }
+    }
+
+    /**
      * Owns returned model and its retained weights; source mapping closes before return. No tokenizer inference.
      */
     public CausalLanguageModel load(ExecutionContext context, int capacity) throws IOException {
@@ -167,10 +213,21 @@ public final class GgufLlamaCheckpoint {
 
     private WeightStoragePlan storagePlan(TensorFile file, Map<String, String> mappings) {
         var definition = configuration.definition();
-        return WeightStoragePlan.create(file, mappings, definition.parameterShapes(), Set.of(), definition.matrixShapes().keySet());
+        Set<String> ignored = file.tensors().containsKey(ROPE_FREQUENCIES) ? Set.of(ROPE_FREQUENCIES) : Set.of();
+        return WeightStoragePlan.create(file, mappings, definition.parameterShapes(), ignored, definition.matrixShapes().keySet());
     }
 
     public CausalLanguageModel load(ExecutionContext context, int capacity, WeightLoadLimits limits) throws IOException {
+        return load(context, capacity, limits, false);
+    }
+
+    /**
+     * As {@link #load(ExecutionContext, int, WeightLoadLimits)}; with {@code retainEncodedBlocks}, each quantized matrix
+     * also keeps a host copy of its GGML blocks ({@code QuantizedWeights.encodedBlocks()}), in this model's row order:
+     * query and key rows in the split-half rotary layout. Costs host memory equal to the quantized payload.
+     */
+    public CausalLanguageModel load(ExecutionContext context, int capacity, WeightLoadLimits limits, boolean retainEncodedBlocks)
+            throws IOException {
         var definition = configuration.definition(capacity);
         try (var file = Gguf.open(path)) {
             if (!configuration.equals(configuration(file))) {
@@ -183,10 +240,13 @@ public final class GgufLlamaCheckpoint {
             try (var imported = new ImportedWeights(new LinkedHashMap<>())) {
                 var weights = imported.values;
                 var loader = WeightLoader.builder().expandFloatingPointToFp32(true).maxTensorBytes(Math.max(1, limits.maxTensorBytes()));
+                if (file.tensors().containsKey(ROPE_FREQUENCIES)) {
+                    loader.ignoreSource(ROPE_FREQUENCIES); // configuration, not a weight
+                }
                 for (var entry : mappings.entrySet()) {
                     var tensor = file.tensors().get(entry.getKey());
-                    if (tensor.type() == TensorType.Q4_0) {
-                        weights.put(entry.getValue(), context.quantizedWeights(spec(tensor), ordered(file, tensor)));
+                    if (WeightStoragePlan.quantized(tensor.type()) != null) {
+                        weights.put(entry.getValue(), context.quantizedWeights(spec(tensor), ordered(file, tensor), retainEncodedBlocks));
                         loader.ignoreSource(tensor.name());
                     } else {
                         loader.map(tensor.name(), entry.getValue());

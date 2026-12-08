@@ -83,4 +83,9 @@ public final class Embedding extends AbstractModule implements UnaryModule {
         ensureOpen();
         return frozen != null;
     }
+
+    @Override
+    protected java.util.Map<String, org.dynamisengine.nn.runtime.QuantizedWeights> localFrozenWeights() {
+        return frozen == null ? java.util.Map.of() : java.util.Map.of("weight", frozen);
+    }
 }

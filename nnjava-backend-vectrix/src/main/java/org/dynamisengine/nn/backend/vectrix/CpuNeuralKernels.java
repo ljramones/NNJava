@@ -37,7 +37,8 @@ final class CpuNeuralKernels {
             Shape rows = call.inputs().getFirst().layout().shape().prefix(call.inputs().getFirst().layout().shape().rank() - 1);
             long sequence = rows.dimension(rows.rank() - 1);
             var attrs = call.attributes();
-            Rope plan = Rope.plan(width, attrs.number("base"), attrs.flag("half") ? Rope.Layout.HALF : Rope.Layout.INTERLEAVED);
+            Rope plan = Rope.plan(width, attrs.number("base"), attrs.has("frequencyFactors") ? attrs.numbers("frequencyFactors") : null,
+                    attrs.flag("half") ? Rope.Layout.HALF : Rope.Layout.INTERLEAVED);
             TensorLayout positions = data.length == 2 ? call.inputs().get(1).layout().broadcastTo(rows) : null;
             if (positions != null) {
                 for (long row = 0; row < rows.elements(); row++) {

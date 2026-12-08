@@ -79,6 +79,36 @@ public final class Rope {
     }
 
     /**
+     * Creates a plan whose standard frequencies are divided by per-pair factors, {@code θ_i = base^(-2i/dim) / factors[i]}:
+     * the frequency-factor form of Llama 3.1 rotary scaling ({@code rope_freqs} in GGUF).
+     *
+     * @param dim the head dimension, even and positive
+     * @param base the frequency base, {@code > 1}
+     * @param factors the {@code dim/2} positive finite divisors, or {@code null} for the standard frequencies
+     * @param layout which features form a rotated pair
+     * @return the plan; with {@code null} factors, identical to {@link #plan(int, double, Layout)}
+     * @throws IllegalArgumentException for the conditions of {@link #plan(int, double, Layout)}, or if a factor is not
+     *         positive and finite or their count differs from {@code dim/2}
+     */
+    public static Rope plan(int dim, double base, double[] factors, Layout layout) {
+        Rope standard = plan(dim, base, layout);
+        if (factors == null) {
+            return standard;
+        }
+        if (factors.length != dim / 2) {
+            throw new IllegalArgumentException("need dim/2 frequency factors");
+        }
+        double[] f = new double[factors.length];
+        for (int i = 0; i < f.length; i++) {
+            if (!(factors[i] > 0) || !Double.isFinite(factors[i])) {
+                throw new IllegalArgumentException("frequency factors must be positive and finite");
+            }
+            f[i] = standard.invFreq[i] / factors[i];
+        }
+        return new Rope(dim, f, layout);
+    }
+
+    /**
      * Creates a plan with caller-chosen frequencies (for scaled variants such as NTK-aware or YaRN), copied.
      *
      * @param invFreq the {@code dim/2} angular frequencies in radians per position; the head dimension is

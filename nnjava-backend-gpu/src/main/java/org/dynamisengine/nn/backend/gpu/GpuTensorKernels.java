@@ -319,7 +319,8 @@ final class GpuTensorKernels implements AutoCloseable {
         int count = Math.toIntExact(rows.elements());
         var attributes = call.attributes();
         boolean half = attributes.flag("half");
-        var plan = Rope.plan(dim, attributes.number("base"), half ? Rope.Layout.HALF : Rope.Layout.INTERLEAVED);
+        var plan = Rope.plan(dim, attributes.number("base"), attributes.has("frequencyFactors") ? attributes.numbers("frequencyFactors") : null,
+                half ? Rope.Layout.HALF : Rope.Layout.INTERLEAVED);
         var frequencies = scratch.tensor(DType.INT32, Shape.of(dim));
         e.upload(backend.storage(frequencies), GpuRope.frequencies(plan.inverseFrequencies()));
         var positions = scratch.tensor(DType.INT32, Shape.of(count, 2));
