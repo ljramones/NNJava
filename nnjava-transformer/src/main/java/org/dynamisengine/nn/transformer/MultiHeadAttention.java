@@ -38,7 +38,7 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
             value = register("value", weights.linear(context, "value", config.features, kvFeatures, seed + 2, config.bias, initialization));
             output = register("output", weights.linear(context, "output", config.features, config.features, seed + 3, config.bias, initialization));
             dropout = register("dropout", new Dropout(context, config.dropout, seed + 4));
-            rotary = config.rotary ? register("rotary", new RotaryEmbedding(context, config.rotaryBase, true)) : null;
+            rotary = config.rotary ? register("rotary", new RotaryEmbedding(context, config.rotaryBase, config.rotaryFactorArray(), true)) : null;
         } catch (RuntimeException | Error error) {
             close();
             throw error;
@@ -111,14 +111,30 @@ public final class MultiHeadAttention extends AbstractModule implements UnaryMod
                 "kvHeads", Integer.toString(config.kvHeads));
     }
 
+    /**
+     * @param rotaryFactors per-pair rotary frequency divisors (Llama 3.1 scaling), one per pair of a head; empty for
+     *                      the standard frequencies
+     */
     public record Config(int features, int heads, int kvHeads, boolean bias, boolean rotary, double rotaryBase,
-                         float dropout) {
+                         float dropout, java.util.List<Float> rotaryFactors) {
         public Config {
+            rotaryFactors = java.util.List.copyOf(rotaryFactors);
             if (features <= 0 || heads <= 0 || kvHeads <= 0 || features % heads != 0 || heads % kvHeads != 0
                     || rotary && features / heads % 2 != 0 || !Double.isFinite(rotaryBase) || rotaryBase <= 0
-                    || !Float.isFinite(dropout) || dropout < 0 || dropout >= 1) {
+                    || !Float.isFinite(dropout) || dropout < 0 || dropout >= 1
+                    || !rotaryFactors.isEmpty() && (!rotary || rotaryFactors.size() != features / heads / 2
+                    || rotaryFactors.stream().anyMatch(f -> !(f > 0) || !Float.isFinite(f)))) {
                 throw new IllegalArgumentException("Invalid attention configuration");
             }
+        }
+
+        /** Standard rotary frequencies. */
+        public Config(int features, int heads, int kvHeads, boolean bias, boolean rotary, double rotaryBase, float dropout) {
+            this(features, heads, kvHeads, bias, rotary, rotaryBase, dropout, java.util.List.of());
+        }
+
+        double[] rotaryFactorArray() {
+            return rotaryFactors.isEmpty() ? null : rotaryFactors.stream().mapToDouble(Float::doubleValue).toArray();
         }
     }
 }

@@ -116,12 +116,19 @@ public final class TransformerBlock extends AbstractModule implements UnaryModul
                 throw new IllegalArgumentException(spec.name() + ": expected one attention definition");
             }
             ComponentSpec a = spec.children().getFirst();
-            a.require("nnjava.selfAttention", 1, "features", "queryHeads", "keyValueHeads", "bias", "rotary", "rotaryBase", "dropout");
+            // Schema 1: standard rotary frequencies. Schema 2 adds per-pair frequency factors.
+            if (a.version() == 2) {
+                a.require("nnjava.selfAttention", 2, "features", "queryHeads", "keyValueHeads", "bias", "rotary", "rotaryBase", "dropout",
+                        "rotaryFactors");
+            } else {
+                a.require("nnjava.selfAttention", 1, "features", "queryHeads", "keyValueHeads", "bias", "rotary", "rotaryBase", "dropout");
+            }
             if (!a.children().isEmpty()) {
                 throw new IllegalArgumentException("Attention settings cannot have children");
             }
             var attention = new MultiHeadAttention.Config(a.intValue("features"), a.intValue("queryHeads"), a.intValue("keyValueHeads"),
-                    a.booleanValue("bias"), a.booleanValue("rotary"), a.doubleValue("rotaryBase"), a.floatValue("dropout"));
+                    a.booleanValue("bias"), a.booleanValue("rotary"), a.doubleValue("rotaryBase"), a.floatValue("dropout"),
+                    a.version() == 2 ? rotaryFactors(a) : List.of());
             return new Config(attention, spec.intValue("hiddenWidth"), FeedForwardKind.valueOf(spec.attribute("feedForward")),
                     NormalizationKind.valueOf(spec.attribute("normalization")), spec.floatValue("epsilon"), spec.floatValue("residualDropout"));
         }
@@ -166,12 +173,26 @@ public final class TransformerBlock extends AbstractModule implements UnaryModul
             new Layers.Nonlinearity(activation).validate(context, Shape.of(hiddenWidth), path + ".feedForward.activation");
         }
 
+        private static List<Float> rotaryFactors(ComponentSpec attention) {
+            try {
+                return java.util.Arrays.stream(attention.attribute("rotaryFactors").split(",")).map(Float::parseFloat).toList();
+            } catch (NumberFormatException error) {
+                throw new IllegalArgumentException(attention.name() + ": invalid rotaryFactors", error);
+            }
+        }
+
         public ComponentSpec specification(String name) {
-            var settings = new ComponentSpec("nnjava.selfAttention", 1, "attention", Map.of(
+            var values = new java.util.LinkedHashMap<String, String>(Map.of(
                     "features", Integer.toString(attention.features()), "queryHeads", Integer.toString(attention.heads()),
                     "keyValueHeads", Integer.toString(attention.kvHeads()), "bias", Boolean.toString(attention.bias()),
                     "rotary", Boolean.toString(attention.rotary()), "rotaryBase", Double.toHexString(attention.rotaryBase()),
-                    "dropout", Float.toHexString(attention.dropout())), List.of());
+                    "dropout", Float.toHexString(attention.dropout())));
+            int schema = 1;
+            if (!attention.rotaryFactors().isEmpty()) {
+                schema = 2;
+                values.put("rotaryFactors", String.join(",", attention.rotaryFactors().stream().map(Float::toHexString).toList()));
+            }
+            var settings = new ComponentSpec("nnjava.selfAttention", schema, "attention", values, List.of());
             return new ComponentSpec("nnjava.transformerBlock", 1, name, Map.of("hiddenWidth", Integer.toString(hiddenWidth),
                     "feedForward", feedForward.name(), "normalization", normalization.name(), "epsilon", Float.toHexString(epsilon),
                     "residualDropout", Float.toHexString(residualDropout)), List.of(settings));
