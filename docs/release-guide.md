@@ -19,7 +19,8 @@ CPU scalar/SIMD and Metal exact/throughput paths have documented independent
 reference acceptance. Floating FP16 paging/recording passes its selected
 workloads. Longer **Q4_0 with FP16 paging/recording** is accepted per numerical
 tier ([`Q4-FP16-LONG`](q4-fp16-long-tiers-2026-12-08.md), closed): the throughput
-tier against the FP32-attention oracle within a documented 0.0398 bound, and the
+tier against the FP32-attention oracle within a documented 0.050 bound (derived from the spread across summation
+orders), and the
 exact tier (DynamisGPU reproducible mode) against a declared precision-matched
 reference with the strict gate. Native Vulkan, broader model families and full
 GPU training are unqualified. The manifest records those distinctions instead of

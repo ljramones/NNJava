@@ -16,7 +16,7 @@ def report(tier, policy="paged-fp16"):
             "cases": [{"prompt_tokens": 512, "recordings": 0, "replay_runs": 0,
                        "correctness": {"passed": True, "greedy_ids_match": True, "compared_logits": COMPARED_LOGITS,
                                        "maximum_absolute_error": .0342 if exact else .0397, "rms_error": .004,
-                                       "maximum_absolute_bound": None if exact else .0398,
+                                       "maximum_absolute_bound": None if exact else .050,
                                        "relative_gate_violations": 0 if exact else 54,
                                        "first_relative_gate_violation": None, "fp32_gate_violations": 1000},
                        "diagnostics": {"native": {"executed": dict(labels, dispatches=5000)}}}]}
@@ -43,7 +43,7 @@ class FixedKvTest(unittest.TestCase):
     def test_fixed_kv_rejects_the_paged_gate_a_fused_attention_kernel_or_an_error_above_the_bound(self):
         for change in (lambda r: r.update(acceptance_gate=TIERS["throughput"]["gate"]),
                        lambda r: r["cases"][0]["diagnostics"]["native"]["executed"].update({"dispatch_label:attention.decode": 1}),
-                       lambda r: r["cases"][0]["correctness"].update(maximum_absolute_error=.0424)):
+                       lambda r: r["cases"][0]["correctness"].update(maximum_absolute_error=.0481)):
             value = fixed_report()
             change(value)
             with self.assertRaises(ValueError):
@@ -72,7 +72,7 @@ class TierGateTest(unittest.TestCase):
         broken("exact", lambda r: r.update(dynamisgpu_reproducible=False))
         broken("throughput", lambda r: r.update(acceptance_gate="fp16-relative"))
         broken("exact", lambda r: r["cases"][0]["correctness"].update(relative_gate_violations=1))
-        broken("throughput", lambda r: r["cases"][0]["correctness"].update(maximum_absolute_error=.0399))
+        broken("throughput", lambda r: r["cases"][0]["correctness"].update(maximum_absolute_error=.0501))
         broken("throughput", lambda r: r["cases"][0]["correctness"].update(compared_logits=COMPARED_LOGITS - 1))
         broken("throughput", lambda r: r.update(weight_sha256="0" * 64))
         # Attention kernel evidence: FP16-P matrix prefill for throughput, portable FP32-P prefill only for exact.
@@ -90,7 +90,7 @@ class TierGateTest(unittest.TestCase):
             self.assertEqual(line[line.index("--reference") + 1], str(Path("/fixtures") / TIERS[tier]["reference"]))
             self.assertEqual(line[line.index("--provider") + 1], "dynamis-gpu-throughput")
             self.assertEqual(line[line.index("--phase") + 1], "diagnostics")
-        self.assertEqual(TIERS["throughput"]["bound"], .0398)
+        self.assertEqual(TIERS["throughput"]["bound"], .050)
 
 
 if __name__ == "__main__":

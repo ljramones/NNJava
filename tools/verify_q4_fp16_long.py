@@ -4,16 +4,17 @@
 SmolLM2-135M Q4_0, 512 prompt tokens and 40 greedy tokens, paged FP16 KV, ordinary and recorded decode.
 
 - Throughput tier: default DynamisGPU kernels against the original FP32-attention CPU oracle. Greedy IDs equal and
-  maximum absolute logit error <= 0.0398; violations of 0.03 + 0.003 * |reference| are recorded, not fatal.
+  maximum absolute logit error <= 0.050; violations of 0.03 + 0.003 * |reference| are recorded, not fatal.
 - Exact tier: DynamisGPU reproducible mode (-Ddynamisgpu.reproducible=true) against the declared precision-matched
   CPU reference (FP16 Q/K/V, FP32 probabilities). Greedy IDs equal and zero violations of 0.03 + 0.003 * |reference|.
 - metal-q4-fixed (run with the throughput tier): default kernels with fixed FP32 KV against the same FP32-attention
-  oracle. Greedy IDs equal and maximum absolute logit error <= 0.0423; relative-gate violations are recorded
+  oracle. Greedy IDs equal and maximum absolute logit error <= 0.048; relative-gate violations are recorded
   (docs/q4-fixed-fp32-kv-2026-12-09.md). Attention runs as generic matrix products, so no fused attention kernel may run.
 
 The gates themselves live in the Java worker (InferenceBenchmark); this tool pins the reference identities, runs each
 tier in a fresh JVM, confirms from native dispatch labels which attention kernel ran, and writes summary.json.
-See docs/q4-fp16-long-tiers-2026-12-08.md for the fixtures and how to regenerate them.
+See docs/q4-fp16-long-tiers-2026-12-08.md for the fixtures and how to regenerate them, and
+docs/q4-fixed-fp32-kv-2026-12-09.md for how both bounds are derived from the spread across summation orders.
 """
 import argparse
 import hashlib
@@ -35,7 +36,7 @@ GGUF_SHA256 = "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709"
 TIERS = {
     "throughput": {"reference": "fp32-attention/benchmark-reference.json",
                    "reference_sha256": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
-                   "jvm": [], "gate": "throughput-q4-paged-bound", "precision_matched": False, "bound": .0398},
+                   "jvm": [], "gate": "throughput-q4-paged-bound", "precision_matched": False, "bound": .050},
     "exact": {"reference": "exact-tier/exact-tier-reference.json",
               "reference_sha256": "60ed425095668fd1b0ba907550e468317d51e9f7f33102c6e67e7b29c3fcd3f9",
               "jvm": ["-Ddynamisgpu.reproducible=true"], "gate": "exact-q4-paged-precision-matched",
@@ -43,7 +44,7 @@ TIERS = {
 }
 # metal-q4-fixed: the same Q4_0 weights with fixed FP32 KV, checked against the throughput oracle (2026-12-09).
 FIXED_POLICY = "fp32"
-FIXED = {"gate": "throughput-q4-fixed-bound", "bound": .0423}
+FIXED = {"gate": "throughput-q4-fixed-bound", "bound": .048}
 MATRIX_PREFILL = "dispatch_label:attention.flash.simdgroup"
 PORTABLE_PREFILL = "dispatch_label:attention.flash"
 

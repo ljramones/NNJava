@@ -139,10 +139,10 @@ class InferenceBenchmarkTest {
         String throughput = "dynamis-gpu-throughput";
         assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED, InferenceBenchmark.gate(true, false, throughput, paged, false));
         assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED, InferenceBenchmark.gate(true, false, throughput, replay, false));
-        assertEquals(.0398, InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED.maximumAbsolute());
+        assertEquals(.050, InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED.maximumAbsolute());
         // Q4_0 with fixed FP32 KV on the default kernels: its own documented bound (2026-12-09).
         assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED, InferenceBenchmark.gate(true, false, throughput, fixed, false));
-        assertEquals(.0423, InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED.maximumAbsolute());
+        assertEquals(.048, InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED.maximumAbsolute());
         assertEquals("throughput", InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED.tier());
         assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(true, false, throughput, fixed, true));
         assertEquals(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.gate(true, true, throughput, paged, true));
@@ -160,17 +160,17 @@ class InferenceBenchmarkTest {
 
     @Test void boundedGateRecordsRelativeViolationsButStrictGatesFailAtTheFirst() {
         float[] expected = {0f, 10f, -1f};
-        float[] near = {.0397f, 10f, -1f};     // breaks 0.03 + 0.003|ref| at logit 0, within 0.0398
+        float[] near = {.0397f, 10f, -1f};     // breaks 0.03 + 0.003|ref| at logit 0, within the 0.050 bound
         var bounded = new InferenceBenchmark.Agreement(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED);
         bounded.compare(near, expected, "step=0");
         bounded.compare(expected, expected, "step=1");
         var report = bounded.finish();
         assertEquals(1L, report.get("relative_gate_violations"));
         assertEquals(6L, report.get("compared_logits"));
-        assertEquals(.0398, report.get("maximum_absolute_bound"));
+        assertEquals(.050, report.get("maximum_absolute_bound"));
         assertEquals("step=0 logit=0 error=" + (double) .0397f, report.get("first_relative_gate_violation"));
         var over = new InferenceBenchmark.Agreement(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED);
-        over.compare(new float[]{0f, 10.0399f, -1f}, expected, "step=0");   // inside the relative gate, above the bound
+        over.compare(new float[]{0f, 10.055f, -1f}, expected, "step=0");   // inside the relative gate (0.06 at 10), above the bound
         assertThrows(IllegalStateException.class, over::finish);
         for (var strict : List.of(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.Gate.HALF)) {
             var agreement = new InferenceBenchmark.Agreement(strict);
