@@ -48,7 +48,8 @@ def main():
     command += ["clean", "install"]
     with (output / "build.log").open("w") as stream:
         subprocess.run(command, cwd=source, stdout=stream, stderr=subprocess.STDOUT, check=True)
-    consumer_command = ["mvn", "-B", "-q", "-f", str(source / "examples/pom.xml"), "-Pgpu"]
+    # Relative to the staged source (the working directory), so build-info.json does not record the output path.
+    consumer_command = ["mvn", "-B", "-q", "-f", "examples/pom.xml", "-Pgpu"]
     if args.offline: consumer_command += ["-o"]
     consumer_command += ["clean", "verify"]
     with (output / "initial-consumers.log").open("w") as stream:
