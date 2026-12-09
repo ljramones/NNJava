@@ -117,6 +117,8 @@ cmp OUT-A/nnjava-0.1.0-maven.zip OUT-B/nnjava-0.1.0-maven.zip      # reproducibl
 python3 tools/verify_release.py --bundle OUT-A/nnjava-0.1.0-maven.zip --output OUT-VERIFY --metal
 ```
 
+With `--metal` the builder refuses any skipped test. That includes the real-checkpoint test `GpuLlama31CheckpointHardwareTest`, so supply the Llama 3.1 8B Instruct Q4_K_M checkpoint through Maven, for example `MAVEN_ARGS="-Dnnjava.test.gguf=/path/to/model.gguf"`. `MAVEN_ARGS="-Dmaven.repo.local=..."` keeps the builds in an isolated repository; pass the same repository to the verifier as `--cache-repository`. Don't run the builder under `scripts/with-benchmark-lock.py`: its own lock tests expect no inherited lock. Run it when no other GPU work is active.
+
 The verified ZIP and its `.sha256` are attached to the GitHub release `v0.1.0`, tagged at `COMMIT`. Consumers install it with `python3 install.py` after the Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0 bundles.
 
 ## CI and publication

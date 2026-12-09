@@ -72,7 +72,11 @@ def main():
         if item["packaging"] == "jar" and item["artifact"] != "nnjava-backend-gpu":
             jars.append(repository / manifest["group"].replace(".", "/") / item["artifact"] / info["version"] / f"{item['artifact']}-{info['version']}.jar")
     group = repository / "org/dynamisengine"
-    jars.append(group / "vectrix-core/5.0.0/vectrix-core-5.0.0.jar")
+    # The examples' runtime modules from the pinned upstreams: Vectrix, and DynamisMLKernels' CPU kernels
+    # (org.dynamisengine.nn.cpu, required by nnjava-backend-vectrix since the kernels moved out of NNJava).
+    vectrix, kernels = manifest["dependencies"]["vectrix"], manifest["dependencies"]["dynamismlkernels"]
+    jars.append(group / f"vectrix-core/{vectrix}/vectrix-core-{vectrix}.jar")
+    jars.append(group / f"dynamis-ml-kernels-cpu/{kernels}/dynamis-ml-kernels-cpu-{kernels}.jar")
     jackson = manifest["dependencies"]["jackson"]
     jars.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
     import os
