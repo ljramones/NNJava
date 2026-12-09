@@ -75,6 +75,17 @@ class ReleaseContractTest(unittest.TestCase):
             self.assertEqual(root.findtext(NS + 'scm/' + NS + 'tag'), 'deadbeef')
         self.assertEqual((ROOT / 'pom.xml').read_bytes(), original)
 
+    def test_numerical_dependency_pins_match_the_poms(self):
+        manifest = load_manifest(ROOT)
+        root = ET.parse(ROOT / 'pom.xml').getroot()
+        self.assertEqual(manifest['dependencies']['dynamismlkernels'], root.findtext(NS + 'properties/' + NS + 'dynamismlkernels.version'))
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp); self.source_contract(target)
+            path = target / 'nnjava-bom/pom.xml'; tree = ET.parse(path)
+            tree.getroot().find(NS + 'properties/' + NS + 'dynamismlkernels.version').text = '0.0.9'
+            tree.write(path)
+            with self.assertRaisesRegex(ValueError, 'dynamismlkernels'): load_manifest(target)
+
     def test_transitive_runtime_leakage_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp); self.source_contract(target)

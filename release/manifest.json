@@ -7,6 +7,7 @@
   "dependencies": {
     "vectrix": "5.0.0",
     "dynamisgpu": "2.0.0",
+    "dynamismlkernels": "0.1.0",
     "jackson": "2.21.9",
     "parent": "1.0.1"
   },
