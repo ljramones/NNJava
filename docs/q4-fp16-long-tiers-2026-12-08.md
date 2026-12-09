@@ -124,13 +124,18 @@ The manifest's `metal-q4-fixed` entry still records the earlier acceptance; this
 needs its own follow-up and does not affect `Q4-FP16-LONG`, which concerns the
 paged FP16 cache.
 
+**Resolved 2026-12-09:** the cause is DynamisGPU 1.15.0 moving the m = 1 decode
+value product to the SKINNY GEMM, which is the more accurate order per operation.
+`metal-q4-fixed` is re-baselined with a documented bound of 0.0423, checked by
+`tools/verify_q4_fp16_long.py`. See [q4-fixed-fp32-kv-2026-12-09.md](q4-fixed-fp32-kv-2026-12-09.md).
+
 ## Reproduce
 
 The binary fixtures stay outside Git. On the self-hosted runner machine they
 live in `/Users/larrymitchell/actions-runner/fixtures/nnjava-q4-long/` with a
-`SHA256SUMS` file and a README. No CI job runs the tier gates yet; NNJava's
-hardware job is DynamisGPU's reusable workflow, so wiring them in is follow-up
-work.
+`SHA256SUMS` file and a README. CI job `q4-fp16-long` (self-hosted Metal runner, fixtures from the
+`NNJAVA_Q4_LONG_FIXTURES` repository variable) runs `tools/verify_q4_fp16_long.py`,
+which also checks `metal-q4-fixed` since 2026-12-09.
 
 | File | SHA-256 |
 | --- | --- |

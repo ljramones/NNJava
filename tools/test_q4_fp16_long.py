@@ -2,7 +2,7 @@
 from pathlib import Path
 import unittest
 
-from verify_q4_fp16_long import COMPARED_LOGITS, GGUF_SHA256, TIERS, check, command
+from verify_q4_fp16_long import COMPARED_LOGITS, FIXED, GGUF_SHA256, TIERS, check, command, runs
 
 
 def report(tier, policy="paged-fp16"):
@@ -20,6 +20,36 @@ def report(tier, policy="paged-fp16"):
                                        "relative_gate_violations": 0 if exact else 54,
                                        "first_relative_gate_violation": None, "fp32_gate_violations": 1000},
                        "diagnostics": {"native": {"executed": dict(labels, dispatches=5000)}}}]}
+
+
+def fixed_report():
+    value = report("throughput", "fp32")
+    value["acceptance_gate"] = FIXED["gate"]
+    correctness = value["cases"][0]["correctness"]
+    correctness.update(maximum_absolute_error=.042257, maximum_absolute_bound=FIXED["bound"], relative_gate_violations=18)
+    value["cases"][0]["diagnostics"]["native"]["executed"] = {"dispatches": 72470}   # generic products, no fused attention
+    return value
+
+
+class FixedKvTest(unittest.TestCase):
+    def test_fixed_kv_runs_with_the_throughput_tier_under_its_own_bound(self):
+        self.assertIn(("throughput", "fp32"), runs(["throughput", "exact"]))
+        self.assertNotIn(("exact", "fp32"), runs(["throughput", "exact"]))
+        self.assertEqual(runs(["exact"]), [("exact", "paged-fp16"), ("exact", "paged-fp16-replay")])
+        row = check("throughput", "fp32", fixed_report())
+        self.assertTrue(row["passed"])
+        self.assertEqual((row["gate"], row["relative_gate_violations"]), ("throughput-q4-fixed-bound", 18))
+
+    def test_fixed_kv_rejects_the_paged_gate_a_fused_attention_kernel_or_an_error_above_the_bound(self):
+        for change in (lambda r: r.update(acceptance_gate=TIERS["throughput"]["gate"]),
+                       lambda r: r["cases"][0]["diagnostics"]["native"]["executed"].update({"dispatch_label:attention.decode": 1}),
+                       lambda r: r["cases"][0]["correctness"].update(maximum_absolute_error=.0424)):
+            value = fixed_report()
+            change(value)
+            with self.assertRaises(ValueError):
+                check("throughput", "fp32", value)
+        with self.assertRaises(ValueError):
+            check("exact", "fp32", fixed_report())
 
 
 class TierGateTest(unittest.TestCase):

@@ -44,6 +44,12 @@ gate against a declared precision-matched reference. See the
 [tier decision and results](q4-fp16-long-tiers-2026-12-08.md) and the earlier
 [precision investigation](quantized-precision-investigation-2026-11-28.md).
 
+Q4_0 with fixed FP32 KV on the 512+40-token workload is accepted within a documented
+maximum absolute error of 0.0423 of the same oracle. The 2026-11-28 result was 0.0335
+under the strict gate. Since DynamisGPU 1.15.0 its decode value product runs the
+SKINNY GEMM, about 3.6 times more accurate per operation; see
+[Q4_0 with fixed FP32 KV](q4-fixed-fp32-kv-2026-12-09.md).
+
 SentencePiece, additional quantized formats/model families, corpus LM pretraining,
 SFT/LoRA/QLoRA, continuous batching/shared prefixes, general mixed-precision
 training, native Vulkan acceptance and distributed execution remain future work.

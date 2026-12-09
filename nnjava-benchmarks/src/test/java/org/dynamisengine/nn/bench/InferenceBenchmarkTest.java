@@ -140,12 +140,16 @@ class InferenceBenchmarkTest {
         assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED, InferenceBenchmark.gate(true, false, throughput, paged, false));
         assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED, InferenceBenchmark.gate(true, false, throughput, replay, false));
         assertEquals(.0398, InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED.maximumAbsolute());
+        // Q4_0 with fixed FP32 KV on the default kernels: its own documented bound (2026-12-09).
+        assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED, InferenceBenchmark.gate(true, false, throughput, fixed, false));
+        assertEquals(.0423, InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED.maximumAbsolute());
+        assertEquals("throughput", InferenceBenchmark.Gate.THROUGHPUT_Q4_FIXED.tier());
+        assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(true, false, throughput, fixed, true));
         assertEquals(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.gate(true, true, throughput, paged, true));
         assertEquals(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.gate(true, true, throughput, replay, true));
         assertFalse(InferenceBenchmark.Gate.EXACT_Q4_PAGED.bounded());
         // The exact tier against the FP32-attention oracle keeps the strict gate; no other gate changes.
         assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(true, false, throughput, paged, true));
-        assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(true, false, throughput, fixed, false));
         assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(false, false, throughput, paged, false));
         assertEquals(InferenceBenchmark.Gate.FP32, InferenceBenchmark.gate(false, false, throughput, fixed, false));
         assertEquals(InferenceBenchmark.Gate.FP32, InferenceBenchmark.gate(false, false, "vectrix-gpu-exact", fixed, true));

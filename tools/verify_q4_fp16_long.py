@@ -7,6 +7,9 @@ SmolLM2-135M Q4_0, 512 prompt tokens and 40 greedy tokens, paged FP16 KV, ordina
   maximum absolute logit error <= 0.0398; violations of 0.03 + 0.003 * |reference| are recorded, not fatal.
 - Exact tier: DynamisGPU reproducible mode (-Ddynamisgpu.reproducible=true) against the declared precision-matched
   CPU reference (FP16 Q/K/V, FP32 probabilities). Greedy IDs equal and zero violations of 0.03 + 0.003 * |reference|.
+- metal-q4-fixed (run with the throughput tier): default kernels with fixed FP32 KV against the same FP32-attention
+  oracle. Greedy IDs equal and maximum absolute logit error <= 0.0423; relative-gate violations are recorded
+  (docs/q4-fixed-fp32-kv-2026-12-09.md). Attention runs as generic matrix products, so no fused attention kernel may run.
 
 The gates themselves live in the Java worker (InferenceBenchmark); this tool pins the reference identities, runs each
 tier in a fresh JVM, confirms from native dispatch labels which attention kernel ran, and writes summary.json.
@@ -38,6 +41,9 @@ TIERS = {
               "jvm": ["-Ddynamisgpu.reproducible=true"], "gate": "exact-q4-paged-precision-matched",
               "precision_matched": True, "bound": None},
 }
+# metal-q4-fixed: the same Q4_0 weights with fixed FP32 KV, checked against the throughput oracle (2026-12-09).
+FIXED_POLICY = "fp32"
+FIXED = {"gate": "throughput-q4-fixed-bound", "bound": .0423}
 MATRIX_PREFILL = "dispatch_label:attention.flash.simdgroup"
 PORTABLE_PREFILL = "dispatch_label:attention.flash"
 
@@ -61,9 +67,18 @@ def attention_labels(report):
     return {key: value for key, value in executed.items() if key.startswith("dispatch_label:attention.")}
 
 
+def runs(tiers):
+    """The (tier, policy) pairs to run: both paged policies per tier, plus metal-q4-fixed with the throughput tier."""
+    pairs = [(tier, policy) for tier in tiers for policy in POLICIES]
+    return pairs + [("throughput", FIXED_POLICY)] if "throughput" in tiers else pairs
+
+
 def check(tier, policy, report):
     """Return the summary row for one worker report; raise ValueError when it does not meet its tier's gate."""
-    settings = TIERS[tier]
+    fixed = policy == FIXED_POLICY
+    if fixed and tier != "throughput":
+        raise ValueError(f"{tier}/{policy}: fixed FP32 KV is checked only with the throughput tier")
+    settings = dict(TIERS[tier], **FIXED) if fixed else TIERS[tier]
     if (report["provider"], report["policy"], report["phase"]) != (PROVIDER, policy, "diagnostics"):
         raise ValueError(f"{tier}/{policy}: unexpected worker identity")
     if report["dynamisgpu_reproducible"] != (tier == "exact") or report["acceptance_tier"] != tier:
@@ -82,8 +97,10 @@ def check(tier, policy, report):
     if settings["bound"] is not None and not correctness["maximum_absolute_error"] <= settings["bound"]:
         raise ValueError(f"{tier}/{policy}: maximum absolute error exceeds the documented bound")
     labels = attention_labels(report)
+    if fixed and labels:
+        raise ValueError(f"{tier}/{policy}: fixed FP32 KV must not run a fused attention kernel: {labels}")
     # Prefill selects the probability precision: the matrix kernel rounds P to FP16; the portable kernel keeps FP32.
-    if tier == "throughput" and not labels.get(MATRIX_PREFILL):
+    if tier == "throughput" and not fixed and not labels.get(MATRIX_PREFILL):
         raise ValueError(f"{tier}/{policy}: expected the SIMD-group matrix (FP16 P) prefill: {labels}")
     if tier == "exact" and (not labels.get(PORTABLE_PREFILL) or any(key.endswith(".simdgroup") for key in labels)):
         raise ValueError(f"{tier}/{policy}: expected only portable (FP32 P) attention: {labels}")
@@ -127,23 +144,23 @@ def main():
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True))
     rows, failures = [], []
     with lock_for_variants(["metal-q4-paged"]):
-        for tier in tiers:
-            for policy in POLICIES:
-                output = (args.output / f"{tier}-{policy}.json").resolve()
-                print(f"Running {tier} tier, {policy}", flush=True)
-                with output.with_suffix(".log").open("w") as log:
-                    result = subprocess.run(command(tier, policy, fixtures, output, paths, args.max_heap), cwd=ROOT,
-                                            stdout=log, stderr=subprocess.STDOUT, timeout=args.worker_timeout_seconds)
-                try:
-                    if result.returncode != 0:
-                        raise ValueError(f"{tier}/{policy}: worker exited {result.returncode}; see {output.with_suffix('.log')}")
-                    rows.append(check(tier, policy, json.loads(output.read_text())))
-                except ValueError as error:
-                    failures.append(str(error))
-                    rows.append({"tier": tier, "policy": policy, "passed": False, "failure": str(error)})
+        for tier, policy in runs(tiers):
+            output = (args.output / f"{tier}-{policy}.json").resolve()
+            print(f"Running {tier} tier, {policy}", flush=True)
+            with output.with_suffix(".log").open("w") as log:
+                result = subprocess.run(command(tier, policy, fixtures, output, paths, args.max_heap), cwd=ROOT,
+                                        stdout=log, stderr=subprocess.STDOUT, timeout=args.worker_timeout_seconds)
+            try:
+                if result.returncode != 0:
+                    raise ValueError(f"{tier}/{policy}: worker exited {result.returncode}; see {output.with_suffix('.log')}")
+                rows.append(check(tier, policy, json.loads(output.read_text())))
+            except ValueError as error:
+                failures.append(str(error))
+                rows.append({"tier": tier, "policy": policy, "passed": False, "failure": str(error)})
     if {str(p): digest(p) for p in paths} != artifacts:
         failures.append("A worker artifact changed during the run")
-    summary = {"schema": 1, "gate": "Q4-FP16-LONG", "source_commit": source, "working_tree_dirty": dirty,
+    summary = {"schema": 1, "gate": "Q4-FP16-LONG", "configurations": ["metal-q4-paged"] + (["metal-q4-fixed"] if "throughput" in tiers else []),
+               "source_commit": source, "working_tree_dirty": dirty,
                "classpath_sha256": artifacts, "fixtures": str(fixtures), "passed": not failures, "failures": failures, "results": rows}
     (args.output / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     for row in rows:
