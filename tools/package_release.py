@@ -86,9 +86,12 @@ def main():
     shutil.copyfile(source / "tools/release_install.py", bundle / "install.py")
     shutil.copyfile(source / "tools/release_support.py", bundle / "release_support.py")
     (bundle / "compatibility.json").write_text(json.dumps(staged_manifest, indent=2) + "\n")
+    final = "-" not in version
     (bundle / "README.md").write_text(
-        f"# NNJava {version} local Maven candidate\n\n"
-        "This candidate is unpublished. Read compatibility.json for accepted scopes and open final-release gates.\n\n"
+        (f"# NNJava {version} Maven bundle\n\n"
+         f"Release bundle built from source commit {commit}. Read compatibility.json for accepted scopes.\n\n" if final else
+         f"# NNJava {version} local Maven candidate\n\n"
+         "This candidate is unpublished. Read compatibility.json for accepted scopes and open final-release gates.\n\n") +
         "Requires Java 25 and Maven. Install the published Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0\n"
         "Maven bundles first.\n"
         "Numerical dependencies are pinned and are not redistributed here.\n\n"
@@ -97,7 +100,7 @@ def main():
         "Sources and API documentation accompany each modular JAR. source.zip contains the version-staged source and consumers.\n"
         "The optional inference module adds no concrete backend or training/data modules; applications select a provider.\n"
         "Longer Q4_0/FP16 paging is accepted per numerical tier (Q4-FP16-LONG, closed); see compatibility.json.\n"
-        "No signing, Git tag, remote deployment or publication is performed by this bundle.\n")
+        "Building this bundle performs no signing, Git tag, remote deployment or publication.\n")
     write_zip(bundle / "source.zip", [(path.as_posix(), source / path) for path in original_files])
     info = {"schema": 1, "version": version, "source_commit": commit, "source_development_version": manifest["development_version"],
             "staged_poms": changed, "dependencies": manifest["dependencies"], "artifacts": inventory,
