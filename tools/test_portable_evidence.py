@@ -9,7 +9,7 @@ from benchmark_support import portable_evidence
 
 class PortableEvidenceTest(unittest.TestCase):
     def test_home_prefix_becomes_tilde_in_text_files_only(self):
-        home = "/Users/someone"
+        home = "/home/someone"  # any home directory; the Hygiene check refuses macOS home paths in tracked files
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "run").mkdir()
