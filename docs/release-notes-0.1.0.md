@@ -36,9 +36,13 @@ part of the public distribution or BOM.
 
 ## Known release requirements
 
-The longer Q4_0/FP16 paging/recording FP32-reference gate is unresolved. Production
-selection and tolerance are unchanged; the portable candidate is not deployed.
-Longer Q4_0 with fixed FP32 KV passes. See the [precision investigation](quantized-precision-investigation-2026-11-28.md).
+The longer Q4_0/FP16 paging/recording gate (`Q4-FP16-LONG`) is closed by tier. The
+throughput tier keeps production selection and is accepted against the FP32-attention
+oracle within a documented maximum absolute error of 0.0398. The exact tier
+(`-Ddynamisgpu.reproducible=true`, FP32 attention probabilities) passes the strict
+gate against a declared precision-matched reference. See the
+[tier decision and results](q4-fp16-long-tiers-2026-12-08.md) and the earlier
+[precision investigation](quantized-precision-investigation-2026-11-28.md).
 
 SentencePiece, additional quantized formats/model families, corpus LM pretraining,
 SFT/LoRA/QLoRA, continuous batching/shared prefixes, general mixed-precision

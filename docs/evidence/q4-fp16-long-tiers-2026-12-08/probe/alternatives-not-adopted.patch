@@ -1,0 +1,21 @@
+Experimental source change behind alternatives-not-adopted.log (applied to abbea55, reverted; not adopted).
+E1: the vectrix-gpu-exact provider (GpuMode.EXACT) accepts Q4_0 and paged FP16, attention compiled through
+    compileKernel (reproducible in exact mode); all other operations keep their exact CPU-twin kernels.
+E2: -Dnnjava.experiment.reproducibleAttention=true scopes reproducible mode to AttentionF16 only on the
+    throughput provider (the 2026-11-28 portable-attention candidate, through KitOptions instead of a device view).
+
+--- a/nnjava-backend-gpu/src/main/java/org/dynamisengine/nn/backend/gpu/GpuBackend.java
++++ b/nnjava-backend-gpu/src/main/java/org/dynamisengine/nn/backend/gpu/GpuBackend.java
+@@ supportsQuantizedWeights
+-        return mode == GpuMode.THROUGHPUT && spec.sourceBytes() <= Integer.MAX_VALUE
++        return spec.sourceBytes() <= Integer.MAX_VALUE
+@@ supportsPagedAttention
+-        return mode == GpuMode.THROUGHPUT && config.headDim() <= 256
++        return config.headDim() <= 256
+--- a/nnjava-backend-gpu/src/main/java/org/dynamisengine/nn/backend/gpu/GpuPagedAttention.java
++++ b/nnjava-backend-gpu/src/main/java/org/dynamisengine/nn/backend/gpu/GpuPagedAttention.java
+@@ GpuPagedAttention(GpuBackend backend, GpuDevice device, Config config)
+-            fused = AttentionF16.create(device, Precision.FP32);
++            fused = Boolean.getBoolean("nnjava.experiment.reproducibleAttention")
++                    ? new org.dynamisengine.gpu.api.compute.kit.KitOptions(true, false).call(() -> AttentionF16.create(device, Precision.FP32))
++                    : backend.compileKernel(() -> AttentionF16.create(device, Precision.FP32));

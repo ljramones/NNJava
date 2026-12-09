@@ -96,7 +96,7 @@ def main():
         "Use `--repository PATH` for another local repository; `--settings FILE` selects Maven settings.\n"
         "Sources and API documentation accompany each modular JAR. source.zip contains the version-staged source and consumers.\n"
         "The optional inference module adds no concrete backend or training/data modules; applications select a provider.\n"
-        "The longer Q4_0/FP16 reference gate is still open. Longer Q4_0 with fixed FP32 KV is accepted.\n"
+        "Longer Q4_0/FP16 paging is accepted per numerical tier (Q4-FP16-LONG, closed); see compatibility.json.\n"
         "No signing, Git tag, remote deployment or publication is performed by this bundle.\n")
     write_zip(bundle / "source.zip", [(path.as_posix(), source / path) for path in original_files])
     info = {"schema": 1, "version": version, "source_commit": commit, "source_development_version": manifest["development_version"],

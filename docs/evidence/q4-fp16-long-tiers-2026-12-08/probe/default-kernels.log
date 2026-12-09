@@ -1,0 +1,8 @@
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=35979363)	80%; AC attached; not charging present: true
+provider=dynamis-gpu-throughput policy=fp32 reference=benchmark-reference.json compared=1966080 violations=18 max_abs=0.042257 greedy=true steps=[9:18]
+provider=dynamis-gpu-throughput policy=paged-fp16 reference=benchmark-reference.json compared=1966080 violations=54 max_abs=0.039762 greedy=true steps=[9:1, 28:3, 39:50]
+provider=dynamis-gpu-throughput policy=paged-fp16-replay reference=benchmark-reference.json compared=1966080 violations=54 max_abs=0.039762 greedy=true steps=[9:1, 28:3, 39:50]
+provider=dynamis-gpu-throughput policy=fp32 reference=precision-reference.json compared=1966080 violations=535 max_abs=0.045774 greedy=true steps=[20:535]
+provider=dynamis-gpu-throughput policy=paged-fp16 reference=precision-reference.json compared=1966080 violations=349 max_abs=0.044306 greedy=true steps=[28:349]
+provider=dynamis-gpu-throughput policy=paged-fp16-replay reference=precision-reference.json compared=1966080 violations=349 max_abs=0.044306 greedy=true steps=[28:349]

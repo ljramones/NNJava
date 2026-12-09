@@ -48,11 +48,10 @@ The next bounded delivery target is [LLM inference v1](inference-v1.md). Its fir
 [frozen Q4_0 GGUF inference](quantized-inference.md); the optional [text workflow](text-inference.md) now consolidates loading,
 compatibility, streaming and cancellation. The [memory contract](inference-memory.md) now defines and enforces scoped
 payload budgets. [Controlled Q4_0 comparisons](quantized-benchmark-results-2026-11-28.md)
-now complement the floating baseline. The longer Q4_0/FP16 logit gate remains
-open; resolve it before release acceptance and versioned packaging.
-The [precision investigation](quantized-precision-investigation-2026-11-28.md)
-records CPU controls, a rejected kernel-selection candidate, and the pending
-acceptance-policy decision. Production GPU selection and tolerances are unchanged.
+now complement the floating baseline. The longer Q4_0/FP16 logit gate is
+[closed by tier](q4-fp16-long-tiers-2026-12-08.md) after the
+[precision investigation](quantized-precision-investigation-2026-11-28.md) and the
+owner's acceptance-policy decision. Production GPU selection is unchanged.
 [Candidate release tooling](release-guide.md) now prepares coordinated local
 bundles and checks fresh consumers while preserving that final-release gate.
 The local [0.1.0-rc1 candidate](release-candidate-validation-2026-11-28.md) now
@@ -274,8 +273,8 @@ attention/recorded decoding in throughput mode. The controlled local inference
 baseline is implemented; see [measured results](inference-benchmark-results-2026-11-28.md).
 The first quantized placement path is implemented for standard Llama Q4_0 GGUF.
 The text workflow, scoped memory contract and controlled floating/Q4_0 benchmarks
-are implemented. Next resolve the longer Q4_0/FP16 numerical rejection and finish
-bounded [inference v1](inference-v1.md) release acceptance and packaging.
+are implemented. The longer Q4_0/FP16 gate is closed by tier; next finish bounded
+[inference v1](inference-v1.md) release acceptance and packaging.
 Shared-cache orchestration, additional formats/families,
 branched/residual builders and unbounded token streams
 follow independently. Preserve separate correctness and performance milestones
