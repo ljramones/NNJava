@@ -20,11 +20,22 @@ final class BenchmarkReference {
     final String digest;
     final boolean quantized;
     final String weightDigest;
+    /** Whether this is the declared precision-matched reference of the exact tier's Q4_0/FP16 gate. */
+    final boolean precisionMatched;
     private final ByteBuffer logits;
     BenchmarkReference(Path model, Path reference) throws Exception {
         this(model, reference, null);
     }
     BenchmarkReference(Path model, Path reference, Path gguf) throws Exception {
+        this(model, reference, gguf, false);
+    }
+
+    /**
+     * @param exactTierQuantizedPaged whether the worker runs the exact tier (DynamisGPU reproducible mode) with Q4_0
+     *                                weights and the paged FP16 cache; only then may a declared precision-matched
+     *                                reference replace the original FP32-attention oracle
+     */
+    BenchmarkReference(Path model, Path reference, Path gguf, boolean exactTierQuantizedPaged) throws Exception {
         document = JsonDocuments.read(reference);
         Map<String, Object> manifest;
         try (var input = BenchmarkReference.class.getResourceAsStream("/smollm2-135m.json")) {
@@ -43,7 +54,7 @@ final class BenchmarkReference {
         weightDigest = verifyWeights(document, gguf);
         quantized = gguf != null;
         var provenance = object(document, "reference");
-        verifyAcceptanceOracle(document);
+        precisionMatched = verifyAcceptanceOracle(document, exactTierQuantizedPaged && quantized);
         if (!"cpu".equals(provenance.get("device")) || !"float32".equals(provenance.get("dtype")) || !"eager".equals(provenance.get("attention"))) {
             throw new IOException("Expected independent FP32 eager CPU reference");
         }
@@ -105,12 +116,38 @@ final class BenchmarkReference {
     }
 
     static void verifyAcceptanceOracle(Map<String, Object> document) throws IOException {
+        verifyAcceptanceOracle(document, false);
+    }
+
+    /**
+     * Accepts the original FP32-attention oracle everywhere. A precision-matched reference is accepted only when it
+     * declares itself the exact tier's reference (FP16 Q/K/V inputs, FP32 probabilities, no diagnostic marker) and the
+     * caller runs that tier's Q4_0/FP16 paged gate; it can never stand in for the throughput tier's oracle.
+     *
+     * @return whether the accepted reference is the declared precision-matched exact-tier reference
+     */
+    static boolean verifyAcceptanceOracle(Map<String, Object> document, boolean exactTierQuantizedPaged) throws IOException {
         var provenance = object(document, "reference");
-        if (Boolean.TRUE.equals(document.get("diagnostic_only"))
-                || !"fp32".equals(provenance.getOrDefault("attention_inputs", "fp32"))) {
+        Object inputs = provenance.getOrDefault("attention_inputs", "fp32");
+        Object declared = document.get("acceptance");
+        if (Boolean.TRUE.equals(document.get("diagnostic_only")) || !"fp32".equals(inputs) && declared == null) {
             throw new IOException("Diagnostic/precision-matched references cannot replace the FP32 acceptance oracle");
         }
+        if (declared == null) {
+            return false;
+        }
+        var acceptance = object(document, "acceptance");
+        if (!EXACT_TIER.equals(acceptance.get("tier")) || !"fp16-qkv".equals(inputs) || !"fp32".equals(provenance.get("probabilities"))) {
+            throw new IOException("Unknown reference acceptance declaration");
+        }
+        if (!exactTierQuantizedPaged) {
+            throw new IOException("A precision-matched reference is accepted only for the exact tier's Q4_0 paged FP16 gate");
+        }
+        return true;
     }
+
+    /** The tier a precision-matched reference must declare: DynamisGPU's fixed-order reproducible mode. */
+    static final String EXACT_TIER = "exact";
 
     static String verifyWeights(Map<String, Object> document, Path gguf) throws Exception {
         if (gguf == null) {

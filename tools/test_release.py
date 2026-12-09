@@ -49,12 +49,18 @@ class ReleaseContractTest(unittest.TestCase):
         self.assertIn('nnjava-examples', {item['artifact'] for item in manifest['artifacts']})
         self.assertNotIn('nnjava-benchmarks', {item['artifact'] for item in manifest['artifacts']})
 
-    def test_final_version_is_refused_while_required_precision_gate_is_open(self):
+    def test_final_version_requires_every_required_gate_closed(self):
         manifest = load_manifest(ROOT)
+        # Q4-FP16-LONG is closed by tier (docs/q4-fp16-long-tiers-2026-12-08.md); no required gate remains open.
+        self.assertEqual({gate['id']: gate['status'] for gate in manifest['open_gates']}, {'Q4-FP16-LONG': 'closed'})
+        check_version('0.1.0', manifest)
         check_version('0.1.0-rc1', manifest)
-        for value in ['0.1.0', '0.1.0-SNAPSHOT', '../0.1.0-rc1', '0.1.0; echo bad']:
+        for value in ['0.1.0-SNAPSHOT', '../0.1.0-rc1', '0.1.0; echo bad']:
             with self.assertRaises(ValueError): check_version(value, manifest)
-        check_version('0.1.0', dict(manifest, open_gates=[]))
+        reopened = dict(manifest, open_gates=[dict(manifest['open_gates'][0], status='open')])
+        with self.assertRaises(ValueError): check_version('0.1.0', reopened)
+        check_version('0.1.0-rc2', reopened)
+        check_version('0.1.0', dict(manifest, open_gates=[dict(manifest['open_gates'][0], required_for_final=False, status='open')]))
 
     def test_isolated_version_rewrite_preserves_upstream_and_example_coordinates(self):
         original = (ROOT / 'pom.xml').read_bytes()
@@ -74,6 +80,17 @@ class ReleaseContractTest(unittest.TestCase):
             self.assertEqual(root.findtext(NS + 'properties/' + NS + 'dynamisgpu.version'), ET.fromstring(original).findtext(NS + 'properties/' + NS + 'dynamisgpu.version'))
             self.assertEqual(root.findtext(NS + 'scm/' + NS + 'tag'), 'deadbeef')
         self.assertEqual((ROOT / 'pom.xml').read_bytes(), original)
+
+    def test_numerical_dependency_pins_match_the_poms(self):
+        manifest = load_manifest(ROOT)
+        root = ET.parse(ROOT / 'pom.xml').getroot()
+        self.assertEqual(manifest['dependencies']['dynamismlkernels'], root.findtext(NS + 'properties/' + NS + 'dynamismlkernels.version'))
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp); self.source_contract(target)
+            path = target / 'nnjava-bom/pom.xml'; tree = ET.parse(path)
+            tree.getroot().find(NS + 'properties/' + NS + 'dynamismlkernels.version').text = '0.0.9'
+            tree.write(path)
+            with self.assertRaisesRegex(ValueError, 'dynamismlkernels'): load_manifest(target)
 
     def test_transitive_runtime_leakage_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -109,6 +109,77 @@ class InferenceBenchmarkTest {
         }
     }
 
+    @Test void precisionMatchedReferenceIsAcceptedOnlyForTheExactTierQuantizedPagedGate() throws Exception {
+        Map<String, Object> declared = Map.of("acceptance", Map.of("tier", "exact"),
+                "reference", Map.of("attention_inputs", "fp16-qkv", "probabilities", "fp32"));
+        assertTrue(BenchmarkReference.verifyAcceptanceOracle(declared, true));
+        // It can never stand in for the throughput tier's (or any other) FP32-attention oracle.
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyAcceptanceOracle(declared, false));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyAcceptanceOracle(declared));
+        // The original oracle stays valid for both tiers.
+        assertFalse(BenchmarkReference.verifyAcceptanceOracle(Map.of("reference", Map.of("attention_inputs", "fp32")), true));
+        assertFalse(BenchmarkReference.verifyAcceptanceOracle(Map.of("reference", Map.of()), false));
+        Map<String, Object> marked = Map.of("diagnostic_only", true, "acceptance", Map.of("tier", "exact"),
+                "reference", Map.of("attention_inputs", "fp16-qkv", "probabilities", "fp32"));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyAcceptanceOracle(marked, true));
+        for (var wrong : List.<Map<String, Object>>of(
+                Map.of("acceptance", Map.of("tier", "throughput"), "reference", Map.of("attention_inputs", "fp16-qkv", "probabilities", "fp32")),
+                Map.of("acceptance", Map.of("tier", "exact"), "reference", Map.of("attention_inputs", "fp32-q-fp16-kv", "probabilities", "fp32")),
+                Map.of("acceptance", Map.of("tier", "exact"), "reference", Map.of("attention_inputs", "fp16-qkv", "probabilities", "fp16")),
+                Map.of("acceptance", Map.of("tier", "exact"), "reference", Map.of("attention_inputs", "fp32")),
+                Map.of("reference", Map.of("attention_inputs", "fp16-qkv", "probabilities", "fp32")))) {
+            assertThrows(IOException.class, () -> BenchmarkReference.verifyAcceptanceOracle(wrong, true), wrong.toString());
+        }
+    }
+
+    @Test void tierGatesAreFixedByTheExecutionNotByTheReferenceFile() {
+        var paged = InferenceOptions.pagedFp16();
+        var replay = paged.withRecordedDecode();
+        var fixed = InferenceOptions.defaults();
+        String throughput = "dynamis-gpu-throughput";
+        assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED, InferenceBenchmark.gate(true, false, throughput, paged, false));
+        assertEquals(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED, InferenceBenchmark.gate(true, false, throughput, replay, false));
+        assertEquals(.0398, InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED.maximumAbsolute());
+        assertEquals(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.gate(true, true, throughput, paged, true));
+        assertEquals(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.gate(true, true, throughput, replay, true));
+        assertFalse(InferenceBenchmark.Gate.EXACT_Q4_PAGED.bounded());
+        // The exact tier against the FP32-attention oracle keeps the strict gate; no other gate changes.
+        assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(true, false, throughput, paged, true));
+        assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(true, false, throughput, fixed, false));
+        assertEquals(InferenceBenchmark.Gate.HALF, InferenceBenchmark.gate(false, false, throughput, paged, false));
+        assertEquals(InferenceBenchmark.Gate.FP32, InferenceBenchmark.gate(false, false, throughput, fixed, false));
+        assertEquals(InferenceBenchmark.Gate.FP32, InferenceBenchmark.gate(false, false, "vectrix-gpu-exact", fixed, true));
+        assertThrows(IllegalArgumentException.class, () -> InferenceBenchmark.gate(true, true, throughput, paged, false));
+        assertThrows(IllegalArgumentException.class, () -> InferenceBenchmark.gate(true, true, throughput, fixed, true));
+        assertThrows(IllegalArgumentException.class, () -> InferenceBenchmark.gate(false, true, throughput, paged, true));
+    }
+
+    @Test void boundedGateRecordsRelativeViolationsButStrictGatesFailAtTheFirst() {
+        float[] expected = {0f, 10f, -1f};
+        float[] near = {.0397f, 10f, -1f};     // breaks 0.03 + 0.003|ref| at logit 0, within 0.0398
+        var bounded = new InferenceBenchmark.Agreement(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED);
+        bounded.compare(near, expected, "step=0");
+        bounded.compare(expected, expected, "step=1");
+        var report = bounded.finish();
+        assertEquals(1L, report.get("relative_gate_violations"));
+        assertEquals(6L, report.get("compared_logits"));
+        assertEquals(.0398, report.get("maximum_absolute_bound"));
+        assertEquals("step=0 logit=0 error=" + (double) .0397f, report.get("first_relative_gate_violation"));
+        var over = new InferenceBenchmark.Agreement(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED);
+        over.compare(new float[]{0f, 10.0399f, -1f}, expected, "step=0");   // inside the relative gate, above the bound
+        assertThrows(IllegalStateException.class, over::finish);
+        for (var strict : List.of(InferenceBenchmark.Gate.EXACT_Q4_PAGED, InferenceBenchmark.Gate.HALF)) {
+            var agreement = new InferenceBenchmark.Agreement(strict);
+            assertThrows(IllegalStateException.class, () -> agreement.compare(near, expected, "step=0"));
+            var passing = new InferenceBenchmark.Agreement(strict);
+            passing.compare(new float[]{.029f, 10.059f, -1f}, expected, "step=0");
+            assertEquals(0L, passing.finish().get("relative_gate_violations"));
+        }
+        var nonfinite = new InferenceBenchmark.Agreement(InferenceBenchmark.Gate.THROUGHPUT_Q4_PAGED);
+        assertThrows(IllegalStateException.class, () -> nonfinite.compare(new float[]{Float.NaN, 10f, -1f}, expected, "step=0"));
+        assertThrows(IllegalStateException.class, () -> new InferenceBenchmark.Agreement(InferenceBenchmark.Gate.HALF).finish());
+    }
+
     @Test @EnabledIfSystemProperty(named = "nn.benchmark.metal", matches = "true")
     void quantizedTimingAndDiagnosticsPreserveTokenFeedbackAndPackedWeightOwnership() throws Exception {
         Path directory = Path.of(InferenceBenchmarkTest.class.getResource("/pretrained/gguf/q4").toURI());

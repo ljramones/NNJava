@@ -45,7 +45,9 @@ results; it is separate from mixed-precision training.
 The 1.14.1 Metal matrix prefill path also rounds unnormalized softmax
 probabilities to FP16 before its value product, even with FP32 output. The
 [precision investigation](quantized-precision-investigation-2026-11-28.md)
-documents this boundary and the unresolved longer Q4_0 model gate.
+documents this boundary. DynamisGPU reproducible mode
+(`-Ddynamisgpu.reproducible=true`) selects the portable kernel, which keeps FP32
+probabilities; the longer Q4_0 gate is [accepted per tier](q4-fp16-long-tiers-2026-12-08.md).
 
 Supported sessions have batch size one, an even head dimension through 256,
 supported device group memory, and causal attention without an additional mask.

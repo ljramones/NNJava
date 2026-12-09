@@ -1,0 +1,132 @@
+{
+  "schema" : 1,
+  "created_utc" : "2026-12-09T02:57:07.553531Z",
+  "phase" : "diagnostics",
+  "provider" : "dynamis-gpu-throughput",
+  "policy" : "paged-fp16",
+  "dynamisgpu_reproducible" : false,
+  "acceptance_tier" : "throughput",
+  "acceptance_gate" : "throughput-q4-paged-bound",
+  "reference_precision_matched" : false,
+  "device" : "Device[backend=dynamis-gpu-throughput, id=METAL:metal:0:Apple M4 Max]",
+  "simd" : false,
+  "model" : "HuggingFaceTB/SmolLM2-135M",
+  "model_revision" : "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+  "asset_hashes" : {
+    "config.json" : "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+    "tokenizer.json" : "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+    "tokenizer_config.json" : "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424",
+    "model.safetensors" : "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+  },
+  "reference_metadata_sha256" : "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+  "reference_logits_sha256" : "02316e65ea5ef92f9513f3c8d98914f852194ff752661c00e6ad59d295c5c7f2",
+  "weight_format" : "gguf-q4_0",
+  "weight_sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+  "weight_storage_bytes" : 75785472,
+  "reference_weight_contract" : {
+    "format" : "gguf-q4_0",
+    "sha256" : "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+    "exporter_sha256" : "6bf18e6f094867be4bcd3944420042a313fcae3e4e7dc328e3c6b59f804b13d5",
+    "contract" : "q4_0-fp16-input-fixed-block-sums-v1"
+  },
+  "vectrix" : "5.0.0",
+  "dynamisgpu" : "2.0.0",
+  "java" : "25.0.4+7-LTS",
+  "jvm_arguments" : [ "-Xms256m", "-Xmx4g", "--enable-native-access=ALL-UNNAMED" ],
+  "os" : "Mac OS X",
+  "arch" : "aarch64",
+  "available_processors" : 16,
+  "max_heap_bytes" : 4294967296,
+  "collectors" : [ "G1 Young Generation", "G1 Concurrent GC", "G1 Old Generation" ],
+  "context_capacity" : 551,
+  "warmups" : 1,
+  "iterations" : 3,
+  "asset_verification_ns" : 209517542,
+  "context_open_ns" : 24011000,
+  "model_load_ns" : 329403833,
+  "loop_contract" : "N greedy tokens, N-1 decodes; final sampled token is not decoded. First-token latency ends at scalar selection; request includes cache/prompt setup and cleanup. Timing workers contain no diagnostic proxies.",
+  "cold_policy" : "Weights/assets may be in OS cache after hash verification. First shape request precedes correctness/warm-up; only the first case has fresh model kernels.",
+  "cases" : [ {
+    "prompt_tokens" : 512,
+    "correctness" : {
+      "passed" : true,
+      "compared_logits" : 1966080,
+      "maximum_absolute_error" : 0.03976249694824219,
+      "rms_error" : 0.008369347957771361,
+      "absolute_gate" : 0.03,
+      "relative_gate" : 0.003,
+      "acceptance_gate" : "throughput-q4-paged-bound",
+      "maximum_absolute_bound" : 0.0398,
+      "relative_gate_violations" : 54,
+      "first_relative_gate_violation" : "prompt=512 step=9 logit=44812 error=0.0320587158203125",
+      "fp32_gate_violations" : 960570,
+      "greedy_ids_match" : true,
+      "reset_verified" : true
+    },
+    "diagnostics" : {
+      "logical" : {
+        "logical_allocated_bytes" : 933354144,
+        "logical_allocation_requests" : 19391,
+        "logical_download_bytes_INT32" : 160,
+        "logical_upload_bytes_INT32" : 2048,
+        "operation_ADD" : 2400,
+        "operation_COPY" : 30,
+        "operation_MULTIPLY" : 1200,
+        "operation_RMS_NORM" : 2440,
+        "operation_ROPE" : 2400,
+        "operation_SAMPLE" : 40,
+        "operation_SILU" : 1200
+      },
+      "baseline_logical_live_bytes" : 140544,
+      "observed_peak_logical_live_bytes" : 204221696,
+      "observed_peak_heap_used_bytes" : 493180664,
+      "native" : {
+        "executed" : {
+          "buffer_allocation_bytes" : 1172149008,
+          "buffer_allocation_requests" : 39010,
+          "device_copy_bytes" : 3791008,
+          "device_copy_requests" : 2381,
+          "dispatch_label:attention.combine" : 1170,
+          "dispatch_label:attention.decode" : 1170,
+          "dispatch_label:attention.flash.simdgroup" : 30,
+          "dispatches" : 34130,
+          "download_bytes" : 160,
+          "download_requests" : 40,
+          "error_readback_bytes" : 1280,
+          "error_readback_requests" : 80,
+          "fill_requests" : 2480,
+          "submissions" : 19434,
+          "upload_bytes" : 2203328,
+          "upload_requests" : 4801
+        },
+        "start_memory" : {
+          "allocations" : 279,
+          "blockAllocations" : 9,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 269172736,
+          "reservedBytes" : 268435456,
+          "usedBytes" : 75787264
+        },
+        "observed_high_water" : {
+          "allocations" : 503,
+          "blockAllocations" : 11,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 436944896,
+          "reservedBytes" : 436207616,
+          "usedBytes" : 318397696
+        },
+        "final_memory" : {
+          "allocations" : 282,
+          "blockAllocations" : 11,
+          "budgetBytes" : 115448725504,
+          "deviceUsageBytes" : 269172736,
+          "reservedBytes" : 268435456,
+          "usedBytes" : 75788032
+        }
+      },
+      "measurement_policy" : "Separate untimed pass; logical buffers exclude backend scratch. Native high-water marks are owner-thread observations, not guaranteed driver-wide peaks. Encoded transfers exclude mapped writes and implicit parameter/staging copies."
+    },
+    "recordings" : 0,
+    "replay_runs" : 0
+  } ]
+}

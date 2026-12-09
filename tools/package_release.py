@@ -89,13 +89,14 @@ def main():
     (bundle / "README.md").write_text(
         f"# NNJava {version} local Maven candidate\n\n"
         "This candidate is unpublished. Read compatibility.json for accepted scopes and open final-release gates.\n\n"
-        "Requires Java 25 and Maven. Install the published Vectrix 5.0.0 and DynamisGPU 2.0.0 Maven bundles first.\n"
+        "Requires Java 25 and Maven. Install the published Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0\n"
+        "Maven bundles first.\n"
         "Numerical dependencies are pinned and are not redistributed here.\n\n"
         "Run `python3 install.py` to verify checksums and install NNJava into the local Maven repository.\n"
         "Use `--repository PATH` for another local repository; `--settings FILE` selects Maven settings.\n"
         "Sources and API documentation accompany each modular JAR. source.zip contains the version-staged source and consumers.\n"
         "The optional inference module adds no concrete backend or training/data modules; applications select a provider.\n"
-        "The longer Q4_0/FP16 reference gate is still open. Longer Q4_0 with fixed FP32 KV is accepted.\n"
+        "Longer Q4_0/FP16 paging is accepted per numerical tier (Q4-FP16-LONG, closed); see compatibility.json.\n"
         "No signing, Git tag, remote deployment or publication is performed by this bundle.\n")
     write_zip(bundle / "source.zip", [(path.as_posix(), source / path) for path in original_files])
     info = {"schema": 1, "version": version, "source_commit": commit, "source_development_version": manifest["development_version"],

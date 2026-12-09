@@ -7,6 +7,7 @@
   "dependencies": {
     "vectrix": "5.0.0",
     "dynamisgpu": "2.0.0",
+    "dynamismlkernels": "0.1.0",
     "jackson": "2.21.9",
     "parent": "1.0.1"
   },
@@ -185,8 +186,8 @@
       "provider": "dynamis-gpu-throughput / Metal",
       "weights": "standard Llama GGUF Q4_0",
       "cache": "paged FP16, ordinary/recorded",
-      "status": "short workload accepted; longer workload fails the mandatory FP32-reference gate",
-      "open_gate": "Q4-FP16-LONG"
+      "status": "short workload accepted (2026-11-28); 512+40-token SmolLM2 workload accepted by tier (2026-12-08). Throughput tier (default kernels; Metal matrix prefill rounds attention probabilities to FP16): FP32-attention oracle, greedy IDs equal, maximum absolute error <= 0.0398. Exact tier (-Ddynamisgpu.reproducible=true; portable attention, FP32 probabilities): declared precision-matched FP16 Q/K/V reference, 0.03 + 0.003*abs(reference) with zero violations",
+      "gate": "Q4-FP16-LONG"
     },
     {
       "id": "vulkan",
@@ -199,9 +200,9 @@
     {
       "id": "Q4-FP16-LONG",
       "required_for_final": true,
-      "status": "open",
-      "detail": "Longer Q4_0/FP16 reference acceptance and precision-policy decision remain unresolved; production behavior and tolerance unchanged.",
-      "evidence": "docs/quantized-precision-investigation-2026-11-28.md"
+      "status": "closed",
+      "detail": "Closed 2026-12-08 by tier (owner decision). SmolLM2 Q4_0, 512-token prompt + 40 greedy tokens, paged FP16 KV, ordinary and recorded, 40-core M4 Max. Throughput tier (default kernels, FP16 P): original FP32-attention CPU oracle, greedy IDs equal, max absolute error 0.039762 <= 0.0398 (54 of 1,966,080 logits outside 0.03 + 0.003*abs(reference), recorded). Exact tier (-Ddynamisgpu.reproducible=true, FP32 P): declared precision-matched CPU reference with FP16 Q/K/V, 0 violations of 0.03 + 0.003*abs(reference), max 0.035427, greedy IDs equal. Run tools/verify_q4_fp16_long.py; default throughput selection and numerics unchanged.",
+      "evidence": "docs/q4-fp16-long-tiers-2026-12-08.md"
     }
   ]
 }

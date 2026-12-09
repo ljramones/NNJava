@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "created": "2026-12-08",
+  "fixtures": "/Users/larrymitchell/actions-runner/fixtures/nnjava-q4-long",
+  "tools": {
+    "python": "3.12.16",
+    "torch": "2.13.0",
+    "transformers": "5.11.0",
+    "tokenizers": "0.22.2",
+    "safetensors": "0.5.3",
+    "numpy": "2.2.2",
+    "generate_gguf_fixture.py": "6bf18e6f094867be4bcd3944420042a313fcae3e4e7dc328e3c6b59f804b13d5",
+    "generate_benchmark_reference.py": "46120da33b241ae4faaa8d0f94bed7f6780a6b04af15867fcfe154463c11476b",
+    "diagnose_quantized_precision.py (declaring version)": "be2827f7f6fa9e4d72c235ff7c9dae11009805ab9d72508b3063cd820eb05741"
+  },
+  "files": {
+    "exact-tier/benchmark-logits.f32": "ebaf8153e1b5d704080cd8c5a3a8a29664608721ec44fd5fb2ca5e8144f3c80a",
+    "exact-tier/exact-tier-reference.json": "60ed425095668fd1b0ba907550e468317d51e9f7f33102c6e67e7b29c3fcd3f9",
+    "exact-tier/model.gguf": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+    "exact-tier/precision-drift.json": "e2cbf14369f5ec1e394597309554f8a538a09e7f2252644cdf39205e30710cad",
+    "exact-tier/reference.json": "22140fee3a08d836bc5bcd2d6e0b7e26211dbd9d298e707567ccb8f3c4d7c465",
+    "fp32-attention/benchmark-logits.f32": "02316e65ea5ef92f9513f3c8d98914f852194ff752661c00e6ad59d295c5c7f2",
+    "fp32-attention/benchmark-reference.json": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+    "fp32-attention/model.gguf": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+    "fp32-attention/reference.json": "22140fee3a08d836bc5bcd2d6e0b7e26211dbd9d298e707567ccb8f3c4d7c465",
+    "smollm2-135m/config.json": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+    "smollm2-135m/model.safetensors": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+    "smollm2-135m/tokenizer.json": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+    "smollm2-135m/tokenizer_config.json": "4bb9af56a342753d39374f4016a16574cab299fe088e896f425ce3c433f61424"
+  },
+  "matches_2026_11_28": {
+    "fp32-attention/benchmark-reference.json": {
+      "sha256": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+      "identical": true,
+      "original_record": "docs/evidence/quantized-benchmark-decode40-rejected-2026-11-28/rejection.json (quantized_reference_sha256)"
+    },
+    "fp32-attention/benchmark-logits.f32": {
+      "sha256": "02316e65ea5ef92f9513f3c8d98914f852194ff752661c00e6ad59d295c5c7f2",
+      "identical": true,
+      "original_record": "docs/evidence/quantized-benchmark-decode40-rejected-2026-11-28/quantized-reference.json (reference.logits_sha256)"
+    },
+    "fp32-attention/model.gguf": {
+      "sha256": "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709",
+      "identical": true,
+      "original_record": "docs/evidence/quantized-benchmark-decode40-rejected-2026-11-28/rejection.json (gguf_sha256)"
+    },
+    "exact-tier/benchmark-logits.f32": {
+      "sha256": "ebaf8153e1b5d704080cd8c5a3a8a29664608721ec44fd5fb2ca5e8144f3c80a",
+      "identical": true,
+      "original_record": "docs/evidence/quantized-precision-investigation-2026-11-28/fp16-qkv/precision-reference.json (reference.logits_sha256)"
+    }
+  },
+  "unmodified_diagnostic_regeneration": {
+    "precision-reference.json": "4d8fc5e5835509b407491ffcc4d0ec0d7c7496e3c16b77390302f8b28bbd44be",
+    "identical_to": "docs/evidence/quantized-precision-investigation-2026-11-28/fp16-qkv/precision-reference.json",
+    "note": "Regenerated with the unmodified tool before the --declare-exact-tier change; precision-drift.json b9b9f5a6... also identical."
+  }
+}

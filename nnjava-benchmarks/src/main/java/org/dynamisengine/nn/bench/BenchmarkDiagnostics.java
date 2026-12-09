@@ -189,7 +189,13 @@ final class BenchmarkDiagnostics {
                         add(encoded, "device_copy_bytes", bytes(arguments[0]));
                     }
                     case "fill", "resetErrors" -> add(encoded, "fill_requests", 1);
-                    case "dispatch", "dispatchIndirect" -> add(encoded, "dispatches", 1);
+                    case "dispatch", "dispatchIndirect" -> {
+                        add(encoded, "dispatches", 1);
+                        // Attention labels identify the selected kernel (for example its FP16-probability matrix path).
+                        if (arguments.length > 4 && arguments[4] instanceof String label && label.startsWith("attention.")) {
+                            add(encoded, "dispatch_label:" + label, 1);
+                        }
+                    }
                     case "record" -> {
                         if (active) {
                             add(totals, "recording_builds", 1);
