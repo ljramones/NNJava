@@ -23,7 +23,7 @@ Times below are microseconds **per layer call**. Each pair of columns lists reus
 | MoltenVK | 32,768 | 1 | 3 | 128 / 384 | 402.5 / 402.7 | 9.6 / 9.2 | 429.5 / 427.1 | +0.1% |
 | MoltenVK | 32,768 | 2 | 2 | 256 / 512 | 824.0 / 821.1 | 9.7 / 9.2 | 857.3 / 854.8 | −0.4% |
 
-At 32K and batch one, a single layer already contains 128 MiB of FP16 KV. The per-process GPU changes for that shape ranged from −0.6% to +0.9% across both backends. The byte counts describe the distinct K/V address ranges touched. Physical DRAM traffic and full-model token latency would require separate measurements. [All GPU rounds](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/paged-kv/gpu-rounds.csv)
+At 32K and batch one, a single layer already contains 128 MiB of FP16 KV. The per-process GPU changes for that shape ranged from −0.6% to +0.9% across both backends. The byte counts describe the distinct K/V address ranges touched. Physical DRAM traffic and full-model token latency would require separate measurements. [All GPU rounds](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/paged-kv/gpu-rounds.csv)
 
 ## CPU codec comparison
 
@@ -39,7 +39,7 @@ The reference used the original FP16 operands with stable softmax and double-pre
 | Shifted groups | 1.05% | 2.11% | 0.89% | 1.74% |
 | Sparse outliers | 9.08% | 9.33% | 10.86% | 11.14% |
 
-With the 32K outlier fixture and the original FP16 keys, quantizing just V produced **10.69%** relative output error for both codecs. Quantizing just K produced **2.15%** for affine K8 and **2.56%** for symmetric Q8. With shifted groups, the key-only errors were **0.27%** and **1.53%**. The experiments identify the value precision as the first variable to revisit. The next quality comparison should use captured post-RoPE keys, values and queries and check the effect on model logits. The synthetic measurements establish neither a model-quality tolerance nor a new GPU accuracy bound. [All CPU errors, including absolute and per-operand errors](https://github.com/ljramones/DynamicGPU/blob/evidence-1.15/docs/evidence/paged-kv/cpu-codecs.csv)
+With the 32K outlier fixture and the original FP16 keys, quantizing just V produced **10.69%** relative output error for both codecs. Quantizing just K produced **2.15%** for affine K8 and **2.56%** for symmetric Q8. With shifted groups, the key-only errors were **0.27%** and **1.53%**. The experiments identify the value precision as the first variable to revisit. The next quality comparison should use captured post-RoPE keys, values and queries and check the effect on model logits. The synthetic measurements establish neither a model-quality tolerance nor a new GPU accuracy bound. [All CPU errors, including absolute and per-operand errors](https://github.com/ljramones/DynamisGPU/blob/evidence-1.15/docs/evidence/paged-kv/cpu-codecs.csv)
 
 ## Reproduce
 
