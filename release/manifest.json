@@ -179,7 +179,8 @@
       "provider": "dynamis-gpu-throughput / Metal",
       "weights": "standard Llama GGUF Q4_0, mixed F32/F16",
       "cache": "fixed FP32",
-      "status": "accepted for documented fixtures and 40-token SmolLM2 workload"
+      "status": "short workloads accepted (2026-11-28); 512+40-token SmolLM2 workload accepted with a documented bound (2026-12-09). Default kernels against the FP32-attention oracle: greedy IDs equal, maximum absolute error <= 0.0423 (measured 0.042257; 18 of 1,966,080 logits outside 0.03 + 0.003*abs(reference), recorded). Since DynamisGPU 1.15.0 the m = 1 decode value product runs the SKINNY GEMM, about 3.6x more accurate per operation than the SMALL order it replaced (FP64 check); checked by tools/verify_q4_fp16_long.py",
+      "evidence": "docs/q4-fixed-fp32-kv-2026-12-09.md"
     },
     {
       "id": "metal-q4-paged",
