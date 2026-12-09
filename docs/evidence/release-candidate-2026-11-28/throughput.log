@@ -16,4 +16,4 @@ Device sampling verified without logit readback: Once upon a time
 Verified: Java is a ->  programming language that is
 Device sampling verified without logit readback: Java is a
 Real-model page crossing verified: 31-token prefill, four decodes, two recordings
-Validated 737,280 logits; max absolute error 0.012817740; report: /Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/throughput-pretrained.json
+Validated 737,280 logits; max absolute error 0.012817740; report: ~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/throughput-pretrained.json

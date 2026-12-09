@@ -4,12 +4,12 @@
     "-B",
     "-q",
     "-s",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml",
-    "-Dmaven.repo.local=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml",
+    "-Dmaven.repo.local=~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "org.apache.maven.plugins:maven-install-plugin:3.1.4:install-file",
     "-DgeneratePom=false",
-    "-Dfile=/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar",
-    "-DpomFile=/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.pom",
+    "-Dfile=~/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0-simd.jar",
+    "-DpomFile=~/.m2/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.pom",
     "-Dclassifier=simd"
   ],
   [
@@ -17,27 +17,27 @@
     "-B",
     "-q",
     "-s",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml",
-    "-Dmaven.repo.local=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml",
+    "-Dmaven.repo.local=~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "org.apache.maven.plugins:maven-install-plugin:3.1.4:install-file",
     "-DgeneratePom=false",
-    "-Dfile=/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar",
-    "-DpomFile=/Users/larrymitchell/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.pom",
+    "-Dfile=~/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0-simd.jar",
+    "-DpomFile=~/.m2/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.pom",
     "-Dclassifier=simd"
   ],
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--nnjava-version",
     "0.1.0-rc1",
     "--simd",
     "--pretrained-dir",
     "/private/tmp/nnjava-smollm2-validation",
     "--pretrained-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-simd-pretrained.json",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-simd-pretrained.json",
     "--text-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-simd-text.json"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-simd-text.json"
   ]
 ]

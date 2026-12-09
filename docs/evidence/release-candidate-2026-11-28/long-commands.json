@@ -1,9 +1,9 @@
 [
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/tools/benchmark_inference.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/tools/benchmark_inference.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--model-dir",
     "/private/tmp/nnjava-smollm2-validation",
     "--reference",
@@ -17,13 +17,13 @@
     "--variants",
     "metal-q4",
     "--output",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-fixed"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-fixed"
   ],
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/tools/benchmark_inference.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/tools/benchmark_inference.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--model-dir",
     "/private/tmp/nnjava-smollm2-validation",
     "--reference",
@@ -37,6 +37,6 @@
     "--variants",
     "metal-q4-paged",
     "--output",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-paged-rejection"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-paged-rejection"
   ]
 ]

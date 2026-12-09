@@ -1,23 +1,23 @@
 [
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--nnjava-version",
     "0.1.0-rc1",
     "--pretrained-dir",
     "/private/tmp/nnjava-smollm2-validation",
     "--pretrained-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-pretrained.json",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-pretrained.json",
     "--text-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-text.json"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/cpu-text.json"
   ],
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--nnjava-version",
     "0.1.0-rc1",
     "--pretrained-dir",
@@ -26,15 +26,15 @@
     "--pretrained-provider",
     "vectrix-gpu-exact",
     "--pretrained-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/exact-pretrained.json",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/exact-pretrained.json",
     "--text-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/exact-text.json"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/exact-text.json"
   ],
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--nnjava-version",
     "0.1.0-rc1",
     "--pretrained-dir",
@@ -45,15 +45,15 @@
     "--pretrained-inference",
     "paged-fp16-replay",
     "--pretrained-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/throughput-pretrained.json",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/throughput-pretrained.json",
     "--text-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/throughput-text.json"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/throughput-text.json"
   ],
   [
     "python3",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
     "--repository",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
     "--nnjava-version",
     "0.1.0-rc1",
     "--pretrained-dir",
@@ -66,10 +66,10 @@
     "--gguf-dir",
     "/private/tmp/nnjava-smollm2-q4-validation-2026-11-28",
     "--gguf-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-numerical.json",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-numerical.json",
     "--pretrained-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-pretrained.json",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-pretrained.json",
     "--text-report",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-text.json"
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/gguf-text.json"
   ]
 ]

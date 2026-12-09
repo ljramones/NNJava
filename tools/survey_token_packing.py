@@ -7,6 +7,8 @@ import subprocess
 
 from qualify_pretrained_finetuning import ROOT, digest, java_command, module_path
 
+from benchmark_support import portable_evidence_on_exit
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -16,6 +18,7 @@ def main():
     parser.add_argument("--sequence", type=int, default=32)
     parser.add_argument("--repository", type=Path, default=Path.home() / ".m2/repository")
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     if not 1 <= args.sequence <= 256:
         parser.error("Sequence length must be 1..256")
     manifest = json.loads((ROOT / "tools/pretrained/smollm2-135m.json").read_text())

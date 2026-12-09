@@ -20,7 +20,7 @@ implementation choices and record material design deviations with their reasons.
 Work in:
 
 ```text
-/Users/larrymitchell/Dynamis/Layer2-Geometry-Animation/DynamisGPU
+~/Dynamis/Layer2-Geometry-Animation/DynamisGPU
 ```
 
 Read that repository's `AGENTS.md` and applicable directory instructions, then:
@@ -32,7 +32,7 @@ Read that repository's `AGENTS.md` and applicable directory instructions, then:
 These documents are located in:
 
 ```text
-/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/docs
+~/Dynamis/AI-extra/NeuralNetworks/docs
 ```
 
 Inspect the current source before applying the plan's observations; other work

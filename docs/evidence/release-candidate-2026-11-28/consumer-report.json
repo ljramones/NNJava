@@ -79,30 +79,30 @@
   "commands": [
     [
       "/opt/homebrew/opt/python@3.15/bin/python3.15",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/bundle/nnjava-0.1.0-rc1/install.py",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/bundle/nnjava-0.1.0-rc1/install.py",
       "--repository",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
       "--settings",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml"
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml"
     ],
     [
       "mvn",
       "-B",
       "-q",
       "-s",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml",
-      "-Dmaven.repo.local=/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/settings.xml",
+      "-Dmaven.repo.local=~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
       "-f",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/examples/pom.xml",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/examples/pom.xml",
       "-Pgpu",
       "clean",
       "verify"
     ],
     [
       "/opt/homebrew/opt/python@3.15/bin/python3.15",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/source/tools/verify_module_consumers.py",
       "--repository",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository",
       "--nnjava-version",
       "0.1.0-rc1",
       "--gpu-metal"
@@ -110,7 +110,7 @@
     [
       "java",
       "--module-path",
-      "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-rc1/nnjava-backend-vectrix-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-generation/0.1.0-rc1/nnjava-generation-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-rc1/nnjava-tokenizers-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-data/0.1.0-rc1/nnjava-data-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-inference/0.1.0-rc1/nnjava-inference-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-training/0.1.0-rc1/nnjava-training-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava/0.1.0-rc1/nnjava-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/neuralnetworks/0.1.0-rc1/neuralnetworks-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-examples/0.1.0-rc1/nnjava-examples-0.1.0-rc1.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar",
+      "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-core/0.1.0-rc1/nnjava-core-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-backend-vectrix/0.1.0-rc1/nnjava-backend-vectrix-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-nn/0.1.0-rc1/nnjava-nn-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-transformer/0.1.0-rc1/nnjava-transformer-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-generation/0.1.0-rc1/nnjava-generation-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-formats/0.1.0-rc1/nnjava-formats-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-tokenizers/0.1.0-rc1/nnjava-tokenizers-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-data/0.1.0-rc1/nnjava-data-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-io/0.1.0-rc1/nnjava-io-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-pretrained/0.1.0-rc1/nnjava-pretrained-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-inference/0.1.0-rc1/nnjava-inference-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-training/0.1.0-rc1/nnjava-training-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava/0.1.0-rc1/nnjava-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/neuralnetworks/0.1.0-rc1/neuralnetworks-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/nnjava-examples/0.1.0-rc1/nnjava-examples-0.1.0-rc1.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-core/4.1.0/vectrix-core-4.1.0.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/org/dynamisengine/vectrix-ml/4.1.0/vectrix-ml-4.1.0.jar:~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-consumers-verified/repository/com/fasterxml/jackson/core/jackson-core/2.21.9/jackson-core-2.21.9.jar",
       "-m",
       "org.dynamisengine.nn.examples/org.dynamisengine.nn.examples.Examples",
       "--list"

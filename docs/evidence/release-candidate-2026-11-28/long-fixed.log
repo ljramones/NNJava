@@ -1,4 +1,4 @@
 Starting metal-q4, timing, fork 0
 Starting metal-q4, diagnostics, fork 0
 metal-q4            512 prompt: prefill 4343.41, decode 33.44 tok/s, first token 120.22 ms
-Evidence written to /Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-fixed
+Evidence written to ~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-real-model/long-fixed

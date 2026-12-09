@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify and measure dense/selected pretrained readout, with an all-supervised control."""
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 import argparse
 import array
 import json
@@ -81,6 +81,7 @@ def main():
     parser.add_argument("--qualification-only", action="store_true")
     parser.add_argument("--reuse-qualification", type=Path, help="Reuse accepted real-model cohort qualification with identical artifacts/classes/recipe")
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     with lock_for_variants(q.VARIANTS) as lock_fd:
         return measure(args, lock_fd)
 

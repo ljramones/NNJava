@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run isolated real-model timing and diagnostics workers; write raw JSON plus comparable JSON/CSV summaries."""
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 import argparse
 import csv
 import hashlib
@@ -123,6 +123,7 @@ def main():
     parser.add_argument("--max-heap", default="4g")
     parser.add_argument("--worker-timeout-seconds", type=int, default=900)
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     with lock_for_variants(args.variants.split(",")):
         return measure(args, parser)
 

@@ -277,7 +277,7 @@
     "-B",
     "-q",
     "-f",
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/examples/pom.xml",
+    "~/Dynamis/AI-extra/NeuralNetworks/target/release-rc1-verified/source/examples/pom.xml",
     "-Pgpu",
     "-o",
     "clean",

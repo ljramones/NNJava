@@ -7,7 +7,7 @@ from pathlib import Path
 import statistics
 import subprocess
 
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 from qualify_pretrained_finetuning import ROOT, VARIANTS, digest, java_command, load_baseline, module_path
 
 STAGES = ("model_capture", "optimizer_capture", "archive_write", "archive_read", "state_apply", "trainer_restore", "adapter_save", "trainer_save")
@@ -71,6 +71,7 @@ def main():
     parser.add_argument("--seed", type=Path)
     parser.add_argument("--baseline-artifacts", type=Path)
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     with lock_for_variants(args.variants.split(",")):
         return measure(args, parser)
 

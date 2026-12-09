@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify real pretrained LoRA through an independent JPMS application, with isolated timing/diagnostics."""
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 import argparse
 import hashlib
 import json
@@ -218,6 +218,7 @@ def main():
     parser.add_argument("--selected-targets", action="store_true", help="Use compact labels and selected-position vocabulary readout as a separate cohort")
     parser.add_argument("--baseline-artifacts", type=Path, help="Verified snapshot of an accepted baseline; alternate original/candidate timing JVMs and run separate diagnostics for both")
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     with lock_for_variants(args.variants.split(",")):
         return measure(args, parser)
 
