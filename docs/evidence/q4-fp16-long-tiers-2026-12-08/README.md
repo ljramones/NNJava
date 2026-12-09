@@ -10,6 +10,9 @@ gates and fixtures. Binary references, weights and model files stay outside Git.
   behind that summary (untimed; one fresh JVM each).
 - `reference-regeneration.json`: hashes of the regenerated fixtures compared with
   the 2026-11-28 originals.
+- `probe/q4-fixed-fp32-kv-worker-rejection.log`: the unchanged strict gate
+  rejecting Q4_0 with fixed FP32 KV on this workload (outside this gate; see the
+  decision record).
 - `probe/`: an untimed teacher-forced probe (`TierProbe.java`) without acceptance
   policy, its logs for the default kernels, DynamisGPU reproducible mode and two
   alternatives that were not adopted, and the experimental source change those

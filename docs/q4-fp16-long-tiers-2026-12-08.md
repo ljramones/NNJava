@@ -117,9 +117,12 @@ is retained; it is not in the source tree.
 On the current stack (DynamisMLKernels 0.1.0, DynamisGPU 2.0.0), the default
 throughput path with **fixed FP32 KV** has 18 strict-gate violations at step 9
 (max 0.042257) against the FP32-attention oracle on this 512+40 workload. On
-2026-11-28 (DynamisGPU 1.14.1) it had none (max 0.033494). The manifest's
-`metal-q4-fixed` entry still records the earlier acceptance; this needs its own
-follow-up and does not affect `Q4-FP16-LONG`, which concerns the paged FP16 cache.
+2026-11-28 (DynamisGPU 1.14.1) it had none (max 0.033494). The benchmark worker
+rejects it as well, at step 9, logit 188, error 0.038875
+([log](evidence/q4-fp16-long-tiers-2026-12-08/probe/q4-fixed-fp32-kv-worker-rejection.log)).
+The manifest's `metal-q4-fixed` entry still records the earlier acceptance; this
+needs its own follow-up and does not affect `Q4-FP16-LONG`, which concerns the
+paged FP16 cache.
 
 ## Reproduce
 
