@@ -105,6 +105,19 @@ records the audited candidate, fresh-repository installation and pinned real-mod
 checks. The [per-tier Q4_0/FP16 record](q4-fp16-long-tiers-2026-12-08.md) closes the
 last required numerical gate.
 
+## Final release
+
+A final version (no prerelease suffix) is built the same way once every required gate in the manifest is closed. The builder refuses it otherwise. For 0.1.0 (2026-12-09):
+
+```sh
+python3 tools/package_release.py --version 0.1.0 --ref COMMIT --output OUT-A --metal
+python3 tools/package_release.py --version 0.1.0 --ref COMMIT --output OUT-B --metal
+cmp OUT-A/nnjava-0.1.0-maven.zip OUT-B/nnjava-0.1.0-maven.zip      # reproducible: identical bytes
+python3 tools/verify_release.py --bundle OUT-A/nnjava-0.1.0-maven.zip --output OUT-VERIFY --metal
+```
+
+The verified ZIP and its `.sha256` are attached to the GitHub release `v0.1.0`, tagged at `COMMIT`. Consumers install it with `python3 install.py` after the Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0 bundles.
+
 ## CI and publication
 
 The manual `release-candidate.yml` workflow builds a portable candidate and runs
