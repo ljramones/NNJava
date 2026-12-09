@@ -2,7 +2,7 @@
 import unittest
 import torch
 from generate_gguf_fixture import project_q4
-from diagnose_quantized_precision import rounded_attention, compare_prefixes
+from diagnose_quantized_precision import rounded_attention, compare_prefixes, label
 import numpy as np
 
 
@@ -35,6 +35,23 @@ class QuantizedReferenceTest(unittest.TestCase):
         self.assertEqual(result["violations"], 1)
         bad = dict(diagnostic, cases=[dict(case, ids=[2])])
         with self.assertRaises(ValueError): compare_prefixes(baseline, bad, original, changed, np)
+
+    def test_only_the_fp16_qkv_reference_can_be_declared_for_the_exact_tier(self):
+        original = {"schema": 1, "reference": {"device": "cpu", "logits_sha256": "x"}, "cases": []}
+        diagnostic = label(original, "fp32-q-fp16-kv", "tool", "baseline")
+        self.assertTrue(diagnostic["diagnostic_only"])
+        self.assertNotIn("acceptance", diagnostic)
+        self.assertEqual(diagnostic["reference"]["attention_inputs"], "fp32-q-fp16-kv")
+        self.assertEqual(diagnostic["comparison_baseline_sha256"], "baseline")
+        declared = label(original, "fp16-qkv", "tool", "baseline", exact_tier=True)
+        self.assertNotIn("diagnostic_only", declared)
+        self.assertEqual(declared["acceptance"]["tier"], "exact")
+        self.assertEqual(declared["acceptance"]["gate"], "Q4-FP16-LONG")
+        self.assertEqual((declared["reference"]["attention_inputs"], declared["reference"]["probabilities"]), ("fp16-qkv", "fp32"))
+        self.assertNotIn("attention_inputs", original["reference"])
+        with self.assertRaises(ValueError): label(original, "fp32-q-fp16-kv", "tool", "baseline", exact_tier=True)
+        with self.assertRaises(ValueError): label(diagnostic, "fp16-qkv", "tool", "baseline", exact_tier=True)
+        with self.assertRaises(ValueError): label(original, "unknown", "tool", "baseline")
 
     def test_column_chunking_preserves_skinny_and_tiled_accumulation_bits(self):
         torch.manual_seed(47)

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate labelled CPU precision diagnostics without replacing NNJava's FP32 acceptance oracle."""
+"""Generate labelled CPU precision references without replacing NNJava's FP32 acceptance oracle.
+
+By default the output is diagnostic only. With --declare-exact-tier, the FP16 Q/K/V reference is declared as the
+exact tier's precision-matched reference for the Q4_0 paged FP16 gate (Q4-FP16-LONG); NNJava accepts it for that
+tier only, never in place of the throughput tier's FP32-attention oracle.
+"""
 import argparse
 import json
 import os
@@ -9,6 +14,30 @@ from fetch_smollm2 import sha256, verify
 from reference_environment import validate_versions
 
 POLICIES = ("fp16-qkv", "fp32-q-fp16-kv")
+# The declaration NNJava's BenchmarkReference checks; see docs/q4-fp16-long-tiers-2026-12-08.md.
+EXACT_TIER_ACCEPTANCE = {"tier": "exact", "gate": "Q4-FP16-LONG", "kernel_mode": "dynamisgpu.reproducible=true",
+                         "weights": "gguf-q4_0", "cache": "paged-fp16", "attention_inputs": "fp16-qkv", "probabilities": "fp32",
+                         "decision": "docs/q4-fp16-long-tiers-2026-12-08.md"}
+
+
+def label(document, policy, generator_sha256, baseline_sha256, exact_tier=False):
+    """Declare the rounding boundaries; only the FP16 Q/K/V reference may become the exact tier's reference."""
+    if policy not in POLICIES:
+        raise ValueError("Unknown diagnostic attention policy")
+    if exact_tier and policy != "fp16-qkv":
+        raise ValueError("Only the FP16 Q/K/V reference is the exact tier's precision-matched reference")
+    if document.get("diagnostic_only") or "acceptance" in document or "attention_inputs" in document["reference"]:
+        raise ValueError("Reference is already labelled")
+    document = dict(document)
+    if exact_tier:
+        document["acceptance"] = dict(EXACT_TIER_ACCEPTANCE)
+        document["acceptance_generator_sha256"] = generator_sha256
+    else:
+        document["diagnostic_only"] = True
+        document["diagnostic_generator_sha256"] = generator_sha256
+    document["reference"] = dict(document["reference"], attention_inputs=policy, probabilities="fp32")
+    document["comparison_baseline_sha256"] = baseline_sha256
+    return document
 
 
 def rounded_attention(original, policy):
@@ -63,7 +92,11 @@ def main():
     parser.add_argument("--reference", required=True, type=Path, help="Original FP32-attention quantized benchmark reference")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--attention-inputs", required=True, choices=POLICIES)
+    parser.add_argument("--declare-exact-tier", action="store_true",
+                        help="Declare the fp16-qkv output as the exact tier's Q4_0 paged FP16 acceptance reference")
     args = parser.parse_args()
+    if args.declare_exact_tier and args.attention_inputs != "fp16-qkv":
+        parser.error("Only --attention-inputs fp16-qkv can be declared as the exact tier's reference")
     if args.output.exists() and any(args.output.iterdir()):
         parser.error("Choose an empty output directory; existing evidence is never overwritten")
     baseline = json.loads(args.reference.read_text())
@@ -102,12 +135,8 @@ def main():
         finally:
             modeling_llama.eager_attention_forward = attention
         path = args.output / "benchmark-reference.json"
-        document = json.loads(path.read_text())
-        document["diagnostic_only"] = True
-        document["diagnostic_generator_sha256"] = sha256(Path(__file__))
-        document["reference"]["attention_inputs"] = args.attention_inputs
-        document["reference"]["probabilities"] = "fp32"
-        document["comparison_baseline_sha256"] = sha256(args.reference)
+        document = label(json.loads(path.read_text()), args.attention_inputs, sha256(Path(__file__)), sha256(args.reference),
+                         args.declare_exact_tier)
         path.write_text(json.dumps(document, indent=2) + "\n")
 
     try:
@@ -124,12 +153,18 @@ def main():
     original_rows = np.fromfile(payload, dtype="<f4").reshape(provenance["rows"], width)
     policy_payload = args.output / "benchmark-logits.f32"
     policy_rows = np.fromfile(policy_payload, dtype="<f4").reshape(diagnostic["reference"]["rows"], width)
+    # The CPU-to-CPU drift itself is always diagnostic; it is never an acceptance result.
     result = {"schema": 1, "diagnostic_only": True, "attention_inputs": args.attention_inputs,
               "absolute_gate": .03, "relative_gate": .003, "baseline_sha256": sha256(args.reference),
-              "diagnostic_reference_sha256": sha256(reference_path), "cases": compare_prefixes(baseline, diagnostic, original_rows, policy_rows, np)}
+              ("exact_tier_reference_sha256" if args.declare_exact_tier else "diagnostic_reference_sha256"): sha256(reference_path),
+              "cases": compare_prefixes(baseline, diagnostic, original_rows, policy_rows, np)}
     (args.output / "precision-drift.json").write_text(json.dumps(result, indent=2) + "\n")
-    reference_path.rename(args.output / "precision-reference.json")
-    print("Diagnostic only; original FP32 acceptance requirements remain unchanged", flush=True)
+    if args.declare_exact_tier:
+        reference_path.rename(args.output / "exact-tier-reference.json")
+        print("Declared the exact tier's precision-matched reference; the throughput tier keeps the FP32-attention oracle", flush=True)
+    else:
+        reference_path.rename(args.output / "precision-reference.json")
+        print("Diagnostic only; original FP32 acceptance requirements remain unchanged", flush=True)
 
 
 if __name__ == "__main__":
