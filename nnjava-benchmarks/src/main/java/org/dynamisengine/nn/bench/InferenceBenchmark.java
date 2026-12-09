@@ -26,18 +26,15 @@ public final class InferenceBenchmark {
      */
     static final String REPRODUCIBLE_PROPERTY = "dynamisgpu.reproducible";
     /**
-     * Documented bound of the throughput tier's Q4_0 paged FP16 path against the original FP32-attention oracle
-     * (Q4-FP16-LONG decision, 2026-12-08). Its Metal matrix prefill rounds unnormalized probabilities to FP16.
+     * Documented bounds of the throughput provider's Q4_0 paths against the original FP32-attention oracle, derived from
+     * the spread across summation orders, not from one observed maximum (owner decision, 2026-12-09;
+     * docs/q4-fixed-fp32-kv-2026-12-09.md). Seven valid FP32 orders of the attention value product, on an independent
+     * CPU model with each path's precision semantics, put the 512+40 trajectory at most 0.045413 (paged FP16 KV, FP16
+     * prefill probabilities) and 0.043414 (fixed FP32 KV) from the oracle; each bound is that worst case plus 10%,
+     * rounded up to 0.001. The GPU measures 0.039762 and 0.042257.
      */
-    static final double THROUGHPUT_Q4_PAGED_BOUND = .0398;
-    /**
-     * Documented bound of the throughput provider's Q4_0 path with fixed FP32 KV against the same oracle (owner decision,
-     * 2026-12-09; docs/q4-fixed-fp32-kv-2026-12-09.md). Since DynamisGPU 1.15.0 the m = 1 decode value product runs the
-     * SKINNY GEMM (16 lanes and a fixed tree), about 3.6 times more accurate per operation than the sequential SMALL order
-     * it replaced, yet it lands the 512+40 trajectory further from this one FP32 order: max 0.042257, 18 relative-gate
-     * violations.
-     */
-    static final double THROUGHPUT_Q4_FIXED_BOUND = .0423;
+    static final double THROUGHPUT_Q4_PAGED_BOUND = .050;
+    static final double THROUGHPUT_Q4_FIXED_BOUND = .048;
 
     private InferenceBenchmark() {
     }

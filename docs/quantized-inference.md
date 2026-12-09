@@ -122,10 +122,11 @@ model-level results, precision diagnosis and artifact hashes.
 Q4_0 with the floating throughput paths under matching prompt and token budgets.
 The short comparison and longer fixed-FP32-cache case passed on 2026-11-28. Since
 DynamisGPU 1.15.0, the longer fixed-FP32-cache case is accepted within a documented
-0.0423 bound of the FP32-attention oracle. Its decode value product now uses the
+0.048 bound of the FP32-attention oracle. Its decode value product now uses the
 SKINNY order, which is more accurate per operation; see
 [Q4_0 with fixed FP32 KV](q4-fixed-fp32-kv-2026-12-09.md).
 Longer Q4_0 with paged/recorded FP16 is accepted per tier: the default throughput
-tier within a documented 0.0398 bound of the FP32-attention oracle, and the exact
+tier within a documented 0.050 bound of the FP32-attention oracle (both bounds are derived from the spread across
+summation orders), and the exact
 tier (`-Ddynamisgpu.reproducible=true`) under the strict gate against a declared
 precision-matched reference. See [Q4-FP16-LONG by tier](q4-fp16-long-tiers-2026-12-08.md).

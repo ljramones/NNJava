@@ -64,7 +64,10 @@ def read_gguf(path):
     return meta, tensors
 
 
-def forward(meta, weights, ids, dt, capture=None):
+def forward(meta, weights, ids, dt, capture=None, paged=False, prefill_rows=512):
+    """paged=True emulates the throughput tier's paged FP16 cache: K and V stored in FP16, and in the prefill rows
+    (positions below prefill_rows) the Metal matrix flash attention's FP16 unnormalized probabilities, normalized by
+    the FP32 sum of the unrounded ones. Decode rows keep FP32 probabilities. An emulation, not the kernels' exact order."""
     D = meta['llama.embedding_length']; H = meta['llama.attention.head_count']; KVH = meta['llama.attention.head_count_kv']
     HD = D // H; L = meta['llama.block_count']; eps = float(meta['llama.attention.layer_norm_rms_epsilon'])
     theta = float(meta['llama.rope.freq_base'])
@@ -91,9 +94,16 @@ def forward(meta, weights, ids, dt, capture=None):
         q = rope(proj(h, W[p + 'attn_q.weight']).view(S, H, HD).transpose(0, 1))
         k = rope(proj(h, W[p + 'attn_k.weight']).view(S, KVH, HD).transpose(0, 1)).repeat_interleave(H // KVH, 0)
         v = proj(h, W[p + 'attn_v.weight']).view(S, KVH, HD).transpose(0, 1).repeat_interleave(H // KVH, 0)
-        a = torch.softmax(q @ k.transpose(1, 2) / math.sqrt(HD) + mask, -1)
+        if paged: k, v = k.half().to(dt), v.half().to(dt)
+        scores = q @ k.transpose(1, 2) / math.sqrt(HD) + mask
+        a = torch.softmax(scores, -1)
         if capture is not None: capture(i, a, v)
-        x = x + proj((a @ v).transpose(0, 1).reshape(S, D), W[p + 'attn_output.weight'])
+        out = a @ v
+        if paged:
+            e = torch.exp(scores - scores.max(-1, keepdim=True).values)
+            prefill = (e.half().to(dt) @ v) / e.sum(-1, keepdim=True)
+            out = torch.cat([prefill[:, :prefill_rows], out[:, prefill_rows:]], 1)
+        x = x + proj(out.transpose(0, 1).reshape(S, D), W[p + 'attn_output.weight'])
         h = norm(x, W[p + 'ffn_norm.weight'])
         x = x + proj(torch.nn.functional.silu(proj(h, W[p + 'ffn_gate.weight'])) * proj(h, W[p + 'ffn_up.weight']),
                      W[p + 'ffn_down.weight'])

@@ -10,6 +10,8 @@ gate per numerical tier, as decided by the project owner:
 > that declares FP16 Q/K/V rounding. The throughput tier keeps the original
 > FP32-attention CPU reference, with the documented bound 0.0398.
 
+> **Restated 2026-12-09 (owner decision):** the throughput tier's bound is now **0.050**. It is derived from the spread across summation orders (the worst of seven orders, 0.045413, plus 10%), not from the single measured maximum, 0.039762. The tables below record the runs under the bound in force at the time. See [Q4_0 with fixed FP32 KV](q4-fixed-fp32-kv-2026-12-09.md#how-both-documented-bounds-are-derived-owner-decision-2026-12-09).
+
 The workload is unchanged from the [precision investigation](quantized-precision-investigation-2026-11-28.md):
 pinned SmolLM2-135M exported to Q4_0, a 512-token prompt, 40 greedy tokens
 (1,966,080 compared logits), paged FP16 KV with ordinary and recorded decode.
@@ -45,7 +47,7 @@ reference file nor the command line can widen them.
 
 | Tier | Reference | Acceptance |
 | --- | --- | --- |
-| Throughput | Original FP32-attention CPU oracle | Greedy IDs equal; maximum absolute logit error ≤ 0.0398. Violations of `0.03 + 0.003·abs(ref)` are recorded, not fatal. |
+| Throughput | Original FP32-attention CPU oracle | Greedy IDs equal; maximum absolute logit error ≤ 0.050 (0.0398 until 2026-12-09). Violations of `0.03 + 0.003·abs(ref)` are recorded, not fatal. |
 | Exact | Declared precision-matched CPU reference: Q/K/V rounded to FP16, FP32 probabilities | Greedy IDs equal; `0.03 + 0.003·abs(ref)` with zero violations. |
 
 Every other gate is unchanged: floating paths, Q4_0 with fixed FP32 KV, and the
@@ -126,7 +128,7 @@ paged FP16 cache.
 
 **Resolved 2026-12-09:** the cause is DynamisGPU 1.15.0 moving the m = 1 decode
 value product to the SKINNY GEMM, which is the more accurate order per operation.
-`metal-q4-fixed` is re-baselined with a documented bound of 0.0423, checked by
+`metal-q4-fixed` is re-baselined with a documented bound, checked by
 `tools/verify_q4_fp16_long.py`. See [q4-fixed-fp32-kv-2026-12-09.md](q4-fixed-fp32-kv-2026-12-09.md).
 
 ## Reproduce
