@@ -9,10 +9,11 @@ benchmarks and the standalone GGUF experiment are development artifacts.
 
 ## Current acceptance boundary
 
-Java 25, Vectrix 4.1.0 and DynamisGPU 1.14.1 are pinned. Standard bias-free Llama
-safetensors load into FP32; the explicit GGUF adapter supports Q4_0 and mixed
-F32/F16 matrices. Tokenizers must match the supplied checkpoint; supported
-ByteLevel/GPT-2 inputs do not imply general SentencePiece compatibility.
+Java 25, Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0 are pinned.
+Standard bias-free Llama safetensors load into FP32; the explicit GGUF adapter
+supports Q4_0 and mixed F32/F16 matrices. Tokenizers must match the supplied
+checkpoint; supported ByteLevel/GPT-2 inputs do not imply general SentencePiece
+compatibility.
 
 CPU scalar/SIMD and Metal exact/throughput paths have documented independent
 reference acceptance. Floating FP16 paging/recording and longer Q4_0 with fixed
