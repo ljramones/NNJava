@@ -227,8 +227,8 @@ kernels and lists the upstream requests. CPU users have no native GPU dependenci
 The standalone Llama 3.1 8B Q4_K_M Metal inference engine that used to live in
 `nnjava-gguf-metal/` is now its own product,
 [ExpressoInference](https://github.com/ljramones/ExpressoInference)
-(`org.dynamisengine:expresso-inference`). It ships the Step 24 engine on the
-public DynamisGPU 1.17.1 release and needs no NNJava artifact; NNJava does not
+(`org.dynamisengine:expresso-inference`). It runs on the public
+DynamisGPU 2.0.0 and DynamisMLKernels 0.1.1 releases and needs no NNJava artifact; NNJava does not
 depend on it. The optional
 [NNJavaBridge](https://github.com/ljramones/NNJavaBridge) adapter translates
 NNJava model configuration, weight names and tokenizer information for the

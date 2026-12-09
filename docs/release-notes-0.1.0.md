@@ -1,6 +1,13 @@
-# NNJava 0.1.0 release notes — draft
+# NNJava 0.1.0 release notes
 
-Status: unpublished candidate preparation. Final release acceptance remains open.
+Released 2026-12-09 as the GitHub Maven bundle `nnjava-0.1.0-maven.zip` (release `v0.1.0`). Every required
+acceptance gate in the [release manifest](../release/manifest.json) is closed.
+
+**Install:**
+1. Install the Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0 bundles.
+2. Check `nnjava-0.1.0-maven.zip` against its published SHA-256, extract it, and run `python3 install.py`.
+
+The [release guide](release-guide.md) describes how the bundle is built and verified.
 
 ## Included capabilities
 
@@ -23,7 +30,7 @@ part of the public distribution or BOM.
   for split artifacts and the GPU runtime's qualified resource opens.
 - Add the desired numerical provider explicitly. CPU consumers need Vectrix;
   GPU consumers add the optional backend and installed native runtime. Numerical
-  dependencies remain Vectrix 4.1.0 / DynamisGPU 1.14.1.
+  dependencies are Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0.
 - Select host or provider sampling explicitly. Exact GPU mode supports greedy
   provider selection; stochastic device sampling uses throughput mode.
 - Memory policies cover declared payloads and individual tensor allocations;
@@ -34,7 +41,7 @@ part of the public distribution or BOM.
 - Existing version-1 weight/checkpoint compatibility remains tested. Automatic
   architecture-definition schema migration is not supplied.
 
-## Known release requirements
+## Accepted numerical scope
 
 The longer Q4_0/FP16 paging/recording gate (`Q4-FP16-LONG`) is closed by tier. The
 throughput tier keeps production selection and is accepted against the FP32-attention
@@ -57,5 +64,5 @@ its error per operation against FP64.
 SentencePiece, additional quantized formats/model families, corpus LM pretraining,
 SFT/LoRA/QLoRA, continuous batching/shared prefixes, general mixed-precision
 training, native Vulkan acceptance and distributed execution remain future work.
-See the [candidate guide](release-guide.md) for artifact verification and the
+See the [release guide](release-guide.md) for artifact verification and the
 [master roadmap](roadmap.md) for the full backlog.

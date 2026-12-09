@@ -1,6 +1,6 @@
 # Inference v1 candidate packaging
 
-The release tooling prepares and verifies a **local, unpublished candidate**.
+The release tooling prepares and verifies a **local candidate or final bundle**; publication is a separate step.
 Development remains `0.1.0-SNAPSHOT`; the first candidate version is `0.1.0-rc1`.
 The [compatibility manifest](../release/manifest.json) is the checked inventory
 of 18 Maven artifacts, their 16 explicit JPMS modules, dependency pins and runtime
