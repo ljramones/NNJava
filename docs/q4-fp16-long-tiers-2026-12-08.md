@@ -134,7 +134,7 @@ value product to the SKINNY GEMM, which is the more accurate order per operation
 ## Reproduce
 
 The binary fixtures stay outside Git. On the self-hosted runner machine they
-live in `/Users/larrymitchell/actions-runner/fixtures/nnjava-q4-long/` with a
+live in `~/actions-runner/fixtures/nnjava-q4-long/` with a
 `SHA256SUMS` file and a README. CI job `q4-fp16-long` (self-hosted Metal runner, fixtures from the
 `NNJAVA_Q4_LONG_FIXTURES` repository variable) runs `tools/verify_q4_fp16_long.py`,
 which also checks `metal-q4-fixed` since 2026-12-09.

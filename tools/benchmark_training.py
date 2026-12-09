@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run correctness-gated training workers in fresh JVMs; timing and diagnostics are separate passes."""
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 import argparse
 import hashlib
 import json
@@ -73,6 +73,7 @@ def main():
     for name, default in [("width", 32), ("vocabulary", 64), ("sequence", 16), ("batch", 2), ("accumulation", 2), ("blocks", 2)]:
         parser.add_argument("--" + name, type=int, default=default)
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     with lock_for_variants(args.variants.split(",")):
         return measure(args, parser)
 

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "created": "2026-12-08",
-  "fixtures": "/Users/larrymitchell/actions-runner/fixtures/nnjava-q4-long",
+  "fixtures": "~/actions-runner/fixtures/nnjava-q4-long",
   "tools": {
     "python": "3.12.16",
     "torch": "2.13.0",

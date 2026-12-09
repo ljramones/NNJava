@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 from benchmark_inference import classpath
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDER = "dynamis-gpu-throughput"
@@ -127,6 +127,7 @@ def main():
     parser.add_argument("--max-heap", default="4g")
     parser.add_argument("--worker-timeout-seconds", type=int, default=900)
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     tiers = args.tiers.split(",")
     if args.fixtures is None or not tiers or any(t not in TIERS for t in tiers) or len(set(tiers)) != len(tiers):
         parser.error("Supply --fixtures and unique tiers from: " + ", ".join(TIERS))

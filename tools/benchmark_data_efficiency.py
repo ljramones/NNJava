@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify context-preserving sequence batching, then measure equal-corpus updates."""
-from benchmark_support import lock_for_variants
+from benchmark_support import lock_for_variants, portable_evidence_on_exit
 import argparse
 import json
 import math
@@ -96,6 +96,7 @@ def main():
     parser.add_argument("--qualification-only", action="store_true")
     parser.add_argument("--forks", type=int, default=2)
     args = parser.parse_args()
+    portable_evidence_on_exit(args.output)  # committed evidence carries ~, not the local home path
     with lock_for_variants(args.variants.split(",")):
         return measure(args, parser)
 

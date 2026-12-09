@@ -4,7 +4,7 @@
   "source_commit": "bebd8105aed7d662242e899e9d83103264c4da27",
   "working_tree_dirty": false,
   "classpath_sha256": {
-    "/Users/larrymitchell/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar": "f6ca85c5031d3f6a14c1eb72c1b28a7c0873f7e89ccd87b9dc6641b1f800eb35",
+    "~/Dynamis/AI-extra/NeuralNetworks/nnjava-benchmarks/target/nnjava-benchmarks-0.1.0-SNAPSHOT.jar": "f6ca85c5031d3f6a14c1eb72c1b28a7c0873f7e89ccd87b9dc6641b1f800eb35",
     "/private/tmp/claude-501/-Users-larrymitchell-Dynamis-AI-extra/9d7f0985-0e55-4840-9d3c-6d26d2a6b886/scratchpad/m2/org/dynamisengine/nnjava-core/0.1.0-SNAPSHOT/nnjava-core-0.1.0-SNAPSHOT.jar": "eca352968a1a44a3f556c7cd9ed5b9188e0fc570b21710bf55e1e6463d718859",
     "/private/tmp/claude-501/-Users-larrymitchell-Dynamis-AI-extra/9d7f0985-0e55-4840-9d3c-6d26d2a6b886/scratchpad/m2/org/dynamisengine/nnjava-nn/0.1.0-SNAPSHOT/nnjava-nn-0.1.0-SNAPSHOT.jar": "49f8bb38a5037337e4b31ccaaa91c8e5a1d455ce358088150c8d992764f21710",
     "/private/tmp/claude-501/-Users-larrymitchell-Dynamis-AI-extra/9d7f0985-0e55-4840-9d3c-6d26d2a6b886/scratchpad/m2/org/dynamisengine/nnjava-transformer/0.1.0-SNAPSHOT/nnjava-transformer-0.1.0-SNAPSHOT.jar": "4bfb0b1b7154b81ffbee61a61807113266b9a361997ae5a9f6f5acfb5efb3a56",
@@ -20,7 +20,7 @@
     "/private/tmp/claude-501/-Users-larrymitchell-Dynamis-AI-extra/9d7f0985-0e55-4840-9d3c-6d26d2a6b886/scratchpad/m2/org/dynamisengine/dynamis-gpu-kernels/2.0.0/dynamis-gpu-kernels-2.0.0.jar": "5b63f61cfaa50b9f08339fc5d1f304c55f7e1fdf7f96374bce9dfb1e03138d09",
     "/private/tmp/claude-501/-Users-larrymitchell-Dynamis-AI-extra/9d7f0985-0e55-4840-9d3c-6d26d2a6b886/scratchpad/m2/org/dynamisengine/dynamis-gpu-metal/2.0.0/dynamis-gpu-metal-2.0.0.jar": "eb952e29b059b2bb69dbbbab3a6709615ef9f450d2f38aec3b4601e9c58ba379"
   },
-  "fixtures": "/Users/larrymitchell/actions-runner/fixtures/nnjava-q4-long",
+  "fixtures": "~/actions-runner/fixtures/nnjava-q4-long",
   "passed": true,
   "failures": [],
   "results": [
