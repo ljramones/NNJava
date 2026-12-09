@@ -19,7 +19,7 @@ CPU baseline has expanded through modular, builder, Trainer, and CNN milestones;
 dated verification records live in `docs/evidence/`. Standalone consumers verify
 the installed public APIs in addition to reactor tests.
 
-The build pins **Vectrix 4.1.0** and **DynamisGPU 1.14.1**. Implemented now:
+The build pins **Vectrix 5.0.0**, **DynamisGPU 2.0.0** and **DynamisMLKernels 0.1.0**. Implemented now:
 module/provider extraction, neutral archives, CPU/compatibility starters, BOM,
 examples, fluent sequential/Linear construction, versioned model definitions,
 configurable causal decoders, CPU prefill/decode sessions, supervised Trainer/data
