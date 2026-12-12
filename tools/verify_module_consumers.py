@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run packaged JPMS consumers after mvn install and consumer compilation."""
 import argparse
+from benchmark_support import DYNAMISGPU_VERSION
 import os
 from pathlib import Path
 import subprocess
@@ -100,7 +101,7 @@ if args.gpu_metal:
     gpu = [artifact(name, nnjava_version) for name in ("nnjava-core", "nnjava-backend-gpu")]
     gpu.append(artifact("dynamis-ml-kernels-gpu", kernels_version))
     gpu += numerics
-    gpu += [artifact(name, "2.0.0") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
+    gpu += [artifact(name, DYNAMISGPU_VERSION) for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for provider in ("vectrix-gpu-exact", "dynamis-gpu-throughput"):
         run("example.nnjava.gpu/example.GpuConsumer",
             [root / "examples/gpu-consumer/target/classes", *gpu], provider, native=True)

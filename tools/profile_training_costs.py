@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Profile synchronized readout attribution and separate pretrained checkpoint IO stages."""
 import argparse
+from benchmark_support import DYNAMISGPU_VERSION
 import json
 import math
 from pathlib import Path
@@ -19,7 +20,7 @@ def validate_report(report, variant, phase, policy, prepared_hash, seed_hash):
             report["prepared_sha256"], report["simd"]) != (1, True, provider, phase, policy, prepared_hash, simd):
         raise ValueError("Profile identity differs")
     if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0"
-            or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0")
+            or report["dynamisgpu"] != (None if provider == "vectrix" else DYNAMISGPU_VERSION)
             or provider != "vectrix" and "METAL:" not in report["device"]):
         raise ValueError("Wrong numerical/device graph")
     gate = report["correctness"]
