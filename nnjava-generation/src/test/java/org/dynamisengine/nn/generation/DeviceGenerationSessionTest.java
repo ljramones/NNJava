@@ -41,7 +41,7 @@ class DeviceGenerationSessionTest {
             var model = new Model(context, backend);
             try (var session = DeviceGenerationSession.builder().model(model).maxNewTokens(3).sampling(s -> s.seed(-1)).build()) {
                 assertEquals(session.generate(new int[]{0}).tokens(), session.generate(new int[]{0}).tokens());
-                assertEquals(List.of(0L, 1L, 2L, 0L, 1L, 2L), backend.steps); assertEquals(List.of(-1L, -1L, -1L, -1L, -1L, -1L), backend.seeds);
+                assertEquals(List.of(1L, 2L, 3L, 1L, 2L, 3L), backend.positions); // each draw at its absolute position: 1-token prompt + step assertEquals(List.of(-1L, -1L, -1L, -1L, -1L, -1L), backend.seeds);
                 assertEquals(2, model.opened); assertEquals(2, model.closed); assertEquals(0, context.liveAllocations());
             }
         }
@@ -148,15 +148,16 @@ class DeviceGenerationSessionTest {
     }
     private static final class Scripted implements Backend {
         private final Device device = new Device("scripted", "test");
-        private final List<Long> steps = new ArrayList<>(), seeds = new ArrayList<>();
+        private final List<Long> positions = new ArrayList<>(), seeds = new ArrayList<>();
         private Storage selected; private int tokenReads, intUploads;
         public Device device() { return device; }
         public boolean supports(Operation operation, DType dtype) { return operation == Operation.SAMPLE && dtype == DType.INT32; }
         public boolean supportsSampling(SamplingOptions options, long rows, long vocabulary) { return rows == 1 && vocabulary == 3; }
         public Buffer allocate(DType type, long elements) { return new Storage(type, Math.toIntExact(elements)); }
         public Completion execute(KernelCall call) {
-            assertEquals(Operation.SAMPLE, call.operation()); long step = call.attributes().integer("step"); steps.add(step); seeds.add(call.attributes().integer("seed"));
-            selected = (Storage) call.output().buffer(); ((int[]) selected.values)[0] = step % 2 == 0 ? 2 : 1; return Completion.completed();
+            assertEquals(Operation.SAMPLE, call.operation()); int[] drawn = call.attributes().integers("positions"); assertEquals(1, drawn.length); long position = drawn[0];
+            positions.add(position); seeds.add(call.attributes().integer("seed"));
+            selected = (Storage) call.output().buffer(); ((int[]) selected.values)[0] = position % 2 == 1 ? 2 : 1; return Completion.completed();
         }
         public Completion upload(Buffer target, float[] source) { System.arraycopy(source, 0, ((Storage) target).values, 0, source.length); return Completion.completed(); }
         public Completion upload(Buffer target, int[] source) { intUploads++; System.arraycopy(source, 0, ((Storage) target).values, 0, source.length); return Completion.completed(); }
