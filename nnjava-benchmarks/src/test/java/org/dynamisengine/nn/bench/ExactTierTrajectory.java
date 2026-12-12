@@ -10,15 +10,25 @@ import org.dynamisengine.nn.formats.JsonDocuments;
 
 /**
  * One GPU trajectory of the exact tier, as {@link ExactTierGpuLogits} writes it: {@code NAME.json} (the backend, the
- * prompt, the ids fed to each decode, per-step dispatch labels and the C2.4 plan) and {@code NAME.f32} (one FP32 logit
- * row per step, little-endian: the prefill's last row, then each decode's).
+ * prompt, the tokens of an optional append pass, the ids fed to each decode, and per pass its dispatch labels, C2.4
+ * plan and flash key ranges) and {@code NAME.f32} (FP32 logit rows, little-endian: the prefill's last row, every row of
+ * the append pass, then each decode's).
  */
-record ExactTierTrajectory(String name, Map<String, Object> metadata, int[] prompt, int[] fed, float[][] rows) {
+record ExactTierTrajectory(String name, Map<String, Object> metadata, int[] prompt, int[] append, int[] fed, float[][] rows) {
     String backend() {
         return (String) metadata.get("backend");
     }
 
-    /** Per step (0 the prefill): the dispatch label counts. */
+    /** The rows of each pass: the prompt, the append pass if any, then one per decode. */
+    int[] passes() {
+        int[] out = new int[1 + (append.length > 0 ? 1 : 0) + fed.length];
+        out[0] = prompt.length;
+        if (append.length > 0) out[1] = append.length;
+        java.util.Arrays.fill(out, append.length > 0 ? 2 : 1, out.length, 1);
+        return out;
+    }
+
+    /** Per pass (0 the prefill): the dispatch label counts. */
     @SuppressWarnings("unchecked")
     List<Map<String, Object>> labels() {
         return (List<Map<String, Object>>) metadata.get("labels");
@@ -27,9 +37,10 @@ record ExactTierTrajectory(String name, Map<String, Object> metadata, int[] prom
     static ExactTierTrajectory read(Path json) throws IOException {
         var metadata = JsonDocuments.read(json);
         int[] prompt = BenchmarkReference.ints(metadata.get("prompt")), fed = BenchmarkReference.ints(metadata.get("fed"));
-        int rows = fed.length + 1, vocabulary = Math.toIntExact(JsonDocuments.integer(metadata.get("vocabulary"), "vocabulary"));
+        int[] append = metadata.containsKey("append") ? BenchmarkReference.ints(metadata.get("append")) : new int[0];
+        int rows = 1 + append.length + fed.length, vocabulary = Math.toIntExact(JsonDocuments.integer(metadata.get("vocabulary"), "vocabulary"));
         String name = json.getFileName().toString().replaceFirst("\\.json$", "");
-        return new ExactTierTrajectory(name, metadata, prompt, fed, ExactTierCpuTwin.readRows(json.resolveSibling(name + ".f32"), rows, vocabulary));
+        return new ExactTierTrajectory(name, metadata, prompt, append, fed, ExactTierCpuTwin.readRows(json.resolveSibling(name + ".f32"), rows, vocabulary));
     }
 
     /** Every trajectory in {@code directory}, by name. */

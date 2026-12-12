@@ -209,16 +209,22 @@ final class ExactTierCpuTwin {
     /** The prefill: logits of the prompt's last row. */
     float[] prefill(int[] prompt) {
         if (length != 0) throw new IllegalStateException("reset before prefill");
-        return append(prompt);
+        return append(prompt, false)[0];
     }
 
     /** One decode step: the logits of {@code token}. */
     float[] decode(int token) {
         if (length == 0) throw new IllegalStateException("prefill before decode");
-        return append(new int[] {token});
+        return append(new int[] {token}, false)[0];
     }
 
-    private float[] append(int[] tokens) {
+    /** A pass of several tokens after the prefill (InferenceSession.decode of [1, n]): the logits of every row. */
+    float[][] appendPass(int[] tokens) {
+        if (length == 0) throw new IllegalStateException("prefill before an append pass");
+        return append(tokens, true);
+    }
+
+    private float[][] append(int[] tokens, boolean allRows) {
         int t = tokens.length, pos0 = length;
         if (pos0 + t > capacity) throw new IllegalArgumentException("capacity exceeded");
         // QuantizedGemm.algorithm(shape, w) in reproducible mode
@@ -230,13 +236,17 @@ final class ExactTierCpuTwin {
             x = block(i, blocks[i], x, t, pos0, skinny);
             trace.accept("block" + i, x);
         }
-        // CausalLanguageModel: finalNorm, then the tied projection (all rows on the GPU; the rows are independent)
-        float[] last = java.util.Arrays.copyOfRange(x, (t - 1) * width, t * width);
-        float[] normalized = norm(last, 1, finalNorm);
+        // CausalLanguageModel: finalNorm, then the tied projection of every row of the pass (on the GPU too, in one
+        // product of t rows, so its algorithm is the pass's); the rows are independent, so the twin computes those asked
+        int first = allRows ? 0 : t - 1, rows = t - first;
+        float[] kept = java.util.Arrays.copyOfRange(x, first * width, t * width);
+        float[] normalized = norm(kept, rows, finalNorm);
         trace.accept("finalNorm", normalized);
-        float[] logits = gemm(projectionInput(normalized), 1, embedding, skinny);
+        float[] logits = gemm(projectionInput(normalized), rows, embedding, skinny);
         length = pos0 + t;
-        return logits;
+        float[][] out = new float[rows][];
+        for (int r = 0; r < rows; r++) out[r] = java.util.Arrays.copyOfRange(logits, r * vocabulary, (r + 1) * vocabulary);
+        return out;
     }
 
     /** TransformerBlock.compute: residual = x + attention(norm(x)); x' = residual + ffn(norm(residual)). */
@@ -404,51 +414,105 @@ final class ExactTierCpuTwin {
     }
 
     /**
-     * AttentionF16's fused flash in reproducible mode (attn_flash_body.slang, AttentionF16.reproducibleReference) for
-     * one key range, with the FP32-output kernel's store {@code O = acc fl(1 / l)} (attentionNormalize), not rounded to
-     * FP16. Q is [heads][rows][64] FP16; K and V [kvHead][position * 64 + c]. Blocks of 32 keys from 0; each row stops
-     * after the last block its group of 16 rows reaches (the kernel's kEnd); later blocks are no-ops in the reference.
+     * The key ranges AttentionF16's flash uses for a shape ({@code AttentionF16.split(s, false)}, AttentionF16.java:242-248):
+     * {@code {splits, splitKeys}}. One range when the rows give at least 256 groups of 16 rows per KV head, else up to
+     * {@code ceil(256 / groups)}, at most one per 256 keys, each a whole number of 32-key blocks.
+     */
+    static int[] flashSplit(int heads, int kvHeads, int queries, int keyCount) {
+        long groups = (long) Math.ceilDiv(heads / kvHeads * queries, 16) * kvHeads;
+        int splits = groups >= 256 ? 1 : (int) Math.min(Math.ceilDiv(256, groups), Math.ceilDiv(keyCount, 256));
+        splits = Math.max(1, splits);
+        int splitKeys = Math.ceilDiv(Math.ceilDiv(keyCount, splits), CHUNK) * CHUNK;
+        return new int[] {Math.ceilDiv(keyCount, splitKeys), splitKeys};
+    }
+
+    /**
+     * AttentionF16's fused flash in reproducible mode (attn_flash_body.slang, AttentionF16.reproducibleReference) with
+     * the FP32-output kernels' stores. Q is [heads][rows][64] FP16; K and V [kvHead][position * 64 + c]; row i sees keys
+     * up to {@code keyCount - queries + i}. Per key range ({@link #flashSplit}), blocks of 32 keys from its start; each
+     * row stops after the last block its group of 16 rows reaches (the kernel's kEnd; later blocks are no-ops in the
+     * reference). One range: {@code O = acc fl(1 / l)} (attentionNormalize). Several: each range's (m, l, acc), acc 0
+     * where l is 0, then attn_combine_body.slang: M = max m; w = flashExp(m - M) (0 for an empty range); L = 128
+     * threads' fma(l, w) partials over ranges t, t + 128, .., then the kit's width-halving tree; O = (fma(acc, w) over
+     * the ranges in order) fl(1 / L). Not rounded to FP16.
      */
     static float[] flash(short[] q16, short[][] k16, short[][] v16, int heads, int kvHeads, int queries, int keyCount, float scale) {
         int hpk = heads / kvHeads, rowsKv = hpk * queries, offset = keyCount - queries;
-        long groups = (long) Math.ceilDiv(rowsKv, 16) * kvHeads;
-        int splits = groups >= 256 ? 1 : (int) Math.min(Math.ceilDiv(256, groups), Math.ceilDiv(keyCount, 256));
-        if (Math.max(1, splits) != 1) throw new UnsupportedOperationException("the twin's flash covers one key range: " + splits + " splits");
+        int[] split = flashSplit(heads, kvHeads, queries, keyCount);
+        int splits = split[0], splitKeys = split[1];
+        float[][] kf = new float[kvHeads][keyCount * HEAD_DIM], vf = new float[kvHeads][keyCount * HEAD_DIM];
+        for (int h = 0; h < kvHeads; h++) {
+            for (int i = 0; i < keyCount * HEAD_DIM; i++) {
+                kf[h][i] = Float.float16ToFloat(k16[h][i]);
+                vf[h][i] = Float.float16ToFloat(v16[h][i]);
+            }
+        }
         float[] out = new float[heads * queries * HEAD_DIM];
         IntStream.range(0, heads * queries).parallel().forEach(row -> {
             int head = row / queries, qi = row % queries, kvHead = head / hpk;
             int r = (head % hpk) * queries + qi, r0 = r / 16 * 16, rLast = Math.min(r0 + 16, rowsKv) - 1;
             int iMax = r0 / queries != rLast / queries ? queries - 1 : rLast % queries;
-            int kEnd = Math.min(keyCount, iMax + offset + 1), limit = qi + offset + 1;
-            float[] qf = new float[HEAD_DIM], acc = new float[HEAD_DIM], ss = new float[CHUNK], ps = new float[CHUNK];
+            int limit = qi + offset + 1;
+            float[] qf = new float[HEAD_DIM], ss = new float[CHUNK], ps = new float[CHUNK];
             for (int c = 0; c < HEAD_DIM; c++) qf[c] = Float.float16ToFloat(q16[(head * queries + qi) * HEAD_DIM + c]);
-            short[] kk = k16[kvHead], vv = v16[kvHead];
-            float m = Float.NEGATIVE_INFINITY, l = 0f;
-            for (int b = 0; b < kEnd; b += CHUNK) {
-                for (int j = 0; j < CHUNK; j++) {
-                    int key = b + j;
-                    boolean visible = key < kEnd && key < limit;
-                    float s = 0f;
-                    if (visible) for (int c = 0; c < HEAD_DIM; c++) s = Math.fma(qf[c], Float.float16ToFloat(kk[key * HEAD_DIM + c]), s);
-                    ss[j] = visible ? s * scale : Float.NEGATIVE_INFINITY;
+            float[] kk = kf[kvHead], vv = vf[kvHead];
+            float[] ms = new float[splits], ls = new float[splits];
+            float[][] accs = new float[splits][HEAD_DIM];
+            for (int range = 0; range < splits; range++) {
+                int kStart = range * splitKeys;
+                int kEnd = Math.min(Math.min(keyCount, kStart + splitKeys), iMax + offset + 1);
+                float m = Float.NEGATIVE_INFINITY, l = 0f;
+                float[] acc = accs[range];
+                for (int b = kStart; b < kEnd; b += CHUNK) {
+                    for (int j = 0; j < CHUNK; j++) {
+                        int key = b + j;
+                        boolean visible = key < kEnd && key < limit;
+                        float s = 0f;
+                        if (visible) for (int c = 0; c < HEAD_DIM; c++) s = Math.fma(qf[c], kk[key * HEAD_DIM + c], s);
+                        ss[j] = visible ? s * scale : Float.NEGATIVE_INFINITY;
+                    }
+                    float mb = Float.NEGATIVE_INFINITY;
+                    for (int j = 0; j < CHUNK; j++) mb = Math.max(mb, ss[j]);
+                    float mNew = Math.max(m, mb);
+                    float alpha = m == Float.NEGATIVE_INFINITY ? 0f : flashExp(m - mNew);
+                    for (int j = 0; j < CHUNK; j++) ps[j] = ss[j] == Float.NEGATIVE_INFINITY ? 0f : flashExp(ss[j] - mNew);
+                    m = mNew;
+                    l = l * alpha;
+                    for (int c = 0; c < HEAD_DIM; c++) acc[c] = acc[c] * alpha;
+                    for (int j = 0; j < CHUNK; j++) {
+                        int key = b + j;
+                        l = l + ps[j];
+                        int at = key * HEAD_DIM;
+                        boolean loaded = key < kEnd;
+                        for (int c = 0; c < HEAD_DIM; c++) acc[c] = Math.fma(ps[j], loaded ? vv[at + c] : 0f, acc[c]);
+                    }
                 }
-                float mb = Float.NEGATIVE_INFINITY;
-                for (int j = 0; j < CHUNK; j++) mb = Math.max(mb, ss[j]);
-                float mNew = Math.max(m, mb);
-                float alpha = m == Float.NEGATIVE_INFINITY ? 0f : flashExp(m - mNew);
-                for (int j = 0; j < CHUNK; j++) ps[j] = ss[j] == Float.NEGATIVE_INFINITY ? 0f : flashExp(ss[j] - mNew);
-                m = mNew;
-                l = l * alpha;
-                for (int c = 0; c < HEAD_DIM; c++) acc[c] = acc[c] * alpha;
-                for (int j = 0; j < CHUNK; j++) {
-                    int key = b + j;
-                    l = l + ps[j];
-                    for (int c = 0; c < HEAD_DIM; c++) acc[c] = Math.fma(ps[j], key < kEnd ? Float.float16ToFloat(vv[key * HEAD_DIM + c]) : 0f, acc[c]);
-                }
+                ms[range] = m;
+                ls[range] = l;
+                if (l == 0f) java.util.Arrays.fill(acc, 0f);
             }
             int o = (head * queries + qi) * HEAD_DIM;
-            float inverse = 1f / l;
-            for (int c = 0; c < HEAD_DIM; c++) out[o + c] = l == 0f ? 0f : acc[c] * inverse;
+            if (splits == 1) {
+                float l = ls[0], inverse = 1f / l;
+                for (int c = 0; c < HEAD_DIM; c++) out[o + c] = l == 0f ? 0f : accs[0][c] * inverse;
+                return;
+            }
+            float mx = Float.NEGATIVE_INFINITY;
+            for (int range = 0; range < splits; range++) mx = Math.max(mx, ms[range]);
+            float[] w = new float[splits], red = new float[128];
+            for (int range = 0; range < splits; range++) w[range] = ms[range] == Float.NEGATIVE_INFINITY ? 0f : flashExp(ms[range] - mx);
+            for (int t = 0; t < 128; t++) {
+                float a = 0f;
+                for (int range = t; range < splits; range += 128) a = Math.fma(ls[range], w[range], a);
+                red[t] = a;
+            }
+            for (int width = 64; width > 0; width /= 2) for (int t = 0; t < width; t++) red[t] = red[t] + red[t + width];
+            float total = red[0], inverse = 1f / total;
+            for (int c = 0; c < HEAD_DIM; c++) {
+                float num = 0f;
+                for (int range = 0; range < splits; range++) num = Math.fma(accs[range][c], w[range], num);
+                out[o + c] = total == 0f ? 0f : num * inverse;
+            }
         });
         return out;
     }
@@ -478,11 +542,20 @@ final class ExactTierCpuTwin {
 
     /** The logits of the prefill's last row, then of {@code rows - 1} decode steps fed {@code generated[0 .. rows - 2]}. */
     float[][] trajectory(int[] prompt, int[] generated, int rows) {
+        return trajectory(prompt, new int[0], java.util.Arrays.copyOf(generated, rows - 1));
+    }
+
+    /**
+     * The prefill's last row, then (when {@code append} is not empty) every row of one pass appending those tokens,
+     * then one row per decode of {@code fed}.
+     */
+    float[][] trajectory(int[] prompt, int[] append, int[] fed) {
         reset();
-        float[][] out = new float[rows][];
-        out[0] = prefill(prompt);
-        for (int step = 1; step < rows; step++) out[step] = decode(generated[step - 1]);
-        return out;
+        var out = new ArrayList<float[]>();
+        out.add(prefill(prompt));
+        if (append.length > 0) out.addAll(List.of(appendPass(append)));
+        for (int token : fed) out.add(decode(token));
+        return out.toArray(float[][]::new);
     }
 
     static float[][] readRows(Path file, int rows, int vocabulary) throws IOException {
@@ -534,30 +607,15 @@ final class ExactTierCpuTwin {
         }
     }
 
-    /** Runs {@code variant} of the twin over a GPU trajectory (its prompt and fed ids) and compares every row. */
+    /** Runs {@code variant} of the twin over a GPU trajectory (its prompt, append pass and fed ids) and compares every row. */
     static Result run(Path gguf, ExactTierTrajectory gpu, Variant variant) throws IOException {
         long started = System.nanoTime();
-        var twin = load(gguf, gpu.prompt().length + gpu.fed().length, variant);
-        float[][] rows = twin.trajectory(gpu.prompt(), gpu.fed(), gpu.rows().length);
+        var twin = load(gguf, gpu.prompt().length + gpu.append().length + gpu.fed().length, variant);
+        float[][] rows = twin.trajectory(gpu.prompt(), gpu.append(), gpu.fed());
         double seconds = (System.nanoTime() - started) / 1e9;
+        if (rows.length != gpu.rows().length) throw new IllegalStateException(gpu.name() + ": " + rows.length + " twin rows for " + gpu.rows().length);
         var diffs = new ArrayList<RowDiff>();
         for (int step = 0; step < rows.length; step++) diffs.add(compare(step, rows[step], gpu.rows()[step]));
         return new Result(gpu, diffs, seconds, twin.lowestSiluInput, twin.siluGapInputs);
-    }
-
-    /**
-     * {@code ExactTierCpuTwin FIXTURES DUMP_DIR [VARIANT]}: runs the twin (or a negative-control variant) over every
-     * trajectory {@link ExactTierGpuLogits} wrote to {@code DUMP_DIR} and compares the rows byte for byte.
-     */
-    public static void main(String[] args) throws Exception {
-        Path gguf = Path.of(args[0]).resolve("fp32-attention/model.gguf");
-        var variant = args.length > 2 ? Variant.valueOf(args[2]) : Variant.EXACT;
-        for (var gpu : ExactTierTrajectory.readAll(Path.of(args[1]))) {
-            var result = run(gguf, gpu, variant);
-            var first = result.firstDifference();
-            System.out.printf(java.util.Locale.ROOT, "%s %s: %d / %d rows identical, twin %.1f s, lowest SiLU input %.3f, gap inputs %d%s%n",
-                    gpu.name(), variant, result.identical(), result.rows().size(), result.seconds(), result.lowestSiluInput(), result.siluGapInputs(),
-                    first == null ? "" : "; first difference " + first);
-        }
     }
 }

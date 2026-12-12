@@ -3,10 +3,8 @@ package org.dynamisengine.nn.bench;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.stream.Stream;
-import org.dynamisengine.nn.formats.Gguf;
 import org.dynamisengine.nn.gpu.primitives.AttentionF16;
 import org.dynamisengine.nn.gpu.primitives.GemmF16;
 import org.dynamisengine.nn.gpu.primitives.GgufBlocks;
@@ -20,13 +18,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The exact tier's CPU twin ({@link ExactTierCpuTwin}). The first two tests hold its fast loops to the DynamisMLKernels
- * twins they stand for. The gate: for every GPU trajectory, the GPU took the routes the twin computes (from its dispatch
- * labels) and the twin's logits equal the GPU's bit for bit at every step. The negative controls: each broken variant of
- * the twin must not match the 512-token trajectory.
+ * twins they stand for. The gate ({@link ExactTierGate}, which the tier verifier runs too): for every GPU trajectory, the
+ * GPU took the routes the twin computes (from its dispatch labels) and the twin's logits equal the GPU's bit for bit at
+ * every row. The negative controls: each broken variant of the twin must not match the 512-token trajectory.
  * <p>
  * The gate and the controls need the fixtures and GPU runs: {@code -Dnnjava.twin.fixtures=FIXTURES} (the Q4-FP16-LONG v2
  * fixtures) and {@code -Dnnjava.twin.gpuDumps=DIR[,DIR...]}, written by {@link ExactTierGpuLogits} (with
- * {@code -Ddynamisgpu.reproducible=true}, under the GPU lock), for example {@code 512:40,16:16,17:16,48:16,49:16,2040:24}.
+ * {@code -Ddynamisgpu.reproducible=true}, under the GPU lock), for example
+ * {@code 512:40,16:16,17:16,48:16,49:16,2040:24,300:4,1100+8:8,1119+8:4,2044+8:4,1100+16:2,1100+17:2,4090:8}.
  */
 class ExactTierCpuTwinTest {
     private static float[] halves(int n, SplittableRandom random, double scale) {
@@ -73,7 +72,8 @@ class ExactTierCpuTwinTest {
         var random = new SplittableRandom(512);
         int heads = 9, kvHeads = 3, d = ExactTierCpuTwin.HEAD_DIM;
         float scale = (float) (1 / Math.sqrt(d));
-        for (int[] qk : new int[][] {{40, 40}, {33, 70}}) {
+        // one key range; then 5 ranges with a causal offset (an append pass after 1100 keys) and 2 ranges (a 300-token prompt)
+        for (int[] qk : new int[][] {{40, 40}, {33, 70}, {17, 1117}, {300, 300}}) {
             int queries = qk[0], keys = qk[1];
             short[] q = bits(halves(heads * queries * d, random, 1)), k = bits(halves(kvHeads * keys * d, random, 1)), v = bits(halves(kvHeads * keys * d, random, 1));
             short[][] k16 = new short[kvHeads][], v16 = new short[kvHeads][];
@@ -81,6 +81,7 @@ class ExactTierCpuTwinTest {
                 k16[h] = java.util.Arrays.copyOfRange(k, h * keys * d, (h + 1) * keys * d);
                 v16[h] = java.util.Arrays.copyOfRange(v, h * keys * d, (h + 1) * keys * d);
             }
+            assertEquals(queries == 17 ? 5 : queries == 300 ? 2 : 1, ExactTierCpuTwin.flashSplit(heads, kvHeads, queries, keys)[0]);
             short[] expected = AttentionF16.reproducibleReference(q, k, v, new AttentionF16.Shape(heads, queries, keys, d, scale, true, kvHeads, keys));
             float[] actual = ExactTierCpuTwin.flash(q, k16, v16, heads, kvHeads, queries, keys, scale);
             for (int i = 0; i < expected.length; i++) assertEquals(expected[i], Float.floatToFloat16(actual[i]), queries + "x" + keys + " element " + i);
@@ -100,69 +101,22 @@ class ExactTierCpuTwinTest {
         return out;
     }
 
-    private static long count(Map<String, Object> labels, String label) {
-        return labels.get(label) instanceof Number n ? n.longValue() : 0;
-    }
-
-    /**
-     * The routes the twin computes, checked against the GPU's dispatch labels: a pass of at most 16 rows runs C2.4
-     * attention (its plan's stream dispatches, then the merge) and C2.1 SKINNY projections; a longer pass runs
-     * AttentionF16's portable flash in one key range and TILED projections. Seven projections per layer and the head.
-     */
-    private static String routes(ExactTierTrajectory gpu, int layers) {
-        @SuppressWarnings("unchecked") var plans = (List<List<String>>) gpu.metadata().get("c24_plan");
-        var summary = new StringBuilder();
-        String previous = null;
-        for (int step = 0; step < gpu.rows().length; step++) {
-            var labels = gpu.labels().get(step);
-            int rows = step == 0 ? gpu.prompt().length : 1;
-            String where = gpu.name() + " step " + step + " " + labels;
-            if (rows <= ExactTierCpuTwin.SKINNY_MAX_M) {
-                assertEquals((long) layers * plans.get(step).size(), count(labels, "attention.decode.v2"), where);
-                assertEquals(layers, count(labels, "attention.combine.v2"), where);
-                assertEquals(7L * layers + 1, count(labels, "qgemm.skinny"), where);
-                assertEquals(0, count(labels, "qgemm.tiled") + count(labels, "attention.flash"), where);
-            } else {
-                assertEquals(layers, count(labels, "attention.flash"), where);
-                assertEquals(7L * layers + 1, count(labels, "qgemm.tiled"), where);
-                assertEquals(0, count(labels, "qgemm.skinny") + count(labels, "attention.decode.v2") + count(labels, "attention.combine"), where);
-            }
-            assertTrue(labels.keySet().stream().noneMatch(key -> key.endsWith(".simdgroup")), where);
-            // one line per change of route or C2.4 plan (the plan's key count aside), with its first step's keys
-            String route = rows <= ExactTierCpuTwin.SKINNY_MAX_M ? "C2.4+SKINNY " + plans.get(step).stream().map(d -> d.replaceFirst("^keys=\\d+ ", "")).toList()
-                    : "flash+TILED";
-            if (!route.equals(previous)) {
-                summary.append("  step ").append(step).append(" (").append(gpu.prompt().length + Math.max(0, step)).append(" keys): ").append(route).append('\n');
-            }
-            previous = route;
-        }
-        return summary.toString();
-    }
-
     @TestFactory @EnabledIfSystemProperty(named = "nnjava.twin.gpuDumps", matches = ".+")
     Stream<DynamicTest> everyGpuRowIsTheTwinsBitForBit() throws Exception {
-        int layers;
-        try (var file = Gguf.open(gguf())) {
-            layers = ((Number) file.metadata().get("llama.block_count")).intValue();
-        }
+        var model = ExactTierGate.Model.of(gguf());
         return dumps().stream().map(gpu -> DynamicTest.dynamicTest(gpu.name(), () -> {
-            String routes = routes(gpu, layers);
-            var result = ExactTierCpuTwin.run(gguf(), gpu, ExactTierCpuTwin.Variant.EXACT);
-            System.out.printf(java.util.Locale.ROOT, "%s (%s, C2.4 %s): %d / %d rows identical; twin %.1f s; lowest SiLU input %.3f, gap inputs %d%n%s",
-                    gpu.name(), gpu.metadata().get("device"), gpu.metadata().get("c24_kernels"), result.identical(), result.rows().size(),
-                    result.seconds(), result.lowestSiluInput(), result.siluGapInputs(), routes);
-            var first = result.firstDifference();
-            assertNull(first, () -> gpu.name() + ": first difference " + first + (result.siluGapInputs() > 0
-                    ? " (SiLU inputs in the documented subnormal gap: " + result.siluGapInputs() + ")" : ""));
-            for (int step = 0; step < gpu.fed().length; step++) assertEquals(gpu.fed()[step], result.rows().get(step).twinArgmax(), "greedy id at step " + step);
-            assertNotEquals(Boolean.FALSE, gpu.metadata().get("gpu_ids_equal_reference_ids"), "the 512-token prompt's GPU ids differ from the reference's");
+            var verdict = ExactTierGate.check(gguf(), gpu, model);
+            System.out.printf(java.util.Locale.ROOT, "%s (%s, C2.4 %s, %s): %d / %d rows identical; twin %.1f s; lowest SiLU input %.3f, gap inputs %d%n%s",
+                    gpu.name(), gpu.metadata().get("device"), gpu.metadata().get("c24_kernels"), verdict.policy(), verdict.identical(), verdict.rows(),
+                    verdict.twinSeconds(), verdict.lowestSiluInput(), verdict.siluGapInputs(), verdict.routes());
+            assertTrue(verdict.passed(), () -> gpu.name() + ": " + verdict.failure());
         }));
     }
 
     /** Each broken twin must not match the 512-token trajectory (the Q4-FP16-LONG prompt) of the first dump holding one. */
     @TestFactory @EnabledIfSystemProperty(named = "nnjava.twin.gpuDumps", matches = ".+")
     Stream<DynamicTest> negativeControlsDoNotMatch() throws Exception {
-        var gpu = dumps().stream().filter(t -> t.prompt().length == 512).findFirst().orElseThrow(() -> new AssertionError("no 512-token trajectory"));
+        var gpu = dumps().stream().filter(t -> t.prompt().length == 512 && t.append().length == 0).findFirst().orElseThrow(() -> new AssertionError("no 512-token trajectory"));
         return Stream.of(ExactTierCpuTwin.Variant.values()).filter(v -> v != ExactTierCpuTwin.Variant.EXACT)
                 .map(variant -> DynamicTest.dynamicTest(variant + " vs " + gpu.name(), () -> {
                     var result = ExactTierCpuTwin.run(gguf(), gpu, variant);

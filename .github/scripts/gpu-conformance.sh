@@ -38,5 +38,8 @@ if not executed:
 print(f"Executed {executed} of {len(cases)} NNJava adapter tests")
 PYTHON
 
+# The exact tier (reproducible mode): every logit row byte-identical to the CPU twin, on a synthetic model.
+bash .github/scripts/exact-tier-twin.sh "$backend"
+
 # The kernels' own conformance (fixed-order baselines, shader rebuild and attention timing gates) runs in
 # DynamisMLKernels; this script covers NNJava's GPU adapter on each backend.

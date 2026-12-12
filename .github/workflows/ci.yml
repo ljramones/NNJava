@@ -67,7 +67,8 @@ jobs:
       - uses: ./.github/actions/install-dependencies
       - name: Build the Metal benchmark worker
         run: mvn -B -Psimd,gpu,metal,benchmarks -DskipTests install
-      - name: Throughput and exact tier gates (takes the shared GPU lock)
+      # The exact tier's gate is the CPU twin (byte for byte; nnjava-benchmarks test classes, which -DskipTests still builds).
+      - name: Throughput tier and exact-tier twin gates (takes the shared GPU lock)
         run: python3 tools/verify_q4_fp16_long.py --fixtures "$NNJAVA_Q4_LONG_FIXTURES-v2" --repository "$MAVEN_REPOSITORY" --output "$RUNNER_TEMP/q4-fp16-long"
       - uses: actions/upload-artifact@v4
         if: always()
