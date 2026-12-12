@@ -35,10 +35,10 @@ GGUF_SHA256 = "1467d130fb0255723d7e92a74aa0707828e1f22dc22674fcd3c4f8bc6ea49709"
 # Reference metadata pins each logit payload, model file and weight hash in turn.
 TIERS = {
     "throughput": {"reference": "fp32-attention/benchmark-reference.json",
-                   "reference_sha256": "8210230f11f64738925f094f909975af6edaabdfa883f6c62fc8f916422bf621",
+                   "reference_sha256": "c551e538a7f6daf53559275053b84b429ba46e7477c48edc559f040cb6b54411",
                    "jvm": [], "gate": "throughput-q4-paged-bound", "precision_matched": False, "bound": .050},
     "exact": {"reference": "exact-tier/exact-tier-reference.json",
-              "reference_sha256": "60ed425095668fd1b0ba907550e468317d51e9f7f33102c6e67e7b29c3fcd3f9",
+              "reference_sha256": "887064339cfc44aff63aba3d80d076343092b50a60e4f99833dbf98a56cc05ad",
               "jvm": ["-Ddynamisgpu.reproducible=true"], "gate": "exact-q4-paged-precision-matched",
               "precision_matched": True, "bound": None},
 }

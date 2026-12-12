@@ -186,7 +186,7 @@ def export(model, directory, profile, versions, np, torch, tokenizer=None, sourc
     reference = {'schema': 1, 'versions': versions, 'profile': profile, 'tied': cfg.tie_word_embeddings,
                  'exporter_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                  'gguf_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
-                 'reference': 'Independent Torch fixed block sums and skinny lane tree/tiled order; FP16 inputs; decoded GGUF embeddings; FP32 norms/attention',
+                 'reference': 'Independent Torch fixed block sums and skinny C2.1 v2 order (16 accumulators, tree 8/4/2/1)/tiled order; FP16 inputs; decoded GGUF embeddings; FP32 norms/attention',
                  'input_ids': ids, 'logits': logits, 'prompt': prompt, 'generated_ids': generated, 'generation_logits': rows}
     if source_manifest is not None:
         reference['source'] = source_manifest

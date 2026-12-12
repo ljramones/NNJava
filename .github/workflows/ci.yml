@@ -52,7 +52,8 @@ jobs:
 
   q4-fp16-long:
     # Per-tier Q4-FP16-LONG acceptance (correctness only) on the 40-core M4 Max runner; never runs code from forks there.
-    # Repository variable NNJAVA_Q4_LONG_FIXTURES names the fixture directory (docs/q4-fp16-long-tiers-2026-12-08.md).
+    # Repository variable NNJAVA_Q4_LONG_FIXTURES names the fixture directory (docs/q4-fp16-long-tiers-2026-12-08.md);
+    # contract v2 fixtures sit beside it with the suffix -v2, so v1 and v2 branches run side by side on the same runner.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [ self-hosted, macOS, ARM64, metal ]
     env:
@@ -67,7 +68,7 @@ jobs:
       - name: Build the Metal benchmark worker
         run: mvn -B -Psimd,gpu,metal,benchmarks -DskipTests install
       - name: Throughput and exact tier gates (takes the shared GPU lock)
-        run: python3 tools/verify_q4_fp16_long.py --fixtures "$NNJAVA_Q4_LONG_FIXTURES" --repository "$MAVEN_REPOSITORY" --output "$RUNNER_TEMP/q4-fp16-long"
+        run: python3 tools/verify_q4_fp16_long.py --fixtures "$NNJAVA_Q4_LONG_FIXTURES-v2" --repository "$MAVEN_REPOSITORY" --output "$RUNNER_TEMP/q4-fp16-long"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
