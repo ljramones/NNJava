@@ -54,13 +54,13 @@ mvn -f examples/pom.xml verify                 # Independent training and infere
 python3 tools/verify_module_consumers.py       # Model-only consumer on the module path
 ```
 
-CPU starter: `org.dynamisengine:nnjava:0.1.0-SNAPSHOT`. The previous
+CPU starter: `org.dynamisengine:nnjava:0.2.0-SNAPSHOT`. The previous
 `neuralnetworks` coordinate remains a compatibility starter. Use `nnjava-bom` to
 select capability modules. Packages live under `org.dynamisengine.nn`; sources use
 standard Maven layouts inside each module. See the [module migration guide](docs/module-migration.md)
 for JPMS names, experimental import changes, and model-only consumption.
 
-The build pins **Vectrix 5.0.0** for CPU math and **DynamisGPU 2.0.0** for general GPU kernels and device access. The CPU and GPU neural kernels come from
+The build pins **Vectrix 5.0.0** for CPU math and **DynamisGPU 2.1.0** for general GPU kernels and device access. The CPU and GPU neural kernels come from
 [DynamisMLKernels](https://github.com/ljramones/DynamisMLKernels) (`dynamis-ml-kernels-cpu`, `dynamis-ml-kernels-gpu`),
 which NNJava shares with ExpressoInference; see the [kernel move](docs/dynamis-ml-kernels.md). CI verifies every upstream
 release bundle by SHA-256.
@@ -228,7 +228,7 @@ The standalone Llama 3.1 8B Q4_K_M Metal inference engine that used to live in
 `nnjava-gguf-metal/` is now its own product,
 [ExpressoInference](https://github.com/ljramones/ExpressoInference)
 (`org.dynamisengine:expresso-inference`). It runs on the public
-DynamisGPU 2.0.0 and DynamisMLKernels 0.1.1 releases and needs no NNJava artifact; NNJava does not
+DynamisGPU 2.1.0 and DynamisMLKernels 0.2.0 releases and needs no NNJava artifact; NNJava does not
 depend on it. The optional
 [NNJavaBridge](https://github.com/ljramones/NNJavaBridge) adapter translates
 NNJava model configuration, weight names and tokenizer information for the

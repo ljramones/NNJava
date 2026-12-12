@@ -168,7 +168,7 @@ working state while safely sharing read-only weights. See the
 ## Module and numerical integration decisions
 
 The root is `nnjava-parent`; consumers use `nnjava`, capability modules, or the
-`neuralnetworks` compatibility starter, all at `0.1.0-SNAPSHOT`. The package root
+`neuralnetworks` compatibility starter, all at `0.2.0-SNAPSHOT`. The package root
 is `org.dynamisengine.nn`. A BOM and explicit JPMS descriptors are implemented.
 
 The CPU backend uses `vectrix-core` and `dynamis-ml-kernels-cpu` (DynamisMLKernels).

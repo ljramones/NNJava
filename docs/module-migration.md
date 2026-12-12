@@ -9,7 +9,7 @@ are now implemented; full GPU NN/LLM execution remains roadmap work.
 
 Use JDK 25. Install the pinned Vectrix and DynamisGPU release bundles with `.github/scripts/install-bundles.sh`. The optional GPU adapter is `org.dynamisengine:nnjava-backend-gpu` (JPMS module `org.dynamisengine.nn.backend.gpu`). The SIMD CPU profile requires `jdk.incubator.vector`.
 
-The root artifact is now `org.dynamisengine:nnjava-parent:0.1.0-SNAPSHOT`, packaging
+The root artifact is now `org.dynamisengine:nnjava-parent:0.2.0-SNAPSHOT`, packaging
 `pom`. Applications can use the `nnjava` CPU starter or select capability artifacts
 through `nnjava-bom`. The old `neuralnetworks` coordinate is a compatibility starter
 that transitively exposes the CPU framework. GPU dependencies remain opt-in.

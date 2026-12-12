@@ -1,6 +1,6 @@
 # GPU Integration Plan
 
-NNJava's GPU support targets Vectrix 5.0.0 and DynamisGPU 2.0.0. Most of what this plan
+NNJava's GPU support targets Vectrix 5.0.0 and DynamisGPU 2.1.0. Most of what this plan
 originally asked of upstream now exists:
 
 - a GPU runtime with pooled memory, command replay, strided views and profiling;
@@ -74,7 +74,7 @@ also needs a Vulkan loader. The SIMD CPU backend requires `--add-modules jdk.inc
     - **Decode loops:** a cached decode step records once and replays through `GpuRecording`.
 5. **Capabilities:** preflight a model's operations against the chosen mode, the tier table and the device's
    capability tier (`GpuCapabilities`), and report unsupported components by module path before allocation.
-6. **Versions:** `nnjava-bom` pins Vectrix 5.0.0 and DynamisGPU 2.0.0, as tested.
+6. **Versions:** `nnjava-bom` pins Vectrix 5.0.0 and DynamisGPU 2.1.0, as tested.
 
 ## Implementation and acceptance order
 

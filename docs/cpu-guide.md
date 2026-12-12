@@ -7,7 +7,7 @@ these components. The CPU implementation delegates numerical work to Vectrix.
 ## Build and consume the library
 
 Run `mvn clean install` from the repository root. A separate project can depend on
-`org.dynamisengine:nnjava:0.1.0-SNAPSHOT` (or the `neuralnetworks` compatibility starter). The independent project in
+`org.dynamisengine:nnjava:0.2.0-SNAPSHOT` (or the `neuralnetworks` compatibility starter). The independent project in
 [`examples/consumer`](../examples/consumer/pom.xml) resolves that artifact and
 assembles and trains a tiny transformer through public APIs:
 
