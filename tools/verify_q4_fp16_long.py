@@ -46,6 +46,8 @@ TIERS = {
 FIXED_POLICY = "fp32"
 FIXED = {"gate": "throughput-q4-fixed-bound", "bound": .048}
 MATRIX_PREFILL = "dispatch_label:attention.flash.simdgroup"
+# The exact tier decodes with contract v2 C2.4 (DynamisMLKernels DecodeAttention), as ExpressoInference's fast exact mode.
+C24_DECODE = "dispatch_label:attention.decode.v2"
 PORTABLE_PREFILL = "dispatch_label:attention.flash"
 
 
@@ -105,7 +107,22 @@ def check(tier, policy, report):
         raise ValueError(f"{tier}/{policy}: expected the SIMD-group matrix (FP16 P) prefill: {labels}")
     if tier == "exact" and (not labels.get(PORTABLE_PREFILL) or any(key.endswith(".simdgroup") for key in labels)):
         raise ValueError(f"{tier}/{policy}: expected only portable (FP32 P) attention: {labels}")
-    return {"tier": tier, "policy": policy, "passed": True, "gate": report["acceptance_gate"],
+    if tier == "exact" and (not labels.get(C24_DECODE) or labels.get("dispatch_label:attention.decode")):
+        raise ValueError(f"{tier}/{policy}: expected C2.4 decode attention only: {labels}")
+    case = report["cases"][0]
+    replay = None
+    if policy.endswith("-replay"):
+        # C2.4 bakes the key count into a recorded step, so the exact tier records every decode step afresh and covers no
+        # replay; real replay (one recording per page domain, replayed) is the throughput tier's coverage.
+        if tier == "exact":
+            if case["recordings"] != case["replay_runs"]:
+                raise ValueError(f"{tier}/{policy}: expected a fresh recording per decode step: {case['recordings']} for {case['replay_runs']}")
+            replay = "re-recorded every step (C2.4 bakes the key count); no replay coverage, see the throughput tier"
+        else:
+            if not 0 < case["recordings"] < case["replay_runs"]:
+                raise ValueError(f"{tier}/{policy}: expected recordings replayed: {case['recordings']} for {case['replay_runs']}")
+            replay = "recorded per page domain and replayed"
+    return {"replay": replay, "tier": tier, "policy": policy, "passed": True, "gate": report["acceptance_gate"],
             "reference_metadata_sha256": report["reference_metadata_sha256"],
             "reference_logits_sha256": report["reference_logits_sha256"], "precision_matched_reference": settings["precision_matched"],
             "dynamisgpu_reproducible": report["dynamisgpu_reproducible"], "compared_logits": correctness["compared_logits"],

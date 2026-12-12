@@ -7,13 +7,15 @@ from verify_q4_fp16_long import COMPARED_LOGITS, FIXED, GGUF_SHA256, TIERS, chec
 
 def report(tier, policy="paged-fp16"):
     exact = tier == "exact"
-    labels = ({"dispatch_label:attention.flash": 30, "dispatch_label:attention.decode": 1170} if exact else
+    labels = ({"dispatch_label:attention.flash": 30, "dispatch_label:attention.decode.v2": 1170,
+               "dispatch_label:attention.combine.v2": 1170} if exact else
               {"dispatch_label:attention.flash.simdgroup": 30, "dispatch_label:attention.decode": 1170})
     return {"provider": "dynamis-gpu-throughput", "policy": policy, "phase": "diagnostics",
             "dynamisgpu_reproducible": exact, "acceptance_tier": tier, "acceptance_gate": TIERS[tier]["gate"],
             "reference_precision_matched": exact, "reference_metadata_sha256": TIERS[tier]["reference_sha256"],
             "reference_logits_sha256": "logits", "weight_sha256": GGUF_SHA256,
-            "cases": [{"prompt_tokens": 512, "recordings": 0, "replay_runs": 0,
+            "cases": [{"prompt_tokens": 512, "recordings": (39 if exact else 2) if policy.endswith("-replay") else 0,
+                       "replay_runs": 39 if policy.endswith("-replay") else 0,
                        "correctness": {"passed": True, "greedy_ids_match": True, "compared_logits": COMPARED_LOGITS,
                                        "maximum_absolute_error": .0342 if exact else .0397, "rms_error": .004,
                                        "maximum_absolute_bound": None if exact else .050,
@@ -59,6 +61,23 @@ class TierGateTest(unittest.TestCase):
             self.assertTrue(row["passed"])
             self.assertEqual(row["precision_matched_reference"], tier == "exact")
         self.assertEqual(check("throughput", "paged-fp16", report("throughput"))["relative_gate_violations"], 54)
+
+    def test_replay_coverage_is_stated_and_checked_per_tier(self):
+        # The exact tier decodes with C2.4, whose recorded steps bake the key count: a fresh recording per step, no replay.
+        exact = check("exact", "paged-fp16-replay", report("exact", "paged-fp16-replay"))
+        self.assertIn("no replay coverage", exact["replay"])
+        throughput = check("throughput", "paged-fp16-replay", report("throughput", "paged-fp16-replay"))
+        self.assertEqual(throughput["replay"], "recorded per page domain and replayed")
+        self.assertIsNone(check("exact", "paged-fp16", report("exact"))["replay"])
+        reused = report("exact", "paged-fp16-replay"); reused["cases"][0]["recordings"] = 2
+        with self.assertRaisesRegex(ValueError, "fresh recording per decode step"):
+            check("exact", "paged-fp16-replay", reused)
+        unreplayed = report("throughput", "paged-fp16-replay"); unreplayed["cases"][0]["recordings"] = 39
+        with self.assertRaisesRegex(ValueError, "expected recordings replayed"):
+            check("throughput", "paged-fp16-replay", unreplayed)
+        legacy = report("exact"); legacy["cases"][0]["diagnostics"]["native"]["executed"]["dispatch_label:attention.decode"] = 1170
+        with self.assertRaisesRegex(ValueError, "C2.4 decode attention only"):
+            check("exact", "paged-fp16", legacy)
 
     def test_mismatched_reports_are_rejected(self):
         def broken(tier, change):

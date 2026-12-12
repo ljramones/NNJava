@@ -363,4 +363,66 @@ class GpuPagedHardwareTest {
             context.close();
         }
     }
+
+    /**
+     * Reproducible mode (the exact tier, contract v2): decode passes run C2.4, whose key count is the sequence's live
+     * length, and the cache's physical capacity must not reach the bits. The same seeded model (head dimension 64, as C2.4
+     * needs) decodes the same forced tokens with a pool of 128 and of 256 tokens, and with a pool whose pages a longer
+     * request reserved and released first (so the request runs on other physical pages): every logit is the same bits, plain
+     * or recorded. A recorded session records every decode step afresh (C2.4 bakes the key count into a recorded step).
+     */
+    @Test
+    void reproducibleDecodeRunsC24AndReservedCapacityDoesNotChangeTheBits() throws Exception {
+        int[] prompt = new int[20], forced = new int[40], longer = new int[100];
+        for (int i = 0; i < prompt.length; i++) prompt[i] = (i * 7 + 3) % 64;
+        for (int i = 0; i < forced.length; i++) forced[i] = (i * 11 + 5) % 64;
+        for (int i = 0; i < longer.length; i++) longer[i] = (i * 5 + 1) % 64;
+        new KitOptions(true, false).run(() -> {
+            java.util.List<float[]> reference = null;
+            for (int variant = 0; variant < 3; variant++) {
+                int capacity = variant == 1 ? 256 : 128;
+                var backend = new GpuBackend(device(), GpuMode.THROUGHPUT);
+                var definition = CausalLanguageModel.builder().name("c24-capacity").vocabularySize(64).modelWidth(128).blockCount(2)
+                        .contextLength(capacity).attention(a -> a.queryHeads(2).keyValueHeads(1).rotaryPositions())
+                        .feedForward(f -> f.hiddenWidth(256).swiGlu()).seed(7).define();
+                try (var cpu = ExecutionContext.cpu(); var context = ExecutionContext.create(backend);
+                     var original = definition.build(cpu)) {
+                    var model = definition.build(context, ParameterInitialization.ZEROS);
+                    StateDict.capture(original).applyTo(model);
+                    model.training(false);
+                    for (var options : java.util.List.of(InferenceOptions.pagedFp16(), InferenceOptions.pagedFp16().withRecordedDecode())) {
+                        try (var session = model.newSession(1, options)) {
+                            if (variant == 2) {
+                                try (var tokens = context.tensor(longer, Shape.of(1, longer.length)); var ignored = session.prefill(tokens)) {
+                                    // reserves four pages, released by the reset below
+                                }
+                                session.reset();
+                            }
+                            var logits = new java.util.ArrayList<float[]>();
+                            try (var tokens = context.tensor(prompt, Shape.of(1, prompt.length)); var out = session.prefill(tokens)) {
+                                logits.add(out.toFloatArray());
+                            }
+                            for (int token : forced) {
+                                try (var tokens = context.tensor(new int[]{token}, Shape.of(1, 1)); var out = session.decode(tokens)) {
+                                    logits.add(out.toFloatArray());
+                                }
+                            }
+                            if (options.recordDecode()) {
+                                assertEquals(forced.length, session.replayStats().recordings(), "a fresh recording per decode step");
+                            }
+                            if (reference == null) {
+                                reference = logits;
+                            } else {
+                                for (int i = 0; i < logits.size(); i++) {
+                                    assertArrayEquals(reference.get(i), logits.get(i), "variant " + variant + ", " + options + ", step " + i);
+                                }
+                            }
+                        }
+                    }
+                    model.close();
+                    empty(context, backend);
+                }
+            }
+        });
+    }
 }
