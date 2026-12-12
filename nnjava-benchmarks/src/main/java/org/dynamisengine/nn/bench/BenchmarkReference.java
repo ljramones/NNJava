@@ -148,6 +148,11 @@ final class BenchmarkReference {
 
     /** The tier a precision-matched reference must declare: DynamisGPU's fixed-order reproducible mode. */
     static final String EXACT_TIER = "exact";
+    /**
+     * The quantized reference's accumulation contract: DynamisMLKernels 0.2.0's contract v2 C2.1 (16 accumulators up to
+     * 16 rows). References written for v1 (0.1.x, 32 lanes) no longer match the kernels bit for bit and are refused.
+     */
+    static final String QUANTIZED_CONTRACT = "q4_0-fp16-input-fixed-block-sums-v2";
 
     static String verifyWeights(Map<String, Object> document, Path gguf) throws Exception {
         if (gguf == null) {
@@ -156,7 +161,7 @@ final class BenchmarkReference {
         }
         var weights = object(document, "weights");
         if (!"gguf-q4_0".equals(weights.get("format"))
-                || !"q4_0-fp16-input-fixed-block-sums-v1".equals(weights.get("contract"))) {
+                || !QUANTIZED_CONTRACT.equals(weights.get("contract"))) {
             throw new IOException("Expected the independent Q4_0 activation/accumulation contract");
         }
         String digest = (String) weights.get("sha256");

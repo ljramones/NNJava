@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run isolated real-model timing and diagnostics workers; write raw JSON plus comparable JSON/CSV summaries."""
-from benchmark_support import lock_for_variants, portable_evidence_on_exit
+from benchmark_support import DYNAMISGPU_VERSION, lock_for_variants, portable_evidence_on_exit
 import argparse
 import csv
 import hashlib
@@ -101,7 +101,7 @@ def classpath(repository, variant):
         paths.append(artifact("nnjava-backend-vectrix"))
     else:
         paths += [artifact("nnjava-backend-gpu"), artifact("dynamis-ml-kernels-gpu", KERNELS_VERSION)]
-        paths += [artifact(name, "2.0.0") for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
+        paths += [artifact(name, DYNAMISGPU_VERSION) for name in ("dynamis-gpu-api", "dynamis-gpu-kernels", "dynamis-gpu-metal")]
     for path in paths:
         if not path.is_file():
             raise FileNotFoundError(path)

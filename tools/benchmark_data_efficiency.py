@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Qualify context-preserving sequence batching, then measure equal-corpus updates."""
-from benchmark_support import lock_for_variants, portable_evidence_on_exit
+from benchmark_support import DYNAMISGPU_VERSION, lock_for_variants, portable_evidence_on_exit
 import argparse
 import json
 import math
@@ -37,7 +37,7 @@ def validate_report(report, variant, phase, policy, cohort, prepared_hash, targe
             report["simd"], report["prepared_sha256"], report["cohort"]) != (1, True, provider, phase, policy, simd, prepared_hash, cohort):
         raise ValueError("Worker identity differs")
     if (report["cpu_backend_present"] != (provider == "vectrix") or report["vectrix"] != "5.0.0"
-            or report["dynamisgpu"] != (None if provider == "vectrix" else "2.0.0")
+            or report["dynamisgpu"] != (None if provider == "vectrix" else DYNAMISGPU_VERSION)
             or provider != "vectrix" and "METAL" not in report["device"]):
         raise ValueError("Numerical dependency/device graph differs")
     gate = report["correctness"]

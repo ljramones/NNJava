@@ -41,14 +41,18 @@ another thread. Callback reentry/closure and active gradient tapes are rejected.
 | API | Logits and feedback | Stochastic contract | Additional output/hooks |
 | --- | --- | --- | --- |
 | Existing `GenerationSession` | Host logits; selected IDs uploaded for decode | Vectrix/Philox host stream | Log probabilities, logits processors and repetition/presence/frequency penalties |
-| `DeviceGenerationSession` | Tensor logits and direct sampled-token storage | Provider contract; current GPU sampler hashes seed/row/step | Token IDs and history-based control; no fabricated log probabilities |
+| `DeviceGenerationSession` | Tensor logits and direct sampled-token storage | Provider contract; the GPU sampler keys each draw on (seed, absolute position, token) | Token IDs and history-based control; no fabricated log probabilities |
 
 Greedy selection uses Vectrix's GPU argmax twin, including first-tie, signed-zero
-and subnormal behavior. Temperature/top-k/top-p sampling uses DynamisGPU's published
-`Sampler` contract: repeatable on a device for the same seed and step, with device
-exp differences allowed at draw boundaries. The draw stream differs from the host
-Philox stream. Exact mode exposes only greedy selection, preserving its numerical
-boundary. The existing host API is unchanged.
+and subnormal behavior. Temperature/top-k/top-p sampling uses DynamisMLKernels' `Sampler`
+(contract v2 C2.7): Gumbel-max keyed on (seed, absolute position, token id) with software
+exp and log, so every backend draws `Sampler.reference`'s token. A row's token depends only
+on its own logits, options and position, never on the other rows or its place in the batch:
+rows with identical logits and the same seed and position draw the same token. Pass different
+seeds when identical rows should draw differently. `DeviceGenerationSession` draws each token
+at its absolute position in the sequence (the prompt length plus the step), as ExpressoInference
+does. The draw stream differs from the host Philox stream. Exact mode exposes only greedy
+selection, preserving its numerical boundary. The existing host API is unchanged.
 
 Device generation rejects non-default repetition/presence/frequency penalties;
 there is no implicit host processing path. Custom tensor models can preprocess
@@ -62,18 +66,22 @@ the standard decoder adapter.
 ```java
 var options = new SamplingOptions(.8f, 40, .95f, 42);
 if (context.supportsSampling(options, rows, vocabulary)) {
-    try (var tokens = Ops.sample(logits, options, step)) {
+    // Row r draws the token at absolute position positions[r] (its index in its sequence).
+    try (var tokens = Ops.sample(logits, options, positions)) {
         // FP32 [..., vocabulary] -> INT32 [...], with no logit readback.
     }
 }
 ```
+
+`Ops.sample(logits, options, step)` draws every row at position `step`; use it only where
+the rows' own positions aren't known.
 
 `SamplingOptions` is in core's `org.dynamisengine.nn.ops`. Sampling is an optional
 backend capability and never falls back to host sampling. The generation module
 gains no native/GPU dependency; applications supply the optional GPU adapter.
 
 Current GPU limits are 65,535 rows, a vocabulary through 1,048,576, top-k through
-1,024 and unsigned 32-bit steps. Empty leading dimensions yield empty outputs.
+1,024 and positions (or steps) through 2,147,483,647. Empty leading dimensions yield empty outputs.
 Stochastic sampling needs 1,024-thread groups and a finite FP32 reciprocal
 temperature. Greedy uses the 256-thread Vectrix twin. Stochastic top-p below one
 requires an explicit top-k, avoiding the upstream primitive's implicit candidate

@@ -9,6 +9,9 @@ import sys
 import tarfile
 import xml.etree.ElementTree as ET
 
+from benchmark_support import DYNAMISGPU_VERSION
+KERNELS_VERSION = ET.parse(Path(__file__).resolve().parents[1] / "pom.xml").findtext(".//{*}properties/{*}dynamismlkernels.version")
+
 from release_support import (check_version, coordinates, digest, load_manifest, rewrite_versions,
                              verify_bundle, write_checksums, write_zip)
 
@@ -93,7 +96,7 @@ def main():
          f"Release bundle built from source commit {commit}. Read compatibility.json for accepted scopes.\n\n" if final else
          f"# NNJava {version} local Maven candidate\n\n"
          "This candidate is unpublished. Read compatibility.json for accepted scopes and open final-release gates.\n\n") +
-        "Requires Java 25 and Maven. Install the published Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0\n"
+        f"Requires Java 25 and Maven. Install the published Vectrix 5.0.0, DynamisGPU {DYNAMISGPU_VERSION} and DynamisMLKernels {KERNELS_VERSION}\n"
         "Maven bundles first.\n"
         "Numerical dependencies are pinned and are not redistributed here.\n\n"
         "Run `python3 install.py` to verify checksums and install NNJava into the local Maven repository.\n"

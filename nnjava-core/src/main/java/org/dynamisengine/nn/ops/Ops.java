@@ -285,24 +285,56 @@ public final class Ops {
     }
 
     /**
-     * Provider-side inference sampling over the last axis; returns one INT32 token per row.
+     * Provider-side inference sampling over the last axis; returns one INT32 token per row. Every row draws as the token at
+     * absolute position {@code step}. A row's token depends only on its own logits, {@code options} and position, never on
+     * its place in the batch: rows with identical logits draw the same token for the same seed (pass different seeds for
+     * variety). When each row's position is known, use {@link #sample(Tensor, SamplingOptions, long[])}.
      */
     public static Tensor sample(Tensor logits, SamplingOptions options, long step) {
+        if (step < 0) {
+            throw new IllegalArgumentException("Invalid sampling step");
+        }
+        return sample(logits, options, KernelAttributes.of("step", step), -1);
+    }
+
+    /**
+     * Provider-side inference sampling over the last axis, row {@code r} drawing the token at absolute position
+     * {@code positions[r]} (the index the drawn token takes in its sequence); returns one INT32 token per row. A row's
+     * token depends only on its own logits, {@code options} and position, never on its place in the batch.
+     */
+    public static Tensor sample(Tensor logits, SamplingOptions options, long[] positions) {
+        java.util.Objects.requireNonNull(positions);
+        var list = new java.util.ArrayList<Integer>(positions.length);
+        for (long position : positions) {
+            if (position < 0 || position > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException("Invalid sampling position " + position);
+            }
+            list.add((int) position);
+        }
+        return sample(logits, options, KernelAttributes.of("positions", list), positions.length);
+    }
+
+    private static Tensor sample(Tensor logits, SamplingOptions options, KernelAttributes key, long expectedRows) {
         requireFloat(logits);
         java.util.Objects.requireNonNull(options);
         if (logits.context().activeTape() != null) {
             throw new IllegalStateException("Sampling requires no active gradient tape");
         }
         Shape shape = logits.shape();
-        if (shape.rank() == 0 || shape.dimension(shape.rank() - 1) == 0 || step < 0) {
-            throw new IllegalArgumentException("Invalid sampling shape or step");
+        if (shape.rank() == 0 || shape.dimension(shape.rank() - 1) == 0) {
+            throw new IllegalArgumentException("Invalid sampling shape");
         }
         Shape rows = shape.prefix(shape.rank() - 1);
+        if (expectedRows >= 0 && rows.elements() != expectedRows) {
+            throw new IllegalArgumentException("One sampling position per row: " + expectedRows + " for " + rows.elements());
+        }
         if (!logits.context().supportsSampling(options, rows.elements(), shape.dimension(shape.rank() - 1))) {
             throw new UnsupportedOperationException("Provider does not support these sampling settings and dimensions");
         }
         var attributes = KernelAttributes.of("temperature", options.temperature()).and("topK", options.topK()).and("topP", options.topP())
-                .and("seed", options.seed()).and("step", step);
+                .and("seed", options.seed());
+        attributes = key.has("positions") ? attributes.and("positions", java.util.Arrays.stream(key.integers("positions")).boxed().toList())
+                : attributes.and("step", key.integer("step"));
         return execute(Operation.SAMPLE, List.of(logits), rows, DType.INT32, 0, attributes, null);
     }
 

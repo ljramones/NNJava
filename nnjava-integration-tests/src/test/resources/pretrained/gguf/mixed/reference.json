@@ -9,9 +9,9 @@
   },
   "profile": "mixed",
   "tied": false,
-  "exporter_sha256": "6bf18e6f094867be4bcd3944420042a313fcae3e4e7dc328e3c6b59f804b13d5",
+  "exporter_sha256": "360d47dfd06ea8a33794f53275ba91f38b0fb2e0f0bcca46f1a4b02cd176945f",
   "gguf_sha256": "15d4a9391fc8474051def2e3d70ad831184908bd8571f8f76f3304ea807a6a3b",
-  "reference": "Independent Torch fixed block sums and skinny lane tree/tiled order; FP16 inputs; decoded GGUF embeddings; FP32 norms/attention",
+  "reference": "Independent Torch fixed block sums and skinny C2.1 v2 order (16 accumulators, tree 8/4/2/1)/tiled order; FP16 inputs; decoded GGUF embeddings; FP32 norms/attention",
   "input_ids": [
     2,
     5,

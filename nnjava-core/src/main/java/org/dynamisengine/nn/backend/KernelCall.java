@@ -88,8 +88,15 @@ public record KernelCall(Operation operation, List<KernelTensor> inputs, KernelT
                 require(first.rank() > 0 && first.dimension(first.rank() - 1) > 0, "Sampling needs a nonempty vocabulary axis");
                 new org.dynamisengine.nn.ops.SamplingOptions((float) attributes.number("temperature"), attributes.intValue("topK"),
                         (float) attributes.number("topP"), attributes.integer("seed"));
-                require(attributes.integer("step") >= 0, "Negative sampling step");
-                yield first.prefix(first.rank() - 1);
+                Shape rows = first.prefix(first.rank() - 1);
+                if (attributes.has("positions")) {
+                    int[] positions = attributes.integers("positions");
+                    require(positions.length == rows.elements(), "One sampling position per row");
+                    for (int position : positions) require(position >= 0, "Negative sampling position");
+                } else {
+                    require(attributes.integer("step") >= 0, "Negative sampling step");
+                }
+                yield rows;
             }
             case ADD, SUBTRACT, MULTIPLY, DIVIDE, EQUAL, LESS, GREATER, AND, OR ->
                     Shape.broadcast(first, inputs.get(1).layout().shape());

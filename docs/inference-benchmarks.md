@@ -12,9 +12,11 @@ the complete local matrix and the additional 40-token decode comparison.
 ```sh
 mvn -Pbenchmarks,gpu,metal verify
 mvn -Pgpu,metal -DskipTests install
-# Use the secure Python environment from pretrained-model-validation.md.
-/tmp/nnjava-reference/bin/python tools/pretrained/generate_benchmark_reference.py \
-  /tmp/nnjava-smollm2-validation --output /tmp/nnjava-benchmark-reference
+# The pinned reference environment and checkpoint (tools/pretrained/setup_reference_environment.sh;
+# see pretrained-model-validation.md). Later blocks use the same R.
+R=${NNJAVA_REFERENCE_HOME:-$HOME/.cache/expresso-bench/nnjava-reference}
+"$R/venv/bin/python" tools/pretrained/generate_benchmark_reference.py \
+  "$R/smollm2-135m" --output /tmp/nnjava-benchmark-reference
 ```
 
 The generator verifies asset hashes and pinned Python versions, then uses FP32
@@ -34,7 +36,7 @@ for checkpoint acquisition, licensing and reference-environment setup.
 
 ```sh
 python3 tools/benchmark_inference.py \
-  --model-dir /tmp/nnjava-smollm2-validation \
+  --model-dir "$R/smollm2-135m" \
   --reference /tmp/nnjava-benchmark-reference/benchmark-reference.json \
   --output /tmp/nnjava-inference-benchmark
 ```
@@ -128,11 +130,11 @@ Its scratch buffers are bounded by output-column chunks with identical reduction
 order. This Python path prepares evidence only.
 
 ```sh
-/tmp/nnjava-reference/bin/python tools/pretrained/generate_gguf_fixture.py \
-  --model /tmp/nnjava-smollm2-validation --output /tmp/nnjava-q4-reference \
+"$R/venv/bin/python" tools/pretrained/generate_gguf_fixture.py \
+  --model "$R/smollm2-135m" --output /tmp/nnjava-q4-reference \
   --benchmark-reference
 python3 tools/benchmark_inference.py \
-  --model-dir /tmp/nnjava-smollm2-validation \
+  --model-dir "$R/smollm2-135m" \
   --reference /tmp/nnjava-benchmark-reference/benchmark-reference.json \
   --gguf /tmp/nnjava-q4-reference/model.gguf \
   --quantized-reference /tmp/nnjava-q4-reference/benchmark-reference.json \
@@ -169,11 +171,11 @@ precision-matched reference, the exact tier's strict gate.
 ## Reproduce the longer decode case
 
 ```sh
-/tmp/nnjava-reference/bin/python tools/pretrained/generate_benchmark_reference.py \
-  /tmp/nnjava-smollm2-validation --output /tmp/nnjava-reference-decode40 \
+"$R/venv/bin/python" tools/pretrained/generate_benchmark_reference.py \
+  "$R/smollm2-135m" --output /tmp/nnjava-reference-decode40 \
   --prompt-lengths 512 --new-tokens 40
 python3 tools/benchmark_inference.py \
-  --model-dir /tmp/nnjava-smollm2-validation \
+  --model-dir "$R/smollm2-135m" \
   --reference /tmp/nnjava-reference-decode40/benchmark-reference.json \
   --output /tmp/nnjava-benchmark-decode40 --variants metal-paged,metal-replay
 ```

@@ -84,6 +84,14 @@ public final class KernelAttributes {
         return list.stream().mapToDouble(item -> (Double) item).toArray();
     }
 
+    /** A list of integers, such as each row's sampling position. */
+    public int[] integers(String name) {
+        if (!(required(name) instanceof List<?> list) || list.stream().anyMatch(item -> !(item instanceof Integer))) {
+            throw new IllegalArgumentException("Expected integer list attribute " + name);
+        }
+        return list.stream().mapToInt(item -> (Integer) item).toArray();
+    }
+
     public int[] axes() {
         List<?> list = (List<?>) required("axes");
         return list.stream().mapToInt(value -> ((Number) value).intValue()).toArray();

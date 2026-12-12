@@ -178,8 +178,10 @@ final class GpuNeuralKernels implements AutoCloseable {
         }
         var dy = backward ? scratch.packed(e, call.inputs().get(1), false) : null;
         // NNJava GELU is erf-based. DynamisGPU GELU is tanh-based; RELU also has different -0 semantics.
-        boolean twin = mode == GpuMode.EXACT || op == Operation.GELU || op == Operation.GELU_BACKWARD
-                || op == Operation.RELU || op == Operation.RELU_BACKWARD;
+        // Reproducible mode (the exact tier) takes the twin kernels too: Activations computes SiLU with the device's exp,
+        // GpuActivations with ReproducibleMath's, so its bits are Vectrix's on every device (contract v2 C2.8).
+        boolean twin = mode == GpuMode.EXACT || org.dynamisengine.gpu.api.compute.kit.KitOptions.current().reproducible()
+                || op == Operation.GELU || op == Operation.GELU_BACKWARD || op == Operation.RELU || op == Operation.RELU_BACKWARD;
         if (!twin) {
             if (backward) {
                 var operation = Activations.Binary.valueOf(op.name());

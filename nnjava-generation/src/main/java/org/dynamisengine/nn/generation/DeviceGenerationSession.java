@@ -98,7 +98,8 @@ public final class DeviceGenerationSession implements AutoCloseable {
                 for (int step = 0; step < configuration.maxNewTokens(); step++) {
                     if (cancelled.get()) { return result(prompt, generated, GenerationSession.StopReason.CANCELLED, started); }
                     try (var working = suppress && step < configuration.minNewTokens() ? Ops.where(mask, logits, excluded) : logits.retain();
-                         var selected = Ops.sample(working, sampling, step); var tokenInput = Ops.reshape(selected, Shape.of(1, 1))) {
+                         // The drawn token's absolute position in the sequence (contract v2 C2.7), as the engine keys it.
+                         var selected = Ops.sample(working, sampling, new long[]{prompt.length + step}); var tokenInput = Ops.reshape(selected, Shape.of(1, 1))) {
                         int id = selected.toIntArray()[0]; checkToken(id); // Four bytes for callbacks/stopping; never a vocabulary logit row.
                         if (cancelled.get()) { return result(prompt, generated, GenerationSession.StopReason.CANCELLED, started); }
                         Tensor next = Objects.requireNonNull(cursor.decode(tokenInput), "decode logits");

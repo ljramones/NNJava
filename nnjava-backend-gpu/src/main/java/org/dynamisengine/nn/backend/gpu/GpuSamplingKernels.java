@@ -40,6 +40,17 @@ final class GpuSamplingKernels implements AutoCloseable {
         return new SamplingOptions((float) a.number("temperature"), a.intValue("topK"), (float) a.number("topP"), a.integer("seed"));
     }
 
+    /** Each row's absolute position: the call's positions, or its step for every row. */
+    static int[] positions(KernelCall call, int rows) {
+        var a = call.attributes();
+        if (a.has("positions")) {
+            return a.integers("positions");
+        }
+        int[] positions = new int[rows];
+        java.util.Arrays.fill(positions, Math.toIntExact(a.integer("step")));
+        return positions;
+    }
+
     static boolean supports(GpuCapabilities capabilities, SamplingOptions options, long rows, long vocabulary) {
         if (rows < 0 || rows > 65535 || vocabulary < 1 || vocabulary > Sampler.MAX_VOCAB || options.topK() > Sampler.MAX_K) {
             return false;
@@ -99,8 +110,9 @@ final class GpuSamplingKernels implements AutoCloseable {
                 }
                 // The primitive writes at zero; runtime copies handle offset output views without host reads.
                 var target = output.layout().offset() == 0 ? output : scratch.tensor(DType.INT32, output.layout().shape());
+                // Contract v2 C2.7: row r draws the token at its absolute position, keyed on (seed, position, token).
                 sampler.encode(e, backend.storage(x), backend.storage(target), Sampler.Shape.of(rows, width),
-                        new Sampler.Settings(options.temperature(), options.topK(), options.topP(), options.seed()), (int) call.attributes().integer("step"));
+                        new Sampler.Settings(options.temperature(), options.topK(), options.topP(), options.seed()), positions(call, rows));
                 if (target != output) {
                     backend.copy(e, target, output);
                 }

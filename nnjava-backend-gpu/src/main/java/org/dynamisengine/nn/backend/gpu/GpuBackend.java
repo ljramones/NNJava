@@ -343,7 +343,8 @@ public final class GpuBackend implements Backend {
         if (call.operation() == Operation.SAMPLE) {
             var shape = call.inputs().getFirst().layout().shape();
             return supportsSampling(GpuSamplingKernels.options(call), call.output().layout().shape().elements(), shape.dimension(shape.rank() - 1))
-                    && call.attributes().integer("step") <= 0xffff_ffffL && call.output().layout().isContiguous();
+                    && (call.attributes().has("positions") || call.attributes().integer("step") <= Integer.MAX_VALUE)
+                    && call.output().layout().isContiguous();
         }
         if (call.operation() == Operation.COPY) {
             KernelTensor source = call.inputs().getFirst();

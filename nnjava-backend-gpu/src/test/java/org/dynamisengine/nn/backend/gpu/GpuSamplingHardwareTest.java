@@ -96,15 +96,25 @@ class GpuSamplingHardwareTest {
                         for (long seed : new long[]{42, -1L, 0x8000000080000000L})
                             for (int kind = 0; kind < 3; kind++) {
                                 var options = new SamplingOptions(.7f, kind == 0 ? 0 : 17, kind == 2 ? .85f : 1, seed);
-                                long step = kind == 2 ? 0xffff_ffffL : 17;
+                                long step = kind == 2 ? Integer.MAX_VALUE : 17;
                                 var settings = new Sampler.Settings(options.temperature(), options.topK(), options.topP(), seed);
+                                // Contract v2 C2.7: every row draws at position step, keyed on (seed, position, token).
                                 int[] expected = new int[rows];
                                 for (int row = 0; row < rows; row++) {
-                                    expected[row] = Sampler.reference(logits, row * width, width, settings, row, (int) step);
+                                    expected[row] = Sampler.reference(logits, row * width, width, new Sampler.Draw(settings, (int) step));
                                 }
                                 try (var first = Ops.sample(input, options, step); var second = Ops.sample(input, options, step)) {
                                     assertArrayEquals(expected, first.toIntArray());
                                     assertArrayEquals(expected, second.toIntArray());
+                                }
+                                // Each row at its own absolute position.
+                                long[] positions = {5, 4096 + kind, step};
+                                int[] own = new int[rows];
+                                for (int row = 0; row < rows; row++) {
+                                    own[row] = Sampler.reference(logits, row * width, width, new Sampler.Draw(settings, (int) positions[row]));
+                                }
+                                try (var selected = Ops.sample(input, options, positions)) {
+                                    assertArrayEquals(own, selected.toIntArray());
                                 }
                             }
                         assertEquals("dynamis-ml-kernels-gpu", backend.executedTiers().get(Operation.SAMPLE));
@@ -117,6 +127,35 @@ class GpuSamplingHardwareTest {
     }
 
     @Test
+    void aRowDrawsTheSameTokenAloneAndInAnyBatchSlot() throws Exception {
+        int width = 4099;
+        float[] row = new float[width], other = new float[width];
+        for (int i = 0; i < width; i++) {
+            row[i] = (i % 61 - 30) * .09f;
+            other[i] = (i % 47 - 23) * .11f;
+        }
+        var options = new SamplingOptions(.9f, 50, .95f, 77);
+        var backend = new GpuBackend(device(), GpuMode.THROUGHPUT);
+        try (var context = ExecutionContext.create(backend)) {
+            float[] batch = new float[3 * width];
+            System.arraycopy(other, 0, batch, 0, width);
+            System.arraycopy(row, 0, batch, width, width);
+            System.arraycopy(row, 0, batch, 2 * width, width);
+            try (var alone = context.tensor(row, Shape.of(1, width)); var rows = context.tensor(batch, Shape.of(3, width));
+                 var single = Ops.sample(alone, options, new long[]{300}); var batched = Ops.sample(rows, options, new long[]{12, 300, 300})) {
+                int token = single.toIntArray()[0];
+                int[] tokens = batched.toIntArray();
+                // No row index in the key: identical rows at the same position draw the same token, in any slot.
+                assertEquals(token, tokens[1]);
+                assertEquals(token, tokens[2]);
+                assertEquals(Sampler.reference(row, 0, width, new Sampler.Draw(new Sampler.Settings(.9f, 50, .95f, 77), 300)), token);
+            }
+            assertThrows(IllegalArgumentException.class, () -> Ops.sample(context.tensor(row, Shape.of(1, width)), options, new long[]{1, 2}));
+            assertThrows(IllegalArgumentException.class, () -> Ops.sample(context.tensor(row, Shape.of(1, width)), options, new long[]{-1}));
+        }
+    }
+
+    @Test
     void wideVocabularyRestrictedSamplingExercisesUpstreamCandidateMergeAndFilterPaths() throws Exception {
         int width = 70001;
         float[] values = new float[width];
@@ -124,7 +163,7 @@ class GpuSamplingHardwareTest {
             values[i] = (i % 997) * .003f - 1;
         }
         var options = new SamplingOptions(.8f, 40, .95f, 1234);
-        int expected = Sampler.reference(values, 0, width, new Sampler.Settings(.8f, 40, .95f, 1234), 0, 7);
+        int expected = Sampler.reference(values, 0, width, new Sampler.Draw(new Sampler.Settings(.8f, 40, .95f, 1234), 7));
         for (var mode : new GpuMode[]{GpuMode.THROUGHPUT}) {
             var backend = new GpuBackend(device(), mode);
             try (var context = ExecutionContext.create(backend)) {

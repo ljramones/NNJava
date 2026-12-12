@@ -64,6 +64,39 @@ class QuantizedReferenceTest(unittest.TestCase):
             chunked = project_q4(values, codes, scales, torch, max_terms=rows * 35 * 3)
             self.assertTrue(torch.equal(full.view(torch.int32), chunked.view(torch.int32)), rows)
 
+    def test_skinny_follows_contract_v2_sixteen_accumulators(self):
+        """Up to 16 rows, C2.1 v2: block u to accumulator u % 16, each in order, then strides 8, 4, 2, 1; TILED above."""
+        torch.manual_seed(53)
+        torch.set_num_threads(1)
+        codes = torch.randint(-8, 8, (5, 35, 32)).float()
+        scales = torch.randn(5, 35).half().float()
+        for rows in (1, 16, 17):
+            values = torch.randn(1, rows, 35 * 32).half().float()
+            got = project_q4(values, codes, scales, torch).reshape(rows, 5)
+            a = values.reshape(rows, 35, 32).numpy()
+            c, d = codes.numpy(), scales.numpy()
+            for i in range(rows):
+                for j in range(5):
+                    terms = []
+                    for u in range(35):
+                        s = np.float32(0)
+                        for t in range(32):
+                            s = np.float32(s + np.float32(a[i, u, t] * c[j, u, t]))   # exact products
+                        terms.append(np.float32(d[j, u] * s))
+                    if rows <= 16:
+                        acc = [np.float32(0)] * 16
+                        for u, term in enumerate(terms):
+                            acc[u % 16] = np.float32(acc[u % 16] + term)
+                        for width in (8, 4, 2, 1):
+                            for t in range(width):
+                                acc[t] = np.float32(acc[t] + acc[t + width])
+                        want = acc[0]
+                    else:
+                        want = np.float32(0)
+                        for term in terms:
+                            want = np.float32(want + term)
+                    self.assertEqual(np.float32(got[i, j].item()).view(np.int32), want.view(np.int32), (rows, i, j))
+
 
 if __name__ == '__main__':
     unittest.main()
