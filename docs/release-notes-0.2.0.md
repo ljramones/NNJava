@@ -25,7 +25,7 @@ from 0.1.0 (capabilities, migration and operational boundaries) is in the [0.1.0
 - **Exact tier, new gate:**
   - **The gate:** byte equality with a CPU twin composed from DynamisMLKernels' twins: `QuantizedGemm`'s reference order, reproducible attention and the fixed activations. A torch FP32 run is now a tolerance check (top-1 and KL at llama.cpp's thresholds), no longer the gate.
   - **Results:** 40 of 40 rows byte-identical for paged FP16 and its recorded replay on Metal; torch top-1 40/40, worst KL 5.53e-6 nats.
-  - **Coverage:** the C2.2 prompt boundaries (16/17 and 48/49 rows), a long prompt and a C2.4 partition change. It also covers MoltenVK, and lavapipe in CI: 6 trajectories, 57 of 57 rows. The suite includes negative controls that must fail.
+  - **Coverage:** the C2.2 prompt boundaries (16/17 and 48/49 rows), a long prompt and a C2.4 partition change. It also covers MoltenVK, and lavapipe in CI: 6 trajectories, 57 of 57 rows. Negative controls (broken variants of the twin) must fail; they run on recorded trajectories (`ExactTierTwinDumps`).
 - The bounds' derivation is unchanged: [Q4_0 with fixed FP32 KV](q4-fixed-fp32-kv-2026-12-09.md) and the [tier decision](q4-fp16-long-tiers-2026-12-08.md).
 
 ## Known gap

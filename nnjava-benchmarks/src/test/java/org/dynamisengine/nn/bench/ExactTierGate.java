@@ -12,7 +12,7 @@ import org.dynamisengine.nn.formats.Gguf;
 /**
  * The exact tier's gate (Larry 2026-12-12, option (c)): for every GPU trajectory ({@link ExactTierGpuLogits}), the GPU
  * took the routes the CPU twin computes (from its dispatch labels) and every logit row equals the twin's
- * ({@link ExactTierCpuTwin}) byte for byte, the decodes fed the twin's greedy ids. {@link ExactTierCpuTwinTest} and the
+ * ({@link ExactTierCpuTwin}) byte for byte, the decodes fed the twin's greedy ids. {@link ExactTierTwinDumps} and the
  * tier verifier ({@code tools/verify_q4_fp16_long.py}, through {@link #main}) both decide with {@link #check}.
  * <p>
  * The documented gap, SiLU of x in [-88.722, -87.337] (subnormal; devices that flush give 0), is reported with the
