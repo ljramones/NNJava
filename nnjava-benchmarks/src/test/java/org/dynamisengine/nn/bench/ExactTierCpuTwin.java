@@ -7,6 +7,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
@@ -91,7 +93,31 @@ final class ExactTierCpuTwin {
     /** Optional observer of named intermediates (layer, point), for bisecting against GPU dumps. */
     BiConsumer<String, float[]> trace = (name, values) -> { };
 
-    private ExactTierCpuTwin(Map<String, Object> metadata, Map<String, Q4> matrices, Map<String, float[]> vectors, int capacity) {
+    /**
+     * The twin ({@link #EXACT}), or a negative control that breaks one design point, which the byte gate must catch
+     * ({@link ExactTierCpuTwinTest}).
+     */
+    enum Variant {
+        EXACT,
+        /** QuantizedGemm TILED for passes of at most 16 rows, instead of C2.1 SKINNY. */
+        TILED_DECODE,
+        /** The norm's sum of squares as fma(v, v, partial) instead of partial + v v. */
+        FMA_NORM_SUM,
+        /** Projection inputs left in FP32 instead of rounded to FP16. */
+        FP32_PROJECTION_INPUT,
+        /** SiLU with Math.exp instead of the kit's ReproducibleMath. */
+        MATH_EXP_SILU
+    }
+
+    final Variant variant;
+    /** The SiLU inputs seen since the last reset: the lowest, and how many fell in the documented subnormal gap. */
+    float lowestSiluInput = Float.POSITIVE_INFINITY;
+    long siluGapInputs;
+    /** SiLU of x in [-88.722, -87.337] is subnormal: devices that flush give 0 (the documented gap, Larry 2026-12-12). */
+    static final float GAP_LOW = -88.722f, GAP_HIGH = -87.337f;
+
+    private ExactTierCpuTwin(Map<String, Object> metadata, Map<String, Q4> matrices, Map<String, float[]> vectors, int capacity, Variant variant) {
+        this.variant = variant;
         width = integer(metadata, "llama.embedding_length");
         layers = integer(metadata, "llama.block_count");
         heads = integer(metadata, "llama.attention.head_count");
@@ -124,6 +150,10 @@ final class ExactTierCpuTwin {
 
     /** Loads a Llama GGUF whose matrices are Q4_0 and whose norms are F32, as GgufLlamaCheckpoint maps it. */
     static ExactTierCpuTwin load(Path gguf, int capacity) throws IOException {
+        return load(gguf, capacity, Variant.EXACT);
+    }
+
+    static ExactTierCpuTwin load(Path gguf, int capacity, Variant variant) throws IOException {
         try (TensorFile file = Gguf.open(gguf)) {
             var metadata = file.metadata();
             if (metadata.containsKey("rope_freqs.weight") || !"none".equals(metadata.getOrDefault("llama.rope.scaling.type", "none"))) {
@@ -151,7 +181,7 @@ final class ExactTierCpuTwin {
                 }
             }
             if (matrices.containsKey("output.weight")) throw new IllegalArgumentException("the twin covers tied embeddings only");
-            return new ExactTierCpuTwin(metadata, matrices, vectors, capacity);
+            return new ExactTierCpuTwin(metadata, matrices, vectors, capacity, variant);
         }
     }
 
@@ -172,6 +202,8 @@ final class ExactTierCpuTwin {
 
     void reset() {
         length = 0;
+        lowestSiluInput = Float.POSITIVE_INFINITY;
+        siluGapInputs = 0;
     }
 
     /** The prefill: logits of the prompt's last row. */
@@ -189,7 +221,8 @@ final class ExactTierCpuTwin {
     private float[] append(int[] tokens) {
         int t = tokens.length, pos0 = length;
         if (pos0 + t > capacity) throw new IllegalArgumentException("capacity exceeded");
-        boolean skinny = t <= SKINNY_MAX_M;   // QuantizedGemm.algorithm(shape, w) in reproducible mode
+        // QuantizedGemm.algorithm(shape, w) in reproducible mode
+        boolean skinny = t <= SKINNY_MAX_M && variant != Variant.TILED_DECODE;
         float[] x = new float[t * width];
         for (int r = 0; r < t; r++) for (int c = 0; c < width; c++) x[r * width + c] = embedding.value(tokens[r], c);
         trace.accept("embedding", x);
@@ -199,9 +232,9 @@ final class ExactTierCpuTwin {
         }
         // CausalLanguageModel: finalNorm, then the tied projection (all rows on the GPU; the rows are independent)
         float[] last = java.util.Arrays.copyOfRange(x, (t - 1) * width, t * width);
-        float[] normalized = rmsNorm(last, 1, width, finalNorm, eps);
+        float[] normalized = norm(last, 1, finalNorm);
         trace.accept("finalNorm", normalized);
-        float[] logits = gemm(half(normalized), 1, embedding, skinny);
+        float[] logits = gemm(projectionInput(normalized), 1, embedding, skinny);
         length = pos0 + t;
         return logits;
     }
@@ -209,9 +242,9 @@ final class ExactTierCpuTwin {
     /** TransformerBlock.compute: residual = x + attention(norm(x)); x' = residual + ffn(norm(residual)). */
     private float[] block(int index, Layer w, float[] x, int t, int pos0, boolean skinny) {
         String p = "block" + index + ".";
-        float[] normalized = rmsNorm(x, t, width, w.attentionNorm(), eps);
+        float[] normalized = norm(x, t, w.attentionNorm());
         trace.accept(p + "attentionNorm", normalized);
-        float[] n16 = half(normalized);
+        float[] n16 = projectionInput(normalized);
         float[] q = gemm(n16, t, w.query(), skinny), k = gemm(n16, t, w.key(), skinny), v = gemm(n16, t, w.value(), skinny);
         trace.accept(p + "q", q);
         trace.accept(p + "k", k);
@@ -245,26 +278,39 @@ final class ExactTierCpuTwin {
             for (int r = 0; r < t; r++) System.arraycopy(attended, (h * t + r) * HEAD_DIM, merged, r * width + h * HEAD_DIM, HEAD_DIM);
         }
         trace.accept(p + "attention", merged);
-        float[] projected = gemm(half(merged), t, w.output(), skinny);
+        float[] projected = gemm(projectionInput(merged), t, w.output(), skinny);
         trace.accept(p + "attentionOutput", projected);
         float[] residual = new float[t * width];
         for (int i = 0; i < residual.length; i++) residual[i] = x[i] + projected[i];
         trace.accept(p + "residual", residual);
-        float[] feedInput = rmsNorm(residual, t, width, w.feedForwardNorm(), eps);
+        float[] feedInput = norm(residual, t, w.feedForwardNorm());
         trace.accept(p + "feedForwardNorm", feedInput);
         // GatedFeedForward: down(silu(gate(x)) * up(x))
-        float[] f16 = half(feedInput);
+        float[] f16 = projectionInput(feedInput);
         float[] gate = gemm(f16, t, w.gate(), skinny), up = gemm(f16, t, w.up(), skinny);
         trace.accept(p + "gate", gate);
         trace.accept(p + "up", up);
         float[] gated = new float[gate.length];
-        for (int i = 0; i < gated.length; i++) gated[i] = silu(gate[i]) * up[i];
+        for (int i = 0; i < gated.length; i++) {
+            float g = gate[i];
+            lowestSiluInput = Math.min(lowestSiluInput, g);
+            if (g >= GAP_LOW && g <= GAP_HIGH) siluGapInputs++;
+            gated[i] = (variant == Variant.MATH_EXP_SILU ? g * (1f / (1f + (float) Math.exp(-g))) : silu(g)) * up[i];
+        }
         trace.accept(p + "gated", gated);
-        float[] down = gemm(half(gated), t, w.down(), skinny);
+        float[] down = gemm(projectionInput(gated), t, w.down(), skinny);
         trace.accept(p + "down", down);
         float[] out = new float[t * width];
         for (int i = 0; i < out.length; i++) out[i] = residual[i] + down[i];
         return out;
+    }
+
+    private float[] norm(float[] x, int rows, float[] w) {
+        return rmsNorm(x, rows, width, w, eps, variant == Variant.FMA_NORM_SUM);
+    }
+
+    private float[] projectionInput(float[] x) {
+        return variant == Variant.FP32_PROJECTION_INPUT ? x.clone() : half(x);
     }
 
     /** GpuActivations.silu / Vectrix Activations.silu (scalar path): x * sigmoid(x), sigmoid = 1 / (1 + exp(-x)). */
@@ -286,6 +332,10 @@ final class ExactTierCpuTwin {
      * fastExactRmsNormEqualsItsTwin.
      */
     static float[] rmsNorm(float[] x, int rows, int n, float[] w, float eps) {
+        return rmsNorm(x, rows, n, w, eps, false);
+    }
+
+    private static float[] rmsNorm(float[] x, int rows, int n, float[] w, float eps, boolean fusedSum) {
         float[] y = new float[rows * n];
         float invN = 1f / n;
         IntStream.range(0, rows).parallel().forEach(r -> {
@@ -295,7 +345,7 @@ final class ExactTierCpuTwin {
                 float partial = 0f;
                 for (int j = t; j < n; j += 256) {
                     float v = x[off + j];
-                    partial = partial + v * v;
+                    partial = fusedSum ? Math.fma(v, v, partial) : partial + v * v;
                 }
                 red[t] = partial;
             }
@@ -473,37 +523,41 @@ final class ExactTierCpuTwin {
         return best;
     }
 
+    /** One trajectory's comparison: the rows, the twin's run time and its SiLU input statistics. */
+    record Result(ExactTierTrajectory gpu, List<RowDiff> rows, double seconds, float lowestSiluInput, long siluGapInputs) {
+        long identical() {
+            return rows.stream().filter(RowDiff::identical).count();
+        }
+
+        RowDiff firstDifference() {
+            return rows.stream().filter(d -> !d.identical()).findFirst().orElse(null);
+        }
+    }
+
+    /** Runs {@code variant} of the twin over a GPU trajectory (its prompt and fed ids) and compares every row. */
+    static Result run(Path gguf, ExactTierTrajectory gpu, Variant variant) throws IOException {
+        long started = System.nanoTime();
+        var twin = load(gguf, gpu.prompt().length + gpu.fed().length, variant);
+        float[][] rows = twin.trajectory(gpu.prompt(), gpu.fed(), gpu.rows().length);
+        double seconds = (System.nanoTime() - started) / 1e9;
+        var diffs = new ArrayList<RowDiff>();
+        for (int step = 0; step < rows.length; step++) diffs.add(compare(step, rows[step], gpu.rows()[step]));
+        return new Result(gpu, diffs, seconds, twin.lowestSiluInput, twin.siluGapInputs);
+    }
+
     /**
-     * {@code ExactTierCpuTwin FIXTURES GPU_LOGITS [TWIN_LOGITS_OUT] [--all-tokens]}: runs the twin over the exact tier's
-     * trajectory (fixtures/exact-tier reference prompt and greedy ids, fp32-attention/model.gguf) and compares with the
-     * GPU's rows ({@link ExactTierGpuLogits}); {@code --all-tokens} also decodes the last greedy id (41 rows).
+     * {@code ExactTierCpuTwin FIXTURES DUMP_DIR [VARIANT]}: runs the twin (or a negative-control variant) over every
+     * trajectory {@link ExactTierGpuLogits} wrote to {@code DUMP_DIR} and compares the rows byte for byte.
      */
     public static void main(String[] args) throws Exception {
-        var arguments = new java.util.ArrayList<>(java.util.List.of(args));
-        boolean allTokens = arguments.remove("--all-tokens");
-        args = arguments.toArray(String[]::new);
-        Path fixtures = Path.of(args[0]), gpuFile = Path.of(args[1]);
-        var reference = new BenchmarkReference(fixtures.resolve("smollm2-135m"), fixtures.resolve("exact-tier/exact-tier-reference.json"),
-                fixtures.resolve("fp32-attention/model.gguf"), true);
-        var test = reference.cases.getFirst();
-        long started = System.nanoTime();
-        int count = test.generated().length + (allTokens ? 1 : 0);
-        var twin = load(fixtures.resolve("fp32-attention/model.gguf"), reference.capacity + (allTokens ? 1 : 0));
-        long loaded = System.nanoTime();
-        float[][] rows = twin.trajectory(test.prompt(), test.generated(), count);
-        long finished = System.nanoTime();
-        System.out.printf(java.util.Locale.ROOT, "twin: load %.1f s, trajectory %.1f s (%d processors)%n", (loaded - started) / 1e9,
-                (finished - loaded) / 1e9, Runtime.getRuntime().availableProcessors());
-        if (args.length > 2) writeRows(Path.of(args[2]), rows);
-        float[][] gpu = readRows(gpuFile, rows.length, twin.vocabulary);
-        int identical = 0;
-        for (int step = 0; step < rows.length; step++) {
-            var d = compare(step, rows[step], gpu[step]);
-            if (d.identical()) identical++;
-            System.out.printf(java.util.Locale.ROOT, "step %2d %s differing=%d max|diff|=%.3g first=%d argmax twin=%d gpu=%d expected=%d%n", step,
-                    d.identical() ? "IDENTICAL" : "DIFFERS  ", d.differing(), d.maxAbs(), d.first(), d.twinArgmax(), d.gpuArgmax(),
-                    step < test.generated().length ? test.generated()[step] : -1);
+        Path gguf = Path.of(args[0]).resolve("fp32-attention/model.gguf");
+        var variant = args.length > 2 ? Variant.valueOf(args[2]) : Variant.EXACT;
+        for (var gpu : ExactTierTrajectory.readAll(Path.of(args[1]))) {
+            var result = run(gguf, gpu, variant);
+            var first = result.firstDifference();
+            System.out.printf(java.util.Locale.ROOT, "%s %s: %d / %d rows identical, twin %.1f s, lowest SiLU input %.3f, gap inputs %d%s%n",
+                    gpu.name(), variant, result.identical(), result.rows().size(), result.seconds(), result.lowestSiluInput(), result.siluGapInputs(),
+                    first == null ? "" : "; first difference " + first);
         }
-        System.out.println("identical rows: " + identical + " / " + rows.length);
     }
 }

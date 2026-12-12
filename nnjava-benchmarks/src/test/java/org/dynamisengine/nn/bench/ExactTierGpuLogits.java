@@ -1,10 +1,17 @@
 package org.dynamisengine.nn.bench;
 
+import java.lang.reflect.Method;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
-import java.util.ServiceLoader;
-import org.dynamisengine.nn.backend.BackendProvider;
+import org.dynamisengine.nn.backend.gpu.GpuBackend;
+import org.dynamisengine.nn.backend.gpu.GpuMode;
+import org.dynamisengine.nn.cpu.Sampler;
+import org.dynamisengine.nn.gpu.primitives.DecodeAttention;
 import org.dynamisengine.nn.ops.Ops;
+import org.dynamisengine.nn.ops.SamplingOptions;
 import org.dynamisengine.nn.pretrained.GgufLlamaCheckpoint;
 import org.dynamisengine.nn.runtime.ExecutionContext;
 import org.dynamisengine.nn.tensor.Shape;
@@ -12,11 +19,14 @@ import org.dynamisengine.nn.tensor.Tensor;
 import org.dynamisengine.nn.transformer.InferenceOptions;
 
 /**
- * {@code ExactTierGpuLogits FIXTURES OUT.f32 [--all-tokens]}: the exact tier's GPU logits, one FP32 row per step, as
- * {@link InferenceBenchmark#validate} produces them: provider {@code dynamis-gpu-throughput} on Metal, policy
- * {@code paged-fp16}, the 512-token prompt's prefill (its last row), then a decode of each reference greedy id but the
- * last (40 rows). {@code --all-tokens} also decodes the last greedy id (41 rows; the context capacity grows by one,
- * which changes no arithmetic in reproducible mode). Prints the native dispatch labels of the run. Run with
+ * {@code ExactTierGpuLogits FIXTURES OUT_DIR [CASES]}: exact-tier GPU trajectories for the CPU twin's gate
+ * ({@link ExactTierCpuTwinTest}), one {@link ExactTierTrajectory} per case. {@code CASES} is a comma-separated list of
+ * {@code promptTokens:decodes} (default {@code 512:40}); prompts follow the fixture's policy
+ * ({@link ExactTierTrajectory#prompt}), so 512 is the Q4-FP16-LONG prompt itself. Each case loads the fixture GGUF with
+ * capacity {@code promptTokens + decodes}, runs policy {@code paged-fp16} on {@code dynamis-gpu-throughput}'s backend
+ * ({@code new GpuBackend(device, THROUGHPUT)}, as the provider builds it), prefills, then decodes the GPU's own greedy id
+ * ({@code Ops.sample} greedy) {@code decodes} times. Per step it records the dispatch labels and, for C2.4 passes, the
+ * plan DecodeAttention computes. {@code -Dnnjava.twin.backend=METAL} (default) or {@code VULKAN}. Run with
  * {@code -Ddynamisgpu.reproducible=true} under the shared GPU lock.
  */
 public final class ExactTierGpuLogits {
@@ -28,58 +38,99 @@ public final class ExactTierGpuLogits {
             throw new IllegalStateException("the exact tier needs -D" + InferenceBenchmark.REPRODUCIBLE_PROPERTY + "=true");
         }
         Path fixtures = Path.of(args[0]), output = Path.of(args[1]);
-        boolean allTokens = args.length > 2 && args[2].equals("--all-tokens");
+        String cases = args.length > 2 ? args[2] : "512:40", backend = System.getProperty("nnjava.twin.backend", "METAL");
         Path gguf = fixtures.resolve("fp32-attention/model.gguf");
         var reference = new BenchmarkReference(fixtures.resolve("smollm2-135m"), fixtures.resolve("exact-tier/exact-tier-reference.json"), gguf, true);
         var test = reference.cases.getFirst();
-        String provider = "dynamis-gpu-throughput";
-        String device = ServiceLoader.load(BackendProvider.class).stream().map(ServiceLoader.Provider::get).filter(p -> p.id().equals(provider))
-                .flatMap(p -> p.devices().stream()).filter(d -> d.id().startsWith("METAL:")).findFirst().orElseThrow().id();
-        float[][] rows = new float[test.generated().length + (allTokens ? 1 : 0)][];
-        long started, loaded, finished;
-        var diagnostics = new BenchmarkDiagnostics();
-        Map<String, Object> observed;
-        try (var context = ExecutionContext.create(diagnostics.open(provider, device))) {
-            started = System.nanoTime();
-            try (var model = GgufLlamaCheckpoint.open(gguf).load(context, reference.capacity + (allTokens ? 1 : 0))) {
-                context.synchronize();
-                loaded = System.nanoTime();
-                model.training(false);
-                diagnostics.start();
-                try (var session = model.newSession(1, InferenceOptions.pagedFp16());
-                     var prompt = context.tensor(test.prompt(), Shape.of(1, test.prompt().length))) {
-                    Tensor logits = session.prefill(prompt);
-                    try {
-                        for (int step = 0; step < rows.length; step++) {
-                            try (var row = last(logits)) {
-                                rows[step] = row.toFloatArray();
-                            }
-                            if (step + 1 < rows.length) {
-                                try (var token = context.tensor(new int[] {test.generated()[step]}, Shape.of(1, 1))) {
-                                    var next = session.decode(token);
-                                    logits.close();
-                                    logits = next;
+        var trace = new DispatchLabelTrace(backend);
+        String kernels = c24Kernels(trace);
+        try (var context = ExecutionContext.create(new GpuBackend(trace.device, GpuMode.THROUGHPUT))) {
+            for (String spec : cases.split(",")) {
+                int length = Integer.parseInt(spec.split(":")[0]), decodes = Integer.parseInt(spec.split(":")[1]);
+                int[] prompt = ExactTierTrajectory.prompt(test.prompt(), length), fed = new int[decodes];
+                float[][] rows = new float[decodes + 1][];
+                var labels = new ArrayList<Map<String, Long>>();
+                var plans = new ArrayList<List<String>>();
+                long loadStart = System.nanoTime(), prefillNanos, decodeNanos;
+                double loadSeconds;
+                try (var model = GgufLlamaCheckpoint.open(gguf).load(context, length + decodes)) {
+                    context.synchronize();
+                    loadSeconds = (System.nanoTime() - loadStart) / 1e9;
+                    model.training(false);
+                    try (var session = model.newSession(1, InferenceOptions.pagedFp16());
+                         var input = context.tensor(prompt, Shape.of(1, length))) {
+                        trace.snapshot();
+                        long started = System.nanoTime();
+                        Tensor logits = session.prefill(input);
+                        try {
+                            context.synchronize();
+                            prefillNanos = System.nanoTime() - started;
+                            labels.add(trace.snapshot());
+                            plans.add(length <= 16 ? plan(kernels, length, length) : List.of());
+                            long decodeStart = System.nanoTime(), hostNanos = 0;
+                            for (int step = 0; step <= decodes; step++) {
+                                long host = System.nanoTime();
+                                try (var row = last(logits); var selected = Ops.sample(row, SamplingOptions.greedy(), step)) {
+                                    rows[step] = row.toFloatArray();
+                                    int id = selected.toIntArray()[0];
+                                    if (id != Sampler.argmax(rows[step], 0, rows[step].length)) {
+                                        throw new IllegalStateException("GPU greedy sample differs from the argmax of its logits at step " + step);
+                                    }
+                                    trace.snapshot();   // the row's slice and sample are not the model's
+                                    hostNanos += System.nanoTime() - host;
+                                    if (step == decodes) break;
+                                    fed[step] = id;
+                                    try (var token = Ops.reshape(selected, Shape.of(1, 1))) {
+                                        var next = session.decode(token);
+                                        logits.close();
+                                        logits = next;
+                                    }
+                                    context.synchronize();
+                                    labels.add(trace.snapshot());
+                                    plans.add(plan(kernels, length + step + 1, 1));
                                 }
                             }
+                            decodeNanos = System.nanoTime() - decodeStart - hostNanos;
+                        } finally {
+                            logits.close();
                         }
-                    } finally {
-                        logits.close();
                     }
                 }
-                context.synchronize();
-                finished = System.nanoTime();
-                observed = diagnostics.stop();
+                Boolean referenceIds = Arrays.equals(prompt, test.prompt())
+                        ? Arrays.equals(Arrays.copyOf(fed, Math.min(fed.length, test.generated().length)),
+                                Arrays.copyOf(test.generated(), Math.min(fed.length, test.generated().length))) : null;
+                var metadata = BenchmarkReports.map("schema", 1, "backend", backend, "device", trace.key(),
+                        "subgroups", trace.device.capabilities().minSubgroupSize() + ".." + trace.device.capabilities().maxSubgroupSize(),
+                        "c24_kernels", kernels, "dynamisgpu_reproducible", true, "policy", "paged-fp16", "prompt_tokens", length,
+                        "decodes", decodes, "vocabulary", rows[0].length, "prompt", prompt, "fed", fed, "gpu_ids_equal_reference_ids", referenceIds,
+                        "labels", labels, "c24_plan", plans, "load_seconds", loadSeconds, "prefill_seconds", prefillNanos / 1e9,
+                        "decode_seconds", decodeNanos / 1e9);
+                var trajectory = new ExactTierTrajectory(String.format(java.util.Locale.ROOT, "%s-prompt%04d", backend.toLowerCase(java.util.Locale.ROOT), length),
+                        metadata, prompt, fed, rows);
+                trajectory.write(output);
+                System.out.printf(java.util.Locale.ROOT, "%s: %d rows, prefill %.3f s, %d decodes %.3f s; prefill labels %s; reference ids %s%n",
+                        trajectory.name(), rows.length, prefillNanos / 1e9, decodes, decodeNanos / 1e9, labels.getFirst(), referenceIds);
             }
         }
-        @SuppressWarnings("unchecked") var executed = (Map<String, Object>) ((Map<String, Object>) observed.get("native")).get("executed");
-        executed.forEach((key, count) -> {
-            if (key.startsWith("dispatch_label:")) System.out.println(key + " " + count);
-        });
-        ExactTierCpuTwin.writeRows(output, rows);
-        int agree = 0;
-        for (int step = 0; step < test.generated().length; step++) if (ExactTierCpuTwin.argmax(rows[step]) == test.generated()[step]) agree++;
-        System.out.printf(java.util.Locale.ROOT, "gpu: load %.1f s, trajectory %.2f s (with diagnostics); greedy ids equal to the reference at %d / %d steps; %d rows to %s%n",
-                (loaded - started) / 1e9, (finished - loaded) / 1e9, agree, test.generated().length, rows.length, output);
+    }
+
+    /** The C2.4 implementation DecodeAttention selects for this device (its package-private kernels()). */
+    static String c24Kernels(DispatchLabelTrace trace) throws Exception {
+        try (var attention = DecodeAttention.create(trace.device)) {
+            Method kernels = DecodeAttention.class.getDeclaredMethod("kernels");
+            kernels.setAccessible(true);
+            return kernels.invoke(attention).toString();
+        }
+    }
+
+    /** DecodeAttention's stream dispatches for a pass (its package-private plan and Metal rowsPerGroup). */
+    static List<String> plan(String kernels, int keys, int queries) throws Exception {
+        Method plan = DecodeAttention.class.getDeclaredMethod("plan", int.class, int.class, int.class, int.class);
+        Method rows = DecodeAttention.class.getDeclaredMethod("rowsPerGroup", int.class, int.class, int.class);
+        plan.setAccessible(true);
+        rows.setAccessible(true);
+        int rowsPerGroup = kernels.equals("METAL") ? (int) rows.invoke(null, ExactTierCpuTwin.HEAD_DIM, keys, queries) : 1;
+        return ((List<?>) plan.invoke(null, keys, queries, 0, rowsPerGroup)).stream().map(d -> "keys=" + keys + " " + d).toList();
     }
 
     static Tensor last(Tensor logits) {
