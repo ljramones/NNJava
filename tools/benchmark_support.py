@@ -6,6 +6,10 @@ import os
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
+
+# The DynamisGPU release NNJava builds against, read from the root pom so a repin edits one place.
+DYNAMISGPU_VERSION = ET.parse(Path(__file__).resolve().parents[1] / "pom.xml").findtext(".//{*}properties/{*}dynamisgpu.version")
 
 
 @contextmanager

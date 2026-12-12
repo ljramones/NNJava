@@ -1,3 +1,4 @@
+from benchmark_support import DYNAMISGPU_VERSION
 import copy
 import json
 import math
@@ -80,7 +81,7 @@ class PretrainedFineTuningReportTest(unittest.TestCase):
         qualification = {key: True for key in ("frozen_base_unchanged", "frozen_gradients_absent", "byte_identical_resume", "adapter_reload", "merge_parity", "bit_exact_unmerge", "cross_provider_cpu_adapter_reload")}
         qualification.update(training_before=metrics, training_after={**metrics, "loss": 1.}, validation_before=metrics, validation_after=metrics)
         return {"schema": 1, "accepted": True, "provider": "dynamis-gpu-throughput", "phase": "verify", "checkpoint_blocks": 2,
-                "simd": False, "prepared_sha256": "a" * 64, "cpu_backend_present": False, "vectrix": "5.0.0", "dynamisgpu": "2.0.0",
+                "simd": False, "prepared_sha256": "a" * 64, "cpu_backend_present": False, "vectrix": "5.0.0", "dynamisgpu": DYNAMISGPU_VERSION,
                 "correctness": {"passed": True, "compared_values": 100, "max_absolute_error": .00001, "max_gradient_relative_l2": .00001, "minimum_gradient_cosine": .999999},
                 "qualification": qualification}
 
