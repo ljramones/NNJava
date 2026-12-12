@@ -103,8 +103,9 @@ modules. To export the pinned local SmolLM2 checkpoint for independent verificat
 use the pinned Python reference environment from [model validation](pretrained-model-validation.md):
 
 ```sh
-python tools/pretrained/generate_gguf_fixture.py \
-  --model /path/to/verified-smollm2 --output /tmp/smollm2-q4
+R=${NNJAVA_REFERENCE_HOME:-$HOME/.cache/expresso-bench/nnjava-reference}   # tools/pretrained/setup_reference_environment.sh
+"$R/venv/bin/python" tools/pretrained/generate_gguf_fixture.py \
+  --model "$R/smollm2-135m" --output /tmp/smollm2-q4
 python3 tools/verify_module_consumers.py --gpu-metal \
   --gguf-dir /tmp/smollm2-q4 --gguf-report /tmp/gguf-verification.json
 ```

@@ -66,19 +66,33 @@ The [manifest](../tools/pretrained/smollm2-135m.json) pins revision
 The checkpoint is Apache-2.0, published by Hugging Face. Its 269 MB weight file and
 reference environment stay outside Git. Java libraries perform local loading only.
 
+The reference environment and the checkpoint live in one durable directory,
+`~/.cache/expresso-bench/nnjava-reference` (or `$NNJAVA_REFERENCE_HOME`), never a temporary
+one: they are inputs of committed fixtures. `tools/pretrained/setup_reference_environment.sh`
+creates it and verifies it on later runs:
+- a Python 3.12 environment installed from [`reference-requirements.lock`](../tools/pretrained/reference-requirements.lock),
+  which pins every package by version and SHA-256 (`pip install --require-hashes`);
+- the checkpoint fetched at the manifest's revision and checked against its SHA-256s;
+- `environment.json`, recording the versions, the lockfile's hash and the checkpoint's revision and hashes.
+
+It refuses temporary directories. Installing Torch is heavy disk and CPU work, so don't run it
+during a timing campaign. The lockfile is generated from `reference-requirements.txt`
+(the command is in its header).
+
 ```sh
-python3 tools/pretrained/fetch_smollm2.py /tmp/nnjava-smollm2-validation
-python3.12 -m venv /tmp/nnjava-reference
-/tmp/nnjava-reference/bin/python -m pip install -r tools/pretrained/reference-requirements.txt
-/tmp/nnjava-reference/bin/python tools/pretrained/generate_reference.py /tmp/nnjava-smollm2-validation
+tools/pretrained/setup_reference_environment.sh
+R=${NNJAVA_REFERENCE_HOME:-$HOME/.cache/expresso-bench/nnjava-reference}
+W=/path/to/nnjava-smollm2-validation    # a working copy: references and reports are written beside the weights
+cp -R "$R/smollm2-135m" "$W"
+"$R/venv/bin/python" tools/pretrained/generate_reference.py "$W"
 mvn -Pgpu,metal install                       # or mvn install for CPU-only consumption
 mvn -f examples/pom.xml verify
 python3 tools/verify_module_consumers.py \
-  --pretrained-dir /tmp/nnjava-smollm2-validation \
-  --pretrained-report /tmp/nnjava-smollm2-validation/scalar.json
+  --pretrained-dir "$W" \
+  --pretrained-report "$W/scalar.json"
 python3 tools/verify_module_consumers.py --simd \
-  --pretrained-dir /tmp/nnjava-smollm2-validation \
-  --pretrained-report /tmp/nnjava-smollm2-validation/simd.json
+  --pretrained-dir "$W" \
+  --pretrained-report "$W/simd.json"
 ```
 
 `fetch_smollm2.py --verify-only DIRECTORY` checks existing files offline and refuses
