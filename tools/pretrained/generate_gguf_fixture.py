@@ -28,12 +28,20 @@ def q4_0(values, np):
     return packed.tobytes(), decoded, codes.astype(np.float32) - 8, scale.astype(np.float32)
 
 
+# DynamisMLKernels 0.2.0 contract v2 C2.1: 16 accumulators for passes of at most 16 rows (0.1.x's v1: 32 lanes).
+ACCUMULATORS = 16
+CONTRACT = 'q4_0-fp16-input-fixed-block-sums-v2'
+
+
 def project_q4(input, codes, scales, torch, max_terms=4_194_304):
-    """Independent Torch implementation of the published QuantizedGemm fixed 32-code accumulation.
+    """Independent Torch implementation of DynamisMLKernels' contract v2 C2.1 Q4_0 accumulation.
 
     Half activations times four-bit integer codes are exact FP32 products. Preserve
-    the sequential within-block sums, scale once per block, then skinny's lane tree
-    (m <= 16) or tiled's block order. Ordinary GEMM over decoded weights differs.
+    the sequential within-block sums and scale once per block (fl(d s)). Up to 16 rows
+    (SKINNY): block u goes to accumulator u % 16, each accumulator adds its blocks in
+    order, then a fixed tree at strides 8, 4, 2, 1. Above 16 rows (TILED): blocks in
+    order. Contract v1 (0.1.x) dealt blocks to 32 lanes; see CONTRACT. Ordinary GEMM
+    over decoded weights differs.
     """
     dimensions = input.shape
     a = input.half().float().reshape(-1, codes.shape[1], 32)
@@ -49,10 +57,10 @@ def project_q4(input, codes, scales, torch, max_terms=4_194_304):
         sums += a[:, None, :, column] * codes[None, :, :, column]
     terms = sums * scales[None, :, :]
     if m <= 16:
-        lanes = torch.zeros((m, n, 32), dtype=torch.float32)
+        lanes = torch.zeros((m, n, ACCUMULATORS), dtype=torch.float32)
         for block in range(blocks):
-            lanes[:, :, block % 32] += terms[:, :, block]
-        for width in (16, 8, 4, 2, 1):
+            lanes[:, :, block % ACCUMULATORS] += terms[:, :, block]
+        for width in (8, 4, 2, 1):
             lanes[:, :, :width] += lanes[:, :, width:2 * width]
         output = lanes[:, :, 0]
     else:
@@ -172,7 +180,7 @@ def export(model, directory, profile, versions, np, torch, tokenizer=None, sourc
         write_reference(model, tokenizer, source_manifest, versions, directory, benchmark_lengths, new_tokens, torch,
                         weights={'format': 'gguf-q4_0', 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                                  'exporter_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                                 'contract': 'q4_0-fp16-input-fixed-block-sums-v1'})
+                                 'contract': CONTRACT})
     for module, forward in originals:
         module.forward = forward
     reference = {'schema': 1, 'versions': versions, 'profile': profile, 'tied': cfg.tie_word_embeddings,

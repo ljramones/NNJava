@@ -111,8 +111,11 @@ python3 tools/verify_module_consumers.py --gpu-metal \
 
 The exporter is development verification tooling, not an operational dependency
 or a production quantizer. Large assets stay outside Git. It records the GGUF
-hash and independent Torch logits using fixed quantized block sums, the skinny
-lane tree/tiled accumulation order, and the same FP16 input boundary. Embedding
+hash and independent Torch logits using fixed quantized block sums, DynamisMLKernels'
+contract v2 C2.1 order (16 accumulators combined at strides 8, 4, 2, 1 for passes of
+at most 16 rows; blocks in order above), and the same FP16 input boundary. The
+reference records the contract id `q4_0-fp16-input-fixed-block-sums-v2`; references
+written for v1 (0.1.x's 32 lanes) are refused. Embedding
 values are decoded independently; norms and attention use Torch FP32. Correctness results are separate from throughput benchmarks and model
 quality evaluations.
 

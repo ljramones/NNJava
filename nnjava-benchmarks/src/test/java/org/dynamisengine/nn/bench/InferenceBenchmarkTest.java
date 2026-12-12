@@ -88,12 +88,15 @@ class InferenceBenchmarkTest {
         Path weights = directory.resolve("model.gguf"); Files.write(weights, new byte[]{1, 2, 3});
         String digest = BenchmarkReference.hash(weights);
         var reference = BenchmarkReports.map("weights", BenchmarkReports.map("format", "gguf-q4_0", "sha256", digest,
-                "contract", "q4_0-fp16-input-fixed-block-sums-v1"));
+                "contract", BenchmarkReference.QUANTIZED_CONTRACT));
         assertEquals(digest, BenchmarkReference.verifyWeights(reference, weights));
         assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(reference, null));
         assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(Map.of("files", Map.of()), weights));
         var wrong = BenchmarkReports.map("weights", BenchmarkReports.map("format", "gguf-q4_0", "sha256", digest, "contract", "ordinary-fp32-gemm"));
         assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(wrong, weights));
+        var v1 = BenchmarkReports.map("weights", BenchmarkReports.map("format", "gguf-q4_0", "sha256", digest,
+                "contract", "q4_0-fp16-input-fixed-block-sums-v1"));
+        assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(v1, weights));
         Files.write(weights, new byte[]{1, 2, 4});
         assertThrows(IOException.class, () -> BenchmarkReference.verifyWeights(reference, weights));
     }
