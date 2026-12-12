@@ -4,10 +4,10 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>org.dynamisengine</groupId>
     <artifactId>nnjava-bom</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <properties>
-        <nnjava.version>0.1.0-SNAPSHOT</nnjava.version>
+        <nnjava.version>0.2.0-SNAPSHOT</nnjava.version>
         <vectrix.version>5.0.0</vectrix.version>
         <dynamisgpu.version>2.1.0</dynamisgpu.version>
         <dynamismlkernels.version>0.2.0</dynamismlkernels.version>

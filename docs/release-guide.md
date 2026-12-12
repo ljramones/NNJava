@@ -1,7 +1,7 @@
 # Inference v1 candidate packaging
 
 The release tooling prepares and verifies a **local candidate or final bundle**; publication is a separate step.
-Development remains `0.1.0-SNAPSHOT`; the first candidate version is `0.1.0-rc1`.
+Development is `0.2.0-SNAPSHOT`; the candidate version is `0.2.0-rc1`.
 The [compatibility manifest](../release/manifest.json) is the checked inventory
 of 18 Maven artifacts, their 16 explicit JPMS modules, dependency pins and runtime
 isolation boundaries. It includes the examples module. Integration tests,
@@ -9,7 +9,7 @@ benchmarks and the standalone GGUF experiment are development artifacts.
 
 ## Current acceptance boundary
 
-Java 25, Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0 are pinned.
+Java 25, Vectrix 5.0.0, DynamisGPU 2.1.0 and DynamisMLKernels 0.2.0 are pinned.
 Standard bias-free Llama safetensors load into FP32; the explicit GGUF adapter
 supports Q4_0 and mixed F32/F16 matrices. Tokenizers must match the supplied
 checkpoint; supported ByteLevel/GPT-2 inputs do not imply general SentencePiece
@@ -95,10 +95,10 @@ are installed with each primary artifact. Signing, tagging and remote deployment
 are separate release steps.
 
 Select candidate coordinates explicitly in consuming applications. For example,
-import `org.dynamisengine:nnjava-bom:0.1.0-rc1`, then add `nnjava-inference` and
+import `org.dynamisengine:nnjava-bom:0.2.0-rc1`, then add `nnjava-inference` and
 the chosen provider without separate NNJava versions. `nnjava` is the CPU
 convenience starter; `nnjava-examples` contains the runnable catalog. Development
-README examples using `0.1.0-SNAPSHOT` describe the working branch; use the
+README examples using `0.2.0-SNAPSHOT` describe the working branch; use the
 candidate version when consuming this bundle.
 
 The [local qualification record](release-candidate-validation-2026-11-28.md)
@@ -108,18 +108,18 @@ last required numerical gate.
 
 ## Final release
 
-A final version (no prerelease suffix) is built the same way once every required gate in the manifest is closed. The builder refuses it otherwise. For 0.1.0 (2026-12-09):
+A final version (no prerelease suffix) is built the same way once every required gate in the manifest is closed. The builder refuses it otherwise. For 0.2.0 (2026-12-12; 0.1.0 on 2026-12-09 the same way):
 
 ```sh
-python3 tools/package_release.py --version 0.1.0 --ref COMMIT --output OUT-A --metal
-python3 tools/package_release.py --version 0.1.0 --ref COMMIT --output OUT-B --metal
-cmp OUT-A/nnjava-0.1.0-maven.zip OUT-B/nnjava-0.1.0-maven.zip      # reproducible: identical bytes
-python3 tools/verify_release.py --bundle OUT-A/nnjava-0.1.0-maven.zip --output OUT-VERIFY --metal
+python3 tools/package_release.py --version 0.2.0 --ref COMMIT --output OUT-A --metal
+python3 tools/package_release.py --version 0.2.0 --ref COMMIT --output OUT-B --metal
+cmp OUT-A/nnjava-0.2.0-maven.zip OUT-B/nnjava-0.2.0-maven.zip      # reproducible: identical bytes
+python3 tools/verify_release.py --bundle OUT-A/nnjava-0.2.0-maven.zip --output OUT-VERIFY --metal
 ```
 
 With `--metal` the builder refuses any skipped test. That includes the real-checkpoint test `GpuLlama31CheckpointHardwareTest`, so supply the Llama 3.1 8B Instruct Q4_K_M checkpoint through Maven, for example `MAVEN_ARGS="-Dnnjava.test.gguf=/path/to/model.gguf"`. `MAVEN_ARGS="-Dmaven.repo.local=..."` keeps the builds in an isolated repository; pass the same repository to the verifier as `--cache-repository`. Don't run the builder under `scripts/with-benchmark-lock.py`: its own lock tests expect no inherited lock. Run it when no other GPU work is active.
 
-The verified ZIP and its `.sha256` are attached to the GitHub release `v0.1.0`, tagged at `COMMIT`. Consumers install it with `python3 install.py` after the Vectrix 5.0.0, DynamisGPU 2.0.0 and DynamisMLKernels 0.1.0 bundles.
+The verified ZIP and its `.sha256` are attached to the GitHub release `v0.2.0`, tagged at `COMMIT`. Consumers install it with `python3 install.py` after the Vectrix 5.0.0, DynamisGPU 2.1.0 and DynamisMLKernels 0.2.0 bundles.
 
 ## CI and publication
 
