@@ -20,7 +20,7 @@
     "<scratch>/m2/org/dynamisengine/dynamis-gpu-kernels/2.0.0/dynamis-gpu-kernels-2.0.0.jar": "5b63f61cfaa50b9f08339fc5d1f304c55f7e1fdf7f96374bce9dfb1e03138d09",
     "<scratch>/m2/org/dynamisengine/dynamis-gpu-metal/2.0.0/dynamis-gpu-metal-2.0.0.jar": "eb952e29b059b2bb69dbbbab3a6709615ef9f450d2f38aec3b4601e9c58ba379"
   },
-  "fixtures": "~/actions-runner/fixtures/nnjava-q4-long",
+  "fixtures": "$NNJAVA_Q4_LONG_FIXTURES",
   "passed": true,
   "failures": [],
   "results": [
