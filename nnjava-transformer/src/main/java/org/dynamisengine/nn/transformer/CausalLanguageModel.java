@@ -674,6 +674,7 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
         private RecordedExecution recording;
         private Tensor tokenInput;
         private int recordingTokens, recordings, runs;
+        private long recordingGeneration;
         private long length;
         private boolean closed, failed;
 
@@ -800,6 +801,9 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
                         closeRecording();
                     }
                     paged.prepare(Math.toIntExact(next));
+                    if (recording != null && paged.poolGeneration() != recordingGeneration) {
+                        closeRecording();   // the pools were replaced (grown): the recording binds the old ones
+                    }
                 }
                 Tensor result;
                 if (options.recordDecode() && length > 0) {
@@ -811,10 +815,14 @@ public final class CausalLanguageModel extends AbstractModule implements UnaryMo
                     if (recording == null) {
                         recording = model.context.record(() -> model.compute(tokenInput, null, caches));
                         recordingTokens = paged.reservedTokens();
+                        recordingGeneration = paged.poolGeneration();
                         recordings++;
                     }
                     if (recordingTokens != paged.reservedTokens()) {
                         throw new IllegalStateException("Recording page domain changed");
+                    }
+                    if (recordingGeneration != paged.poolGeneration()) {
+                        throw new IllegalStateException("Recording bound to replaced KV pools");
                     }
                     recording.run(Math.toIntExact(length));
                     runs++;

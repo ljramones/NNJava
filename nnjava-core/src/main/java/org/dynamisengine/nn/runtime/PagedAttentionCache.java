@@ -34,6 +34,12 @@ public final class PagedAttentionCache implements AutoCloseable {
         return state.reservedTokens();
     }
 
+    /** The provider's pool generation ({@link PagedAttentionState#poolGeneration()}). */
+    public long poolGeneration() {
+        ensureOpen();
+        return state.poolGeneration();
+    }
+
     public void prepare(int nextLength) {
         ensureOpen();
         if (context.activeTape() != null) {
