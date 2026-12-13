@@ -11,6 +11,15 @@ public interface PagedAttentionState extends AutoCloseable {
 
     int reservedTokens();
 
+    /**
+     * How many times the provider's KV pools have been replaced, for example grown by reallocating and copying them
+     * (Phase 2b). Work recorded while this had another value binds pools that no longer exist: a replayer re-records.
+     * Providers whose pools never change keep the default, 0.
+     */
+    default long poolGeneration() {
+        return 0;
+    }
+
     Completion attend(int layer, int position, KernelTensor query, KernelTensor key, KernelTensor value, KernelTensor output);
 
     void reset();

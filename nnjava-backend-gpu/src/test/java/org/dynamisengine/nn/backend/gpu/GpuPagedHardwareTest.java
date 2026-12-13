@@ -371,6 +371,51 @@ class GpuPagedHardwareTest {
      * request reserved and released first (so the request runs on other physical pages): every logit is the same bits, plain
      * or recorded. A recorded session records every decode step afresh (C2.4 bakes the key count into a recorded step).
      */
+    /**
+     * Phase 2b gate, replay across a KV growth: a recorded decode session whose pools grow mid-decode re-records (its
+     * recording bound the old pools) and returns the logits of the same session without growth, step for step.
+     */
+    @Test
+    void recordedDecodeReRecordsAfterThePoolsGrowAndKeepsTheBits() throws Exception {
+        var backend = new GpuBackend(device(), GpuMode.THROUGHPUT);
+        var definition = CausalLanguageModel.builder().vocabularySize(19).modelWidth(8).blockCount(2).contextLength(70)
+                .attention(a -> a.queryHeads(2).keyValueHeads(1)).feedForward(f -> f.hiddenWidth(12)).seed(17).define();
+        try (var cpu = ExecutionContext.cpu(); var context = ExecutionContext.create(backend)) {
+            try (var original = definition.build(cpu); var model = definition.build(context, ParameterInitialization.ZEROS)) {
+                StateDict.capture(original).applyTo(model);
+                model.training(false);
+                int[] prompt = new int[30];
+                Arrays.fill(prompt, 2);
+                try (var input = context.tensor(prompt, Shape.of(1, 30)); var token = context.tensor(new int[]{3}, Shape.of(1, 1));
+                     var plain = model.newSession(1, InferenceOptions.pagedFp16().withRecordedDecode());
+                     var grown = model.newSession(1, InferenceOptions.pagedFp16().withRecordedDecode());
+                     var a = plain.prefill(input); var b = grown.prefill(input)) {
+                    assertArrayEquals(a.toFloatArray(), b.toFloatArray());
+                    var pagedField = grown.getClass().getDeclaredField("paged");
+                    pagedField.setAccessible(true);
+                    var cache = pagedField.get(grown);
+                    var stateField = cache.getClass().getDeclaredField("state");
+                    stateField.setAccessible(true);
+                    var state = (GpuPagedAttention) stateField.get(cache);
+                    long generation = state.poolGeneration();
+                    for (int length = 31; length <= 70; length++) {
+                        if (length == 40) {   // mid-page, between recordings: only the guard can force a re-record here
+                            state.growPools(2 * state.poolPages());
+                            assertEquals(generation + 1, state.poolGeneration());
+                        }
+                        try (var x = plain.decode(token); var y = grown.decode(token)) {
+                            assertArrayEquals(x.toFloatArray(), y.toFloatArray(), "length " + length);
+                        }
+                    }
+                    assertEquals(plain.replayStats().recordings() + 1, grown.replayStats().recordings(),
+                            "one re-record for the growth");
+                    assertEquals(plain.replayStats().runs(), grown.replayStats().runs());
+                }
+            }
+            empty(context, backend);
+        }
+    }
+
     @Test
     void reproducibleDecodeRunsC24AndReservedCapacityDoesNotChangeTheBits() throws Exception {
         int[] prompt = new int[20], forced = new int[40], longer = new int[100];

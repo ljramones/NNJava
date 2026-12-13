@@ -120,6 +120,23 @@ final class GpuPagedAttention implements PagedAttentionState {
     }
 
     @Override
+    public long poolGeneration() {
+        open();
+        return cache.poolGeneration();
+    }
+
+    /** Grows the pools to {@code pages} (DynamisMLKernels' realloc-and-copy); the pool generation advances. */
+    java.time.Duration growPools(int pages) {
+        open();
+        return cache.grow(pages);
+    }
+
+    int poolPages() {
+        open();
+        return cache.config().pages();
+    }
+
+    @Override
     public Completion attend(int layer, int position, KernelTensor query, KernelTensor key, KernelTensor value, KernelTensor output) {
         open();
         int time = Math.toIntExact(query.layout().shape().dimension(2));

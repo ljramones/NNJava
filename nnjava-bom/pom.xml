@@ -10,7 +10,7 @@
         <nnjava.version>0.2.0-SNAPSHOT</nnjava.version>
         <vectrix.version>5.0.0</vectrix.version>
         <dynamisgpu.version>2.1.0</dynamisgpu.version>
-        <dynamismlkernels.version>0.2.0</dynamismlkernels.version>
+        <dynamismlkernels.version>0.2.1-SNAPSHOT</dynamismlkernels.version>
         <jackson.version>2.21.9</jackson.version>
     </properties>
     <dependencyManagement>
