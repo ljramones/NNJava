@@ -146,6 +146,11 @@ def measure(args, parser):
         if hashlib.sha256(args.gguf.read_bytes()).hexdigest() != quantized["weights"]["sha256"]:
             parser.error("GGUF bytes differ from the quantized reference")
     references = {v: args.quantized_reference if v in QUANTIZED_VARIANTS else args.reference for v in variants}
+    # Every worker reports every reference case, in order (the quantized reference has the same prompts): an empty or
+    # partial case list is a validation failure, not a vacuous pass.
+    expected_lengths = [case["prompt_tokens"] for case in floating["cases"]]
+    if not expected_lengths:
+        parser.error("The reference has no cases")
     reference_hashes = {v: hashlib.sha256(p.read_bytes()).hexdigest() for v, p in references.items()}
     weight_hashes = {v: quantized["weights"]["sha256"] if v in QUANTIZED_VARIANTS else floating["files"]["model.safetensors"] for v in variants}
     paths = {v: classpath(args.repository, v) for v in variants}
@@ -184,6 +189,7 @@ def measure(args, parser):
         weight_format = "gguf-q4_0" if variant in QUANTIZED_VARIANTS else "safetensors-fp32"
         if (actual != expected or data["reference_metadata_sha256"] != reference_hashes[variant]
                 or data["weight_format"] != weight_format or data["weight_sha256"] != weight_hashes[variant]
+                or [c["prompt_tokens"] for c in data["cases"]] != expected_lengths
                 or any(not c["correctness"]["passed"] for c in data["cases"])):
             raise ValueError(f"Worker identity or validation mismatch: {variant}")
         return data
