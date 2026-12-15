@@ -77,6 +77,6 @@ jobs:
           path: ${{ runner.temp }}/q4-fp16-long/
 
   hardware:
-    uses: ljramones/DynamisGPU/.github/workflows/ci.yml@d911aeb8eaf6d4997f5cfc15c9b11ffe2a8f2cc5
+    uses: ljramones/DynamisGPU/.github/workflows/ci.yml@5b6fa5aca7b4ec802b8e55369e2f97198ba012e3
     with:
-      gpu_tools_ref: d911aeb8eaf6d4997f5cfc15c9b11ffe2a8f2cc5
+      gpu_tools_ref: 5b6fa5aca7b4ec802b8e55369e2f97198ba012e3
