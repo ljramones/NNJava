@@ -82,8 +82,11 @@ def main():
     tests = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
     for path in source.glob("*/target/surefire-reports/TEST-*.xml"):
         suite = ET.parse(path).getroot()
-        for key in tests: tests[key] += int(suite.get(key, 0))
-    if not tests["tests"] or tests["failures"] or tests["errors"]:
+        if any(suite.get(key) is None for key in tests):
+            raise ValueError(f"Surefire report without its counts: {path}")
+        for key in tests: tests[key] += int(suite.get(key))
+    # Executed tests, not reported ones: an all-skipped build has no passing test evidence (guards fail closed).
+    if tests["tests"] - tests["skipped"] <= 0 or tests["failures"] or tests["errors"]:
         raise ValueError("Candidate build has no passing test evidence")
     if args.metal and tests["skipped"]: raise ValueError("Native candidate qualification must not skip tests")
     shutil.copyfile(source / "LICENSE", bundle / "LICENSE")

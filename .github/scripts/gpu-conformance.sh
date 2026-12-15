@@ -13,13 +13,19 @@ if [[ "$backend" == lavapipe ]]; then
   vulkaninfo --summary | grep -E 'deviceName|driverInfo'
 fi
 
+# Reports count only if this run wrote them (newer than the marker): the Apple job runs metal, then moltenvk, in one
+# workspace, and a run that matches nothing leaves the previous backend's reports in place.
+marker=$(mktemp)
+trap 'rm -f "$marker"' EXIT
 mvn -B -ntp -pl nnjava-backend-gpu -am "-Pgpu,$profile" "${loader[@]}" \
   '-Dtest=*HardwareTest' -Dsurefire.failIfNoSpecifiedTests=false test
 # A missing backend profile must not turn a hardware run into a successful empty suite.
-python3 - <<'PYTHON'
+python3 - "$marker" <<'PYTHON'
 from pathlib import Path
+import sys
 import xml.etree.ElementTree as ET
-reports = Path("nnjava-backend-gpu/target/surefire-reports").glob("TEST-*HardwareTest.xml")
+since = Path(sys.argv[1]).stat().st_mtime_ns
+reports = [p for p in Path("nnjava-backend-gpu/target/surefire-reports").glob("TEST-*HardwareTest.xml") if p.stat().st_mtime_ns > since]
 cases = [case for report in reports for case in ET.parse(report).iter("testcase")]
 executed = sum(case.find("skipped") is None for case in cases)
 overflow = [case for case in cases if case.get("classname", "").endswith(".GpuBatchedGradientHardwareTest")
@@ -33,8 +39,11 @@ verified_sums = {c.get("name") for c in cases if c.get("classname", "").endswith
 if verified_sums != sum_cases:
     raise SystemExit(f"Missing SUM order checks: {sum_cases - verified_sums}")
 print("SUM route regressions passed: exact 0, throughput 1 (two additions to the adapter suite)")
-if not executed:
-    raise SystemExit("No NNJava hardware test executed")
+# Every backend and mode executed 116 of 117 adapter tests (CI run 49127115447, 2026-12-13): fewer means lost coverage
+# (a skipped profile, a removed suite), not a pass. Raise the floor when tests are added.
+MINIMUM_EXECUTED = 116
+if executed < MINIMUM_EXECUTED:
+    raise SystemExit(f"Only {executed} of {len(cases)} NNJava hardware tests executed in this run (minimum {MINIMUM_EXECUTED})")
 print(f"Executed {executed} of {len(cases)} NNJava adapter tests")
 PYTHON
 
