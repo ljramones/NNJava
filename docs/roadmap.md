@@ -180,6 +180,39 @@ The generic generation engine, tokenizer interfaces, format readers, adaptation
 mechanisms, and evaluation tools belong in this library. Applications retain their
 model choices, content, templates, recipes, and product behavior.
 
+### Dynamic tokenization
+
+The [concept](concept/NNJava-Dynamic-Tokenization-Concept.md) explains the training hypothesis and the X15 evidence.
+The [architecture](architecture/NNJava-Dynamic-Tokenization-Architecture.md) defines the interfaces between projects.
+The [detailed roadmap proposal](roadmap/NNJava-Dynamic-Tokenization-Roadmap.md) gives the evidence and decision criteria for each phase.
+
+NNJava proposes to train a Java completion model that groups recurring subwords in the visible prompt
+and predicts ordinary token IDs. The output vocabulary stays fixed. BurrToken owns the grouping algorithm.
+NNJava owns the composer, supervision, model weights, position convention and export. The pilot can use
+verified plans from a pinned BurrToken research build and run entirely in NNJava.
+
+All phases below are proposed. DT0 requires a separate decision from Larry. The X15a–X15c position counts
+motivate the study. Available X15d frozen-model evidence and open questions belong in the DT0 review.
+A favorable X15d result is optional.
+
+| Phase | Lead | Prerequisite and exit evidence |
+| --- | --- | --- |
+| DT0 · Research decision | NNJava | Review the X15 evidence and its limits. Define the workload, resource ceiling, quality criteria and stopping rules before deciding whether to proceed. |
+| DT1 · Prompt plan | BurrToken | After DT0, deliver a versioned reference planner and reproducible prompt-only fixtures with exact expansion to base IDs. |
+| DT2 · Data and baseline | NNJava | After DT0, pin the ordinary tokenizer and dataset identity. Freeze project-disjoint splits, cuts, labels and masks, and establish a repeatable ordinary model baseline. Runs alongside DT1. |
+| DT3 · Composer and training correctness | NNJava | Join DT1 and DT2. Verify causal isolation, label alignment, gradients for repeated groups, packed-example isolation, zero-budget identity and checkpoint resumption. |
+| DT4 · Paired pilot | NNJava | After DT3, compare ordinary training, composer-only adaptation, joint training with request-local groups, and joint training with a fixed dictionary. Use matched targets and decide whether to continue. |
+| DT5 · Confirmation | NNJava with BurrToken | Advance only after a favorable DT4 decision. Use a pinned producer to plan fresh prompts from held-out projects and confirm quality, cost and the selected policy. |
+| DT6 · Model handoff | NNJava | After DT5 confirms a candidate, reload the model, composer and manifest without training state. Deliver the bundle, pinned planner identity and reference plans, positions, vectors and logits to EI. |
+| DT7 · EI qualification | ExpressoInference (EI) | First required EI execution. Use DT6 and a compatible BurrToken runtime planner to verify numerical agreement, replay, request isolation and ordinary-path regressions. |
+| DT8 · System value and release decision | EI with NNJava and BurrToken | After DT7, measure matched end-to-end cost at accepted quality. Decide supported configurations, release scope and rollback. |
+| DT9 · Growing sessions (optional) | BurrToken and EI with NNJava | After DT8 technical evidence, BurrToken T6 and compatible EI Phase 7 prefix reuse, qualify append behavior, edits and KV reuse separately. NNJava owns any retraining. |
+
+For supported distribution, publish and verify the BurrToken planner first. Pin that release in NNJava
+and EI, recheck the NNJava export, then qualify EI against the exact distribution candidate. Make the
+compatible EI version available before advertising the model. Planner publication, model distribution
+and EI adoption each need their own decision. Keep the ordinary model and runtime pins for rollback.
+
 ## Feature catalog
 
 Statuses describe individual capabilities, so a working primitive does not imply
