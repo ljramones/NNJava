@@ -44,11 +44,12 @@ final class BurrTokenTokenizer implements Tokenizer {
         this.reference = reference;
         this.vocabulary = reference.vocabulary();
         this.eos = vocabulary.eosTokenId().orElseThrow();
-        this.provenance = Map.copyOf(provenance);
+        this.provenance = java.util.Collections.unmodifiableSortedMap(new java.util.TreeMap<>(provenance)); // stable key order
     }
 
     static BurrTokenTokenizer load(Profile profile, Path file) throws IOException {
-        String version = org.dynamisengine.burrtoken.Tokenizer.libraryVersion().orElse("unknown");
+        var artifact = artifact();
+        String version = artifact.remove("library_version");
         if (!QUALIFIED_VERSION.equals(version)) {
             throw new IOException("BurrToken " + version + " is not the qualified " + QUALIFIED_VERSION);
         }
@@ -75,7 +76,7 @@ final class BurrTokenTokenizer implements Tokenizer {
             provenance.put("profile", profile.name());
             provenance.put("library", "org.dynamisengine:burrtoken");
             provenance.put("library_version", version);
-            provenance.putAll(artifact());
+            provenance.putAll(artifact);
             provenance.put("definition_id", burr.definitionId());
             provenance.put("tokenizer_file_sha256", fileHash);
             provenance.put("encoder_path", burr.encoderPath().name());
@@ -196,9 +197,17 @@ final class BurrTokenTokenizer implements Tokenizer {
         }
     }
 
-    /** The BurrToken artifact actually loaded: its location's SHA-256 and recorded source revision. */
+    /**
+     * The BurrToken artifact actually loaded: its version, its location's SHA-256 and its recorded source revision.
+     * BurrToken's libraryVersion() reads the package's Implementation-Version, which Java defines only on the class
+     * path; in a named or automatic module it is empty, so the version then comes from the loaded JAR's own manifest.
+     * The source of the version is recorded; nothing is inferred from a file or module name.
+     */
     private static Map<String, String> artifact() {
         var result = new LinkedHashMap<String, String>();
+        var packaged = org.dynamisengine.burrtoken.Tokenizer.libraryVersion();
+        result.put("library_version", packaged.orElse("unknown"));
+        result.put("library_version_source", packaged.isPresent() ? "package" : "unavailable");
         try {
             var source = org.dynamisengine.burrtoken.Tokenizer.class.getProtectionDomain().getCodeSource();
             Path location = source == null ? null : Path.of(source.getLocation().toURI());
@@ -206,8 +215,14 @@ final class BurrTokenTokenizer implements Tokenizer {
                 result.put("library_artifact_sha256", sha256(Files.readAllBytes(location)));
                 try (var jar = new JarFile(location.toFile())) {
                     var manifest = jar.getManifest();
-                    String revision = manifest == null ? null : manifest.getMainAttributes().getValue("Burr-Source-Revision");
+                    var attributes = manifest == null ? null : manifest.getMainAttributes();
+                    String revision = attributes == null ? null : attributes.getValue("Burr-Source-Revision");
+                    String declared = attributes == null ? null : attributes.getValue("Implementation-Version");
                     result.put("library_source_revision", revision == null ? "unrecorded" : revision);
+                    if (packaged.isEmpty() && declared != null) {
+                        result.put("library_version", declared);
+                        result.put("library_version_source", "jar-manifest");
+                    }
                 }
                 return result;
             }
