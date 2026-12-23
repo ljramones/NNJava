@@ -26,6 +26,7 @@
         <vectrix.version>5.0.0</vectrix.version>
         <dynamisgpu.version>2.1.0</dynamisgpu.version>
         <dynamismlkernels.version>0.2.1-SNAPSHOT</dynamismlkernels.version>
+        <burrtoken.version>2.0.0</burrtoken.version>
         <vectrix.classifier></vectrix.classifier>
         <nn.jvm.args></nn.jvm.args>
         <junit.version>5.11.0</junit.version>
@@ -39,6 +40,7 @@
         <module>nnjava-generation</module>
         <module>nnjava-formats</module>
         <module>nnjava-tokenizers</module>
+        <module>nnjava-tokenizers-burrtoken</module>
         <module>nnjava-data</module>
         <module>nnjava-io</module>
         <module>nnjava-pretrained</module>
@@ -73,6 +75,16 @@
                 <groupId>org.dynamisengine</groupId>
                 <artifactId>nnjava-tokenizers</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dynamisengine</groupId>
+                <artifactId>nnjava-tokenizers-burrtoken</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dynamisengine</groupId>
+                <artifactId>burrtoken</artifactId>
+                <version>${burrtoken.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>

@@ -11,6 +11,7 @@
         <vectrix.version>5.0.0</vectrix.version>
         <dynamisgpu.version>2.1.0</dynamisgpu.version>
         <dynamismlkernels.version>0.2.1-SNAPSHOT</dynamismlkernels.version>
+        <burrtoken.version>2.0.0</burrtoken.version>
         <jackson.version>2.21.9</jackson.version>
     </properties>
     <dependencyManagement>
@@ -44,6 +45,16 @@
                 <groupId>org.dynamisengine</groupId>
                 <artifactId>nnjava-tokenizers</artifactId>
                 <version>${nnjava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dynamisengine</groupId>
+                <artifactId>nnjava-tokenizers-burrtoken</artifactId>
+                <version>${nnjava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dynamisengine</groupId>
+                <artifactId>burrtoken</artifactId>
+                <version>${burrtoken.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.dynamisengine</groupId>
