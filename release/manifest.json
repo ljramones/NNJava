@@ -8,6 +8,7 @@
     "vectrix": "5.0.0",
     "dynamisgpu": "2.1.0",
     "dynamismlkernels": "0.2.1",
+    "burrtoken": "2.0.0",
     "jackson": "2.21.9",
     "parent": "1.0.1"
   },
@@ -60,6 +61,12 @@
       "directory": "nnjava-tokenizers",
       "packaging": "jar",
       "jpms": "org.dynamisengine.nn.tokenizers"
+    },
+    {
+      "artifact": "nnjava-tokenizers-burrtoken",
+      "directory": "nnjava-tokenizers-burrtoken",
+      "packaging": "jar",
+      "jpms": "org.dynamisengine.nn.tokenizers.burrtoken"
     },
     {
       "artifact": "nnjava-data",
@@ -137,6 +144,15 @@
       "nnjava-backend-gpu"
     ],
     "nnjava-tokenizers": [
+      "nnjava-core",
+      "nnjava-nn",
+      "nnjava-transformer",
+      "nnjava-training",
+      "nnjava-data",
+      "nnjava-backend-vectrix",
+      "nnjava-backend-gpu"
+    ],
+    "nnjava-tokenizers-burrtoken": [
       "nnjava-core",
       "nnjava-nn",
       "nnjava-transformer",
