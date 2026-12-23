@@ -141,6 +141,9 @@ class BurrTokenProviderTest {
             var provenance = candidate.provenance();
             assertEquals("burrtoken", provenance.get("provider"));
             assertEquals("2.0.0", provenance.get("library_version"));
+            // Surefire runs on the class path, where the package carries the version; the module-path route records jar-manifest.
+            assertEquals("package", provenance.get("library_version_source"));
+            assertEquals(List.copyOf(new java.util.TreeSet<>(provenance.keySet())), List.copyOf(provenance.keySet()), "stable key order");
             assertEquals(profile.definitionId(), provenance.get("definition_id"));
             assertEquals(profile.fileSha256(), provenance.get("tokenizer_file_sha256"));
             // The invented vocabulary does not fit BurrToken's packed layout, so it takes the reference path; the real
