@@ -85,7 +85,7 @@ examples module, integration tests, and optional benchmarks/GPU adapters. The
 | Pretrained IO | Independent mapped GGUF v3/safetensors readers, checked local shard indexes, explicit weight names/transposes/ties, bounded tensor staging, and optional F16/BF16 storage expansion. |
 | Transformers | Configurable multi-layer causal decoders, MHA/MQA/GQA, masks/RoPE, feed-forward variants, norms/tied readouts, and independent prefill/decode cache sessions. |
 | Generation | Token-based single-sequence generation, Vectrix host sampling, top-k/top-p, penalties, stops, streaming, cancellation, and processed log probabilities. |
-| Optional text | Independent tokenizer SPI, complete byte alphabet/BPE, GPT-2 files and a checked Hugging Face ByteLevel subset, special-token metadata, and incremental UTF-8 decoding. |
+| Optional text | Independent tokenizer SPI, complete byte alphabet/BPE, GPT-2 files and a checked Hugging Face ByteLevel subset, special-token metadata, and incremental UTF-8 decoding. An optional BurrToken 2.0.0 provider gives the same IDs for the pinned SmolLM2-135M profile. |
 
 Tests include independent numerical references, gradient checks, nonlinear XOR
 training, caller-defined transformer training, exact checkpoint resume, cached
@@ -245,6 +245,7 @@ new coordinates.
 - [Convolution, pooling, and CNN examples](docs/cnn-guide.md)
 - [RNN, LSTM, GRU, and recurrent state](docs/recurrent-guide.md)
 - [Generation and optional byte-level tokenizers](docs/generation-guide.md)
+- [Optional BurrToken tokenizer provider](docs/burrtoken-provider.md)
 - [Implemented module migration and GPU foundation](docs/module-migration.md)
 - [Implementation roadmap and status](docs/roadmap.md)
 - [LLM capabilities and delivery milestones](docs/llm-roadmap.md)
