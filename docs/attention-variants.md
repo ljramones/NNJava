@@ -1,0 +1,85 @@
+# Attention variants
+
+Status of the attention and Transformer-variant work on `feature/attention-variants`. Everything listed as implemented is
+a CPU reference built from NNJava's differentiable operations, so it trains with the existing tape. No GPU (Metal)
+kernels have been written for these variants yet.
+
+## Implemented
+
+| Mechanism | Source | NNJava | Notes |
+|---|---|---|---|
+| Scaled dot-product, multi-head, MQA, GQA | Vaswani et al. 2017; Shazeer 2019; Ainslie et al. 2023 | `Attention`, `MultiHeadAttention` | Existing. MQA and GQA through `kvHeads`. |
+| Paged attention | Kwon et al. 2023 | `PagedAttentionCache`, `GpuPagedAttention` | Existing, CPU and GPU. |
+| Additive | Bahdanau, Cho and Bengio 2015 | `AdditiveAttention` | `vᵀ tanh(W_q q + W_k k)`. |
+| Multiplicative | Luong, Pham and Manning 2015 | `MultiplicativeAttention` | Dot and general scores, optionally scaled. |
+| Cross-attention | Vaswani et al. 2017 | `CrossAttention` | Memory keys and values are projected once and reused. |
+| Multi-head latent attention | DeepSeek-V2, 2024 | `LatentAttention` | Decoupled RoPE. Decoding caches only the latent and the shared RoPE key. |
+| Sliding window | Beltagy et al. 2020; Jiang et al. 2023 | `Masks.slidingWindow`, `Masks.band` | |
+| Sparse Transformer | Child et al. 2019 | `Masks.sparseTransformer` | Strided and fixed patterns, either component or their union. |
+| Longformer | Beltagy, Peters and Cohan 2020 | `Masks.longformer` | Band plus global positions. |
+| BigBird | Zaheer et al. 2020 | `Masks.bigBird` | Block window, global blocks and seeded random blocks. |
+| Reformer LSH | Kitaev, Kaiser and Levskaya 2020 | `Masks.lsh` | Random-rotation hashing over several rounds. Exact same-bucket attention, without the sorted-chunk approximation. |
+| Top-k selection | | `Masks.topK` | Ties go to the earlier key. |
+| DeepSeek Sparse Attention indexer | DeepSeek-V3.2-Exp, 2025 | `LightningIndexer` | `I(t,s) = Σ_j w(t,j) ReLU(q(t,j)·k(s))`. The KL warm-up loss is the caller's. |
+| Linear Transformer | Katharopoulos et al. 2020 | `LinearAttention.attend`, `LinearAttention.State` | Associative, masked and recurrent forms, with the elu+1 feature map. |
+| Performer (FAVOR+) | Choromanski et al. 2021 | `LinearAttention.Performer` | Positive random features, optionally block-orthogonal. |
+| Linformer | Wang et al. 2020 | `LinformerAttention` | Sequence projections shared across heads, optional key-value sharing. |
+| Gated linear attention | Yang et al. 2024 | `FastWeightMemory`, `GATED_LINEAR` | Per-key-channel decay. |
+| DeltaNet, Gated DeltaNet | Schlag, Irie and Schmidhuber 2021; Yang, Kautz and Hatamizadeh 2024 | `FastWeightMemory`, `DELTA` and `GATED_DELTA` | |
+| Falcon fast weight attention | Zhang et al. 2026, arXiv 2608.27763, §4 | `FastWeightMemory`, `FALCON_1`, `FALCON_2`, `FALCON_1A`, `FALCON_2A` | Next-latent pairing `(k_{t−1}, v_t)` with normalized step sizes. |
+
+The sparse patterns are masks passed to `Attention.scaledDotProduct` as `allowed`. They decide exactly which keys each
+query sees, but the attention is still computed densely, so they save no memory or time. Block-sparse execution
+belongs to the GPU work.
+
+`FastWeightMemory` and `LinearAttention.State` are recurrent scans built from differentiable operations. They are
+reference forms, not chunk-parallel kernels.
+
+## Verification
+
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 15 tests.
+- Each mechanism is compared with an independent double-precision reference written from its paper.
+- Gradients are checked against central finite differences.
+- Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
+  gives the same result as one call.
+- Every test checks that no tensor outlives its use.
+- `TransformerTest` still passes, unchanged.
+
+## Not yet implemented
+
+- **Sparse.** Native Sparse Attention.
+- **Linear.**
+  - Random Feature Attention needs sine and cosine operations, which NNJava does not have.
+  - Falcon-3, the sliding-window mini-batch update.
+  - Chunk-parallel forms of the recurrences.
+- **Exact-efficient.** FlashAttention 1, 2 and 3 (tiled online softmax, a CPU reference followed by Metal), and ring
+  attention emulated across devices.
+- **Structural.** Axial attention, Swin windows, squeeze-and-excitation and spatial attention, graph attention (GAT),
+  attention sinks, relative-position biases and hierarchical attention.
+- **Looped architectures.** None yet; see the next section.
+- **Metal kernels** in DynamisMLKernels and DynamisGPU.
+
+## Looped architectures: sources
+
+All twelve requested papers were found on arXiv under the requested names and dates. Their equations still have to be
+checked against each PDF before implementation.
+
+| Architecture | arXiv | Official code | Specified fully enough to implement |
+|---|---|---|---|
+| LOOM | 2610.01153 | Linked, but the link returned 404 | Partly: the routers are underspecified |
+| Block Recursive Transformers | 2610.24998 | None | Yes: a schedule over standard blocks |
+| LoopFold | 2610.35556 | None | The algorithm yes, the configuration partly |
+| ARLoop | 2611.05234 | Yes, MIT | Partly from the paper; fully with the code |
+| Loopback Transformer | 2611.07226 | Yes, MIT | Yes |
+| Looped causal encoder–decoder | 2611.13378 | None | Partly |
+| MoLo | 2611.41582 | None | Partly. It is a text-to-image flow model, not a language model. |
+| Final-Loop Mixtures | 2612.04683 | None | Yes |
+| LoopBit | 2612.15928 | None | Partly. It is a distillation of Qwen3.5-4B. |
+| DeltaLoop | 2612.22671 | None | Mostly |
+| Orthogonal Looped Transformer | 2612.24410 | None | Yes, except initialization |
+| HelixLoop | 2612.24497 | None | Partly |
+
+Two further papers came up while answering questions:
+- **Graph-Looped Transformer** (arXiv 2612.23876) runs a complete graph of decoder blocks over several cycles, joined
+  by feed-forward edge messages. Its code is public.
+- **Falcon** (arXiv 2608.27763) is implemented above.
