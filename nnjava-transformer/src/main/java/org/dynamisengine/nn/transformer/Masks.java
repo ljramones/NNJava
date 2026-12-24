@@ -42,6 +42,18 @@ public final class Masks {
      * Causal sliding-window attention (as in Mistral and Longformer's causal form): each query sees itself and the
      * {@code window - 1} keys before it. Returns [queries,keys].
      */
+    /**
+     * StreamingLLM's pattern (Xiao, Tian, Chen, Han and Lewis, "Efficient Streaming Language Models with Attention
+     * Sinks", 2024): each query sees the first {@code sinks} keys and its {@code window} most recent keys, itself
+     * included, and nothing after it. Shape [1,1,queries,keys].
+     */
+    public static Tensor streaming(ExecutionContext context, int queries, int keys, long queryOffset, int sinks, int window) {
+        if (sinks < 0 || window <= 0) {
+            throw new IllegalArgumentException("Streaming attention needs sinks >= 0 and a positive window");
+        }
+        return build(context, queries, keys, queryOffset, (query, key) -> key <= query && (key < sinks || query - key < window));
+    }
+
     public static Tensor slidingWindow(ExecutionContext context, int queries, int keys, long queryOffset, int window) {
         if (window <= 0) {
             throw new IllegalArgumentException("Sliding window must be positive");

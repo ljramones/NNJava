@@ -754,4 +754,70 @@ class AttentionVariantsTest {
             }
         }
     }
+
+    @Test
+    void streamingMaskKeepsSinksAndARecentWindow() {
+        try (var c = ExecutionContext.cpu()) {
+            assertMask(expected(4, 12, 8, (q, k) -> k <= q && (k < 2 || q - k < 3)), Masks.streaming(c, 4, 12, 8, 2, 3));
+            assertMask(expected(5, 5, 0, (q, k) -> k <= q), Masks.streaming(c, 5, 5, 0, 0, 5));
+            assertThrows(IllegalArgumentException.class, () -> Masks.streaming(c, 2, 2, 0, 1, 0));
+            assertEquals(0, c.liveAllocations());
+        }
+    }
+
+    @Test
+    void alibiAndSinkLogitsBiasTheSoftmaxAsDefined() {
+        double[] eight = BiasedAttention.alibiSlopes(8), six = BiasedAttention.alibiSlopes(6);
+        for (int h = 0; h < 8; h++) assertEquals(Math.pow(2, -(h + 1)), eight[h], 0);
+        assertArrayEquals(new double[]{Math.pow(2, -2), Math.pow(2, -4), Math.pow(2, -6), Math.pow(2, -8), Math.pow(2, -1), Math.pow(2, -3)}, six, 0);
+
+        int heads = 2, time = 5, d = 3;
+        var random = new Random(19);
+        float[] q = uniform(random, heads * time * d, -1, 1), k = uniform(random, heads * time * d, -1, 1), v = uniform(random, heads * time * d, -1, 1);
+        float[] sinks = {0.7f, -1.2f};
+        Shape s = Shape.of(1, heads, time, d);
+        double[] slopes = BiasedAttention.alibiSlopes(heads);
+        double[] expected = new double[heads * time * d];
+        for (int h = 0; h < heads; h++) {
+            for (int i = 0; i < time; i++) {
+                double[] w = new double[i + 1];
+                double total = Math.exp(sinks[h]);
+                for (int j = 0; j <= i; j++) {
+                    double score = 0;
+                    for (int x = 0; x < d; x++) score += q[(h * time + i) * d + x] * k[(h * time + j) * d + x];
+                    w[j] = Math.exp(score / Math.sqrt(d) - slopes[h] * (i - j));
+                    total += w[j];
+                }
+                for (int x = 0; x < d; x++) {
+                    double sum = 0;
+                    for (int j = 0; j <= i; j++) sum += w[j] / total * v[(h * time + j) * d + x];
+                    expected[(h * time + i) * d + x] = sum;
+                }
+            }
+        }
+        try (var c = ExecutionContext.cpu()) {
+            try (var qt = c.tensor(q, s); var kt = c.tensor(k, s); var vt = c.tensor(v, s); var st = c.tensor(sinks, Shape.of(heads));
+                 var causal = Masks.causal(c, time, time, 0); var bias = BiasedAttention.alibi(c, heads, time, time, 0);
+                 var out = BiasedAttention.attend(qt, kt, vt, bias, causal, st);
+                 var plain = BiasedAttention.attend(qt, kt, vt, null, causal, null);
+                 var reference = Attention.scaledDotProduct(qt, kt, vt, null, true)) {
+                float[] actual = out.toFloatArray();
+                for (int i = 0; i < expected.length; i++) assertEquals(expected[i], actual[i], 1e-5, "element " + i);
+                assertArrayEquals(reference.toFloatArray(), plain.toFloatArray(), 1e-6f, "no bias and no sinks is ordinary attention");
+                try (var shifted = BiasedAttention.alibi(c, heads, 2, time, 3)) {
+                    float[] values = shifted.toFloatArray();
+                    assertEquals((float) (-slopes[1] * (4 - 1)), values[(1 * 2 + 1) * time + 1], 1e-7f, "query offsets shift ALiBi distances");
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        try (var c = ExecutionContext.cpu()) {
+            GradientChecks.check(c, new float[][]{q.clone(), k.clone(), v.clone(), sinks.clone()}, new Shape[]{s, s, s, Shape.of(heads)}, args -> {
+                try (var causal = Masks.causal(c, time, time, 0); var bias = BiasedAttention.alibi(c, heads, time, time, 0);
+                     var out = BiasedAttention.attend(args.get(0), args.get(1), args.get(2), bias, causal, args.get(3)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
 }

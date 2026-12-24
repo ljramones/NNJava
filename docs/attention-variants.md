@@ -26,6 +26,9 @@ kernels have been written for these variants yet.
 | Linformer | Wang et al. 2020 | `LinformerAttention` | Sequence projections shared across heads, optional key-value sharing. |
 | Gated linear attention | Yang et al. 2024 | `FastWeightMemory`, `GATED_LINEAR` | Per-key-channel decay. |
 | DeltaNet, Gated DeltaNet | Schlag, Irie and Schmidhuber 2021; Yang, Kautz and Hatamizadeh 2024 | `FastWeightMemory`, `DELTA` and `GATED_DELTA` | |
+| Attention sinks (learned) | OpenAI gpt-oss, 2025 | `BiasedAttention.attend`, `sinks` | A per-head logit in the softmax denominator that carries no value. |
+| StreamingLLM | Xiao et al. 2024 | `Masks.streaming` | The first n keys plus a recent window. |
+| ALiBi | Press, Smith and Lewis 2022 | `BiasedAttention.alibi`, `alibiSlopes` | Slopes follow the authors' code, including head counts that are not powers of two. Any additive bias can go through `BiasedAttention`. |
 | Falcon fast weight attention | Zhang et al. 2026, arXiv 2608.27763, §4 | `FastWeightMemory`, `FALCON_1`, `FALCON_2`, `FALCON_1A`, `FALCON_2A` | Next-latent pairing `(k_{t−1}, v_t)` with normalized step sizes. |
 
 The sparse patterns are masks passed to `Attention.scaledDotProduct` as `allowed`. They decide exactly which keys each
@@ -37,7 +40,7 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 15 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 17 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
@@ -55,7 +58,7 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
 - **Exact-efficient.** FlashAttention 1, 2 and 3 (tiled online softmax, a CPU reference followed by Metal), and ring
   attention emulated across devices.
 - **Structural.** Axial attention, Swin windows, squeeze-and-excitation and spatial attention, graph attention (GAT),
-  attention sinks, relative-position biases and hierarchical attention.
+  T5-style bucketed relative-position biases and hierarchical attention.
 - **Looped architectures.** None yet; see the next section.
 - **Metal kernels** in DynamisMLKernels and DynamisGPU.
 
