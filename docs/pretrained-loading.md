@@ -115,11 +115,11 @@ try (var tokenizer = TokenizerAssets.gpt2(
 
 `TokenizerAssets` is in `org.dynamisengine.nn.tokenizers`. GPT-2 loading decodes its
 reversible byte alphabet, checks contiguous IDs and causal ranked merges, and
-uses the JDK Unicode GPT-2-style boundary regex. Defaults register
+encodes with BurrToken's `gpt-2` splitting family. Defaults register
 `<|endoftext|>` as BOS/EOS; `Options.noSpecialTokens()` or explicit `Options`
 support other byte-BPE vocabularies. Special recognition and BOS/EOS insertion
-still require `EncodeOptions`. The `gpt2-files` provider accepts exactly
-`vocabulary` and `merges` paths through `TokenizerProviders.create`.
+still require `EncodeOptions`. The former `gpt2-files` provider was removed with
+NNJava's own encoder; load the same files with `TokenizerAssets.gpt2`.
 
 `TokenizerAssets.huggingFace(path, options)` accepts a checked `tokenizer.json`
 subset: BPE with ByteLevel pre-tokenization/decoding, optionally preceded by
@@ -131,6 +131,15 @@ matches, and template post-processors. It does not read `tokenizer_config.json`,
 chat templates, SentencePiece, or Llama tokenizer rules. Match vocabulary size,
 token IDs, control policy, Unicode behavior, and model configuration in the consumer.
 HF imports can declare a sparse byte alphabet; unavailable input bytes fail explicitly.
+
+Both loaders check the file's structure, then hand BurrToken 2.0.0 a byte-level
+definition: ByteLevel alone selects BurrToken's `gpt-2` family, individual Digits
+then ByteLevel its `smollm` family. The file itself is not pinned here. Instead,
+`provenance()` records the BurrToken definition identity computed at load, so a
+run can show exactly which tokenizer encoded its data. To require one exact file
+and definition, use the pinned [`burrtoken` provider](burrtoken-provider.md)
+profile. For SmolLM2-135M the built-in loader produces the qualified definition
+`burr.bpe.v1:846a403d…`.
 
 ## Verification and next milestone
 

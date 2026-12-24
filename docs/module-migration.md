@@ -39,6 +39,8 @@ in the CPU starter; tokenizers remain an explicit optional dependency. The
 `nnjava-formats` parses mapped GGUF/safetensors without model or numerical modules;
 IO and tokenizers now depend on formats, which uses Jackson Core 2.21.9. Minimal
 IO/tokenizer module paths therefore include formats and `com.fasterxml.jackson.core`.
+Tokenizers also encode with BurrToken, so tokenizer module paths include the
+`org.dynamisengine.burrtoken` release JAR (an automatic module with no dependencies).
 Generation-only consumers still need neither. See [pretrained loading](pretrained-loading.md).
 `nnjava-pretrained` is an optional family-adapter artifact, outside the convenience
 starter. Its standard Llama path uses IO/transformer public contracts without a

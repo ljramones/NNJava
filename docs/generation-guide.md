@@ -126,10 +126,12 @@ Imports come from `org.dynamisengine.nn.tokenizers`. The default vocabulary maps
 the 256 byte values to IDs 0–255. Supply `.byteTokenIds(...)` for another byte-ID
 mapping, then ordered `.merge(leftId,rightId,resultId)` rules and special tokens.
 All IDs must form one contiguous vocabulary. Merge components must be base bytes
-or earlier results; duplicate IDs/byte pieces/pairs are rejected. Lowest merge rank
-wins, with leftmost occurrences breaking ties. A vocabulary piece is not an excuse
-to bypass the merge sequence. There is no unknown-byte token: the full alphabet
-encodes every valid Unicode scalar string. Unpaired UTF-16 surrogates are rejected.
+or earlier results; duplicate IDs/byte pieces/pairs are rejected. The builder hands
+the result to [BurrToken](burrtoken-provider.md) 2.0.0 as a byte-level definition,
+and BurrToken does the encoding: lowest merge rank wins, with leftmost occurrences
+breaking ties, and a vocabulary piece never bypasses the merge sequence. There is no
+unknown-byte token: the full alphabet encodes every valid Unicode scalar string.
+Unpaired UTF-16 surrogates are rejected.
 
 Special spellings are literal text by default. `EncodeOptions.allowSpecial(...)`
 opts into exact spellings; BOS/EOS are added only when requested. Default decoding
@@ -137,16 +139,22 @@ skips special IDs; `new DecodeOptions(false)` renders them. No punctuation or
 whitespace cleanup is implicit. `TextNormalization.NONE` is the default; NFC/NFKC
 are explicit. Normalization applies to ordinary text, after special recognition.
 
-Default pre-tokenization treats the full ordinary text as a piece. Custom
-`PreTokenizer` implementations and `PreTokenizers.regex(...)` must cover every
-character without empty pieces. `PreTokenizers.gpt2()` supplies a GPT-2-style
-boundary regex using JDK Unicode classes; it does not load a pretrained tokenizer.
+Splitting comes from one of BurrToken's named families, chosen with `.family(...)`:
+`gpt-2` (the default), `smollm` (individual digits, then GPT-2 splitting), `qwen2`
+or `gpt-4o`. Merges never cross the pieces a family produces. NNJava recognizes the
+allowed special spellings and applies normalization itself, then passes the text
+between them to BurrToken. There is no unsplit mode and no custom splitting
+expression: BurrToken accepts only its named families, so NNJava's former
+`PreTokenizer`/`PreTokenizers` API was removed with its own encoder.
+`provenance()` records the encoder, family, BurrToken's definition identity
+computed at build time, the encoder route (VECTOR, SCALAR or REFERENCE) and the
+normalization.
 
 Incremental decoders hold incomplete UTF-8 across token boundaries, emit complete
 characters when available, and replace malformed sequences as Java UTF-8 does.
 `finish()` flushes incomplete trailing bytes; closing alone discards pending text.
-Decoder state is thread-confined. Built-in tokenizers/vocabularies are immutable;
-custom pre-tokenizers must be safe for the application's sharing policy.
+Decoder state is thread-confined. Tokenizers and vocabularies are immutable and
+can be shared.
 
 Text streaming composes with token generation through a callback that appends
 `decoder.accept(token.tokenId())`, followed by `decoder.finish()`. The generation

@@ -19,8 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Opt-in replacement parity on NNJava's verified SmolLM2-135M profile: {@code -Dnnjava.smollm2.tokenizer=PATH} names
  * the pinned tokenizer.json (tools/pretrained/smollm2-135m.json); {@code -Dnnjava.burrtoken.receipts=DIR} writes
- * receipts and the oracle exchange file. Legacy is NNJava's TokenizerAssets.huggingFace(path, Options.gpt2()), the path
- * the fine-tuning consumers use.
+ * receipts and the oracle exchange file. "Legacy" is NNJava's TokenizerAssets.huggingFace(path, Options.gpt2()), the path
+ * the fine-tuning consumers use. Since BurrToken became NNJava's only encoder, that loader encodes with BurrToken too;
+ * parity with the replaced encoder itself is {@link FrozenEncoderParityTest}.
  */
 @EnabledIfSystemProperty(named = "nnjava.smollm2.tokenizer", matches = ".+")
 class SmolLm2ParityTest {
