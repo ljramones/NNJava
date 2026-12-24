@@ -1164,4 +1164,64 @@ class AttentionVariantsTest {
             });
         }
     }
+
+    @Test
+    void swinWindowAttentionFollowsShiftedWindowsAndRelativeBias() {
+        int height = 4, width = 6, features = 4, heads = 2, m = 2, d = features / heads;
+        var random = new Random(25);
+        float[] x = uniform(random, height * width * features, -1, 1);
+        Shape s = Shape.of(1, height, width, features);
+        for (int shift : new int[]{0, 1}) {
+            try (var c = ExecutionContext.cpu()) {
+                try (var swin = new SwinWindowAttention(c, features, heads, m, shift, 71); var grid = c.tensor(x, s); var out = swin.forward(grid)) {
+                    double[][] q = project(x, height * width, features, weight(swin, "query.weight"), weight(swin, "query.bias"), features);
+                    double[][] k = project(x, height * width, features, weight(swin, "key.weight"), weight(swin, "key.bias"), features);
+                    double[][] v = project(x, height * width, features, weight(swin, "value.weight"), weight(swin, "value.bias"), features);
+                    float[] wo = weight(swin, "output.weight"), bo = weight(swin, "output.bias"), table = weight(swin, "relativeBias");
+                    float[] actual = out.toFloatArray();
+                    final int sh = shift;
+                    // region of a shifted coordinate along an axis of the given size, as in the reference code
+                    java.util.function.BiFunction<Integer, Integer, Integer> region = (pos, size) -> sh == 0 ? 0 : pos < size - m ? 0 : pos < size - sh ? 1 : 2;
+                    for (int yq = 0; yq < height; yq++) {
+                        for (int xq = 0; xq < width; xq++) {
+                            // the token at shifted position (yq, xq) came from (yq + shift, xq + shift) and returns there
+                            int origin = Math.floorMod(yq + shift, height) * width + Math.floorMod(xq + shift, width);
+                            float[] concatenated = new float[features];
+                            for (int h = 0; h < heads; h++) {
+                                var weights = new java.util.ArrayList<double[]>();
+                                double max = Double.NEGATIVE_INFINITY;
+                                for (int yk = (yq / m) * m; yk < (yq / m + 1) * m; yk++) {
+                                    for (int xk = (xq / m) * m; xk < (xq / m + 1) * m; xk++) {
+                                        if (!region.apply(yq, height).equals(region.apply(yk, height)) || !region.apply(xq, width).equals(region.apply(xk, width))) continue;
+                                        int keyOrigin = Math.floorMod(yk + shift, height) * width + Math.floorMod(xk + shift, width);
+                                        double score = 0;
+                                        for (int e = 0; e < d; e++) score += q[origin][h * d + e] * k[keyOrigin][h * d + e];
+                                        int index = (yq % m - yk % m + m - 1) * (2 * m - 1) + (xq % m - xk % m + m - 1);
+                                        score = score / Math.sqrt(d) + table[index * heads + h];
+                                        weights.add(new double[]{score, keyOrigin});
+                                        max = Math.max(max, score);
+                                    }
+                                }
+                                double total = 0;
+                                for (double[] w : weights) total += w[0] = Math.exp(w[0] - max);
+                                for (double[] w : weights) for (int e = 0; e < d; e++) concatenated[h * d + e] += (float) (w[0] / total * v[(int) w[1]][h * d + e]);
+                            }
+                            double[] expected = linear(concatenated, 0, features, wo, features);
+                            for (int f = 0; f < features; f++) {
+                                assertEquals(expected[f] + bo[f], actual[origin * features + f], 1e-5, "shift " + shift + " token " + origin);
+                            }
+                        }
+                    }
+                }
+                assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+            }
+        }
+        try (var c = ExecutionContext.cpu(); var swin = new SwinWindowAttention(c, features, heads, m, 1, 72)) {
+            GradientChecks.check(c, new float[][]{x.clone()}, new Shape[]{s}, args -> {
+                try (var out = swin.forward(args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
 }

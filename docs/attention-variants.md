@@ -33,6 +33,7 @@ kernels have been written for these variants yet.
 | StreamingLLM | Xiao et al. 2024 | `Masks.streaming` | The first n keys plus a recent window. |
 | ALiBi | Press, Smith and Lewis 2022 | `BiasedAttention.alibi`, `alibiSlopes` | Slopes follow the authors' code, including head counts that are not powers of two. Any additive bias can go through `BiasedAttention`. |
 | Axial attention | Ho et al. 2019 | `AxialAttention` | Row attention, then column attention, each with its own multi-head attention. |
+| Swin (shifted) window attention | Liu et al. 2021 | `SwinWindowAttention` | M×M windows with a relative-position bias table and a cyclic shift with region masking. Excluded positions are removed outright rather than given −100, which differs by at most e^−100. |
 | Squeeze-and-excitation | Hu, Shen and Sun 2018 | `SqueezeExcitation` | Channel attention over [batch,channels,positions...]. |
 | Graph attention (GAT) | Veličković et al. 2018 | `GraphAttention` | LeakyReLU scores over neighbours from a BOOL adjacency; heads concatenated or averaged. |
 | Falcon fast weight attention | Zhang et al. 2026, arXiv 2608.27763, §4 | `FastWeightMemory`, `FALCON_1`, `FALCON_2`, `FALCON_1A`, `FALCON_2A` | Next-latent pairing `(k_{t−1}, v_t)` with normalized step sizes. |
@@ -46,7 +47,7 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 22 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 23 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
@@ -68,7 +69,7 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
   - Chunk-parallel forms of the recurrences.
 - **Exact-efficient.** The Metal FlashAttention kernel. FlashAttention-3's Hopper-specific asynchrony and FP8 paths
   have no CPU or Metal counterpart.
-- **Structural.** Swin windows, spatial attention (CBAM), T5-style bucketed relative-position biases and hierarchical
+- **Structural.** Spatial attention (CBAM), Swin's patch merging and full hierarchy, T5-style bucketed relative-position biases and hierarchical
   attention.
 - **Looped architectures.** None yet; see the next section.
 - **Metal kernels** in DynamisMLKernels and DynamisGPU.
