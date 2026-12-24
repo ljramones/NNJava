@@ -258,4 +258,91 @@ class AttentionVariantsTest {
                     });
         }
     }
+
+    @Test
+    void latentAttentionWithoutRopeIsAttentionThroughTheLatent() {
+        int features = 6, heads = 2, dh = 3, latent = 4, time = 4;
+        var config = new LatentAttention.Config(features, heads, dh, 0, latent, 0, 10000, false, 0);
+        var random = new Random(3);
+        float[] x = new float[time * features];
+        for (int i = 0; i < x.length; i++) x[i] = (float) random.nextGaussian() * .5f;
+        try (var c = ExecutionContext.cpu(); var mla = new LatentAttention(c, config, 17)) {
+            float[] wq = weight(mla, "queryUp.weight"), wd = weight(mla, "kvDown.weight"), wk = weight(mla, "keyUp.weight"),
+                    wv = weight(mla, "valueUp.weight"), wo = weight(mla, "output.weight");
+            double[][] q = new double[time][], k = new double[time][], v = new double[time][];
+            for (int t = 0; t < time; t++) {
+                q[t] = linear(x, t * features, features, wq, heads * dh);
+                double[] compressed = linear(x, t * features, features, wd, latent);
+                float[] cf = new float[latent];
+                for (int i = 0; i < latent; i++) cf[i] = (float) compressed[i];
+                k[t] = linear(cf, 0, latent, wk, heads * dh);
+                v[t] = linear(cf, 0, latent, wv, heads * dh);
+            }
+            float[] merged = new float[time * heads * dh];
+            for (int h = 0; h < heads; h++) {
+                for (int t = 0; t < time; t++) {
+                    double[] e = new double[t + 1];
+                    double total = 0;
+                    for (int s = 0; s <= t; s++) {
+                        double dot = 0;
+                        for (int d = 0; d < dh; d++) dot += q[t][h * dh + d] * k[s][h * dh + d];
+                        e[s] = Math.exp(dot / Math.sqrt(dh));
+                        total += e[s];
+                    }
+                    for (int d = 0; d < dh; d++) {
+                        double sum = 0;
+                        for (int s = 0; s <= t; s++) sum += e[s] / total * v[s][h * dh + d];
+                        merged[t * heads * dh + h * dh + d] = (float) sum;
+                    }
+                }
+            }
+            try (var xt = c.tensor(x, Shape.of(1, time, features)); var out = mla.forward(xt)) {
+                float[] actual = out.toFloatArray();
+                for (int t = 0; t < time; t++) {
+                    double[] expected = linear(merged, t * heads * dh, heads * dh, wo, features);
+                    for (int f = 0; f < features; f++) assertEquals(expected[f], actual[t * features + f], 2e-5, "t=" + t);
+                }
+            }
+        }
+    }
+
+    @Test
+    void latentAttentionDecodesFromTheLatentCacheAlone() {
+        int features = 8, heads = 2, dh = 4, rope = 2, latent = 3, queryLatent = 5, time = 6;
+        var config = new LatentAttention.Config(features, heads, dh, rope, latent, queryLatent, 10000, true, 0);
+        var random = new Random(4);
+        float[] x = new float[2 * time * features];
+        for (int i = 0; i < x.length; i++) x[i] = (float) random.nextGaussian();
+        try (var c = ExecutionContext.cpu(); var mla = new LatentAttention(c, config, 23);
+             var xt = c.tensor(x, Shape.of(2, time, features)); var full = mla.forward(xt);
+             var cache = new LatentAttention.LatentCache()) {
+            float[] expected = full.toFloatArray();
+            // A prefill of two tokens, then one token at a time.
+            int[] steps = {2, 1, 1, 1, 1};
+            int at = 0;
+            float[] decoded = new float[expected.length];
+            for (int n : steps) {
+                try (var chunk = Ops.slice(xt, 1, at, at + n); var out = mla.decode(chunk, cache, null)) {
+                    float[] values = out.toFloatArray();
+                    for (int b = 0; b < 2; b++) {
+                        System.arraycopy(values, b * n * features, decoded, (b * time + at) * features, n * features);
+                    }
+                }
+                at += n;
+            }
+            assertArrayEquals(expected, decoded, 2e-5f);
+            assertEquals(time, cache.length());
+            assertEquals(latent + rope, cache.valuesPerToken(), "only c_KV and the shared rotated key are cached");
+        }
+        float[] small = new float[3 * features];
+        for (int i = 0; i < small.length; i++) small[i] = (float) random.nextGaussian() * .3f;
+        try (var c = ExecutionContext.cpu(); var mla = new LatentAttention(c, config, 23)) {
+            GradientChecks.check(c, new float[][]{small}, new Shape[]{Shape.of(1, 3, features)}, args -> {
+                try (var out = mla.forward(args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+        assertThrows(IllegalArgumentException.class, () -> new LatentAttention.Config(8, 2, 4, 3, 3, 0, 10000, false, 0));
+    }
 }
