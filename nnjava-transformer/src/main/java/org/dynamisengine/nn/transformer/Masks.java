@@ -54,6 +54,17 @@ public final class Masks {
         return build(context, queries, keys, queryOffset, (query, key) -> key <= query && (key < sinks || query - key < window));
     }
 
+    /**
+     * Visibility of compressed blocks: block j, covering keys {@code [j·block, (j+1)·block)}, is visible to query
+     * position i once complete, {@code (j+1)·block − 1 <= i}. Shape [1,1,queries,blocks].
+     */
+    public static Tensor compressed(ExecutionContext context, int queries, int blocks, int block) {
+        if (block <= 0) {
+            throw new IllegalArgumentException("Block length must be positive");
+        }
+        return build(context, queries, blocks, 0, (query, key) -> (long) (key + 1) * block - 1 <= query);
+    }
+
     public static Tensor slidingWindow(ExecutionContext context, int queries, int keys, long queryOffset, int window) {
         if (window <= 0) {
             throw new IllegalArgumentException("Sliding window must be positive");

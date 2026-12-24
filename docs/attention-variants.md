@@ -21,6 +21,7 @@ kernels have been written for these variants yet.
 | Longformer | Beltagy, Peters and Cohan 2020 | `Masks.longformer` | Band plus global positions. |
 | BigBird | Zaheer et al. 2020 | `Masks.bigBird` | Block window, global blocks and seeded random blocks. |
 | Reformer LSH | Kitaev, Kaiser and Levskaya 2020 | `Masks.lsh` | Random-rotation hashing over several rounds. Exact same-bucket attention, without the sorted-chunk approximation. |
+| Native Sparse Attention | Yuan et al. (DeepSeek) 2025 | `NativeSparseAttention` | Compression, selection and sliding-window branches with sigmoid gates and separate keys and values per branch. The first block and the two most recent are always selected. Only shared blocking is supported (compression block = stride = selection block): the paper's Eq. 9 for differing blocks is printed with an ambiguous sign. φ is a single learned linear map with a position embedding. Training and prefill only, with no decoding cache. |
 | Top-k selection | | `Masks.topK` | Ties go to the earlier key. |
 | DeepSeek Sparse Attention indexer | DeepSeek-V3.2-Exp, 2025 | `LightningIndexer` | `I(t,s) = Σ_j w(t,j) ReLU(q(t,j)·k(s))`. The KL warm-up loss is the caller's. |
 | Linear Transformer | Katharopoulos et al. 2020 | `LinearAttention.attend`, `LinearAttention.State` | Associative, masked and recurrent forms, with the elu+1 feature map. |
@@ -45,7 +46,7 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 21 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 22 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
@@ -59,7 +60,8 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
 
 ## Not yet implemented
 
-- **Sparse.** Native Sparse Attention.
+- **Sparse.** Native Sparse Attention with differing compression and selection blocks (Eq. 9 must be confirmed
+  first), and its decoding cache.
 - **Linear.**
   - Random Feature Attention needs sine and cosine operations, which NNJava does not have.
   - Falcon-3, the sliding-window mini-batch update.

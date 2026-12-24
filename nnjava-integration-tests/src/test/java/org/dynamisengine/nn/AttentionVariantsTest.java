@@ -1032,4 +1032,136 @@ class AttentionVariantsTest {
             }
         }
     }
+
+    /** y_t = x_t Wᵀ (+ b) for every token, W stored [outputs, inputs]. */
+    private static double[][] project(float[] x, int time, int inputs, float[] w, float[] bias, int outputs) {
+        double[][] y = new double[time][];
+        for (int t = 0; t < time; t++) {
+            y[t] = linear(x, t * inputs, inputs, w, outputs);
+            if (bias != null) for (int o = 0; o < outputs; o++) y[t][o] += bias[o];
+        }
+        return y;
+    }
+
+    /** softmax(q·k/√d) v over the listed key positions; zero when none. */
+    private static double[] attendTo(double[] q, int qOffset, double[][] keys, double[][] values, int kvOffset, int d, java.util.List<Integer> positions) {
+        double[] out = new double[d];
+        if (positions.isEmpty()) return out;
+        double[] w = new double[positions.size()];
+        double max = Double.NEGATIVE_INFINITY, total = 0;
+        for (int n = 0; n < w.length; n++) {
+            for (int x = 0; x < d; x++) w[n] += q[qOffset + x] * keys[positions.get(n)][kvOffset + x];
+            w[n] /= Math.sqrt(d);
+            max = Math.max(max, w[n]);
+        }
+        for (int n = 0; n < w.length; n++) total += w[n] = Math.exp(w[n] - max);
+        for (int n = 0; n < w.length; n++) for (int x = 0; x < d; x++) out[x] += w[n] / total * values[positions.get(n)][kvOffset + x];
+        return out;
+    }
+
+    @Test
+    void nativeSparseAttentionCombinesItsThreeGatedBranches() {
+        int time = 10, features = 6, heads = 4, groups = 2, dk = 3, block = 2, selected = 4, window = 3;
+        var config = new NativeSparseAttention.Config(features, heads, groups, dk, block, selected, window);
+        var random = new Random(24);
+        float[] x = uniform(random, time * features, -1, 1);
+        try (var c = ExecutionContext.cpu()) {
+            try (var nsa = new NativeSparseAttention(c, config, 61); var input = c.tensor(x, Shape.of(1, time, features));
+                 var out = nsa.forward(input)) {
+                double[][] q = project(x, time, features, weight(nsa, "query.weight"), null, heads * dk);
+                double[][] kc = project(x, time, features, weight(nsa, "keyCompress.weight"), null, groups * dk);
+                double[][] vc = project(x, time, features, weight(nsa, "valueCompress.weight"), null, groups * dk);
+                double[][] ks = project(x, time, features, weight(nsa, "keySelect.weight"), null, groups * dk);
+                double[][] vs = project(x, time, features, weight(nsa, "valueSelect.weight"), null, groups * dk);
+                double[][] kw = project(x, time, features, weight(nsa, "keyWindow.weight"), null, groups * dk);
+                double[][] vw = project(x, time, features, weight(nsa, "valueWindow.weight"), null, groups * dk);
+                double[][] gates = project(x, time, features, weight(nsa, "gate.weight"), weight(nsa, "gate.bias"), heads * 3);
+                float[] phiK = weight(nsa, "compressKeys.weight"), phiV = weight(nsa, "compressValues.weight");
+                float[] posK = weight(nsa, "keyPosition"), posV = weight(nsa, "valuePosition");
+                int blocks = time / block;
+                // compressed keys and values per block, laid out [block][group*dk] like the token projections
+                double[][] ck = new double[blocks][groups * dk], cv = new double[blocks][groups * dk];
+                for (int j = 0; j < blocks; j++) {
+                    for (int g = 0; g < groups; g++) {
+                        float[] fk = new float[block * dk], fv = new float[block * dk];
+                        for (int r = 0; r < block; r++) {
+                            for (int e = 0; e < dk; e++) {
+                                fk[r * dk + e] = (float) (kc[j * block + r][g * dk + e] + posK[r * dk + e]);
+                                fv[r * dk + e] = (float) (vc[j * block + r][g * dk + e] + posV[r * dk + e]);
+                            }
+                        }
+                        double[] a = linear(fk, 0, block * dk, phiK, dk), b = linear(fv, 0, block * dk, phiV, dk);
+                        System.arraycopy(a, 0, ck[j], g * dk, dk);
+                        System.arraycopy(b, 0, cv[j], g * dk, dk);
+                    }
+                }
+                int[][][][] chosen = nsa.selectedBlocks(input);
+                double[] merged = new double[time * heads * dk];
+                for (int i = 0; i < time; i++) {
+                    int current = i / block;
+                    for (int g = 0; g < groups; g++) {
+                        // independent ranking: group-summed compression probabilities over complete blocks
+                        var visibleBlocks = new java.util.ArrayList<Integer>();
+                        for (int j = 0; j < blocks && (j + 1) * block - 1 <= i; j++) visibleBlocks.add(j);
+                        double[] importance = new double[visibleBlocks.size()];
+                        for (int h = g * (heads / groups); h < (g + 1) * (heads / groups); h++) {
+                            double[] s = new double[importance.length];
+                            double max = Double.NEGATIVE_INFINITY, total = 0;
+                            for (int j = 0; j < s.length; j++) {
+                                for (int e = 0; e < dk; e++) s[j] += q[i][h * dk + e] * ck[j][g * dk + e];
+                                s[j] /= Math.sqrt(dk);
+                                max = Math.max(max, s[j]);
+                            }
+                            for (int j = 0; j < s.length; j++) total += s[j] = Math.exp(s[j] - max);
+                            for (int j = 0; j < s.length; j++) importance[j] += s[j] / total;
+                        }
+                        var expectedBlocks = new java.util.TreeSet<Integer>(java.util.List.of(0, current));
+                        if (current > 0) expectedBlocks.add(current - 1);
+                        var ranked = new java.util.ArrayList<>(visibleBlocks);
+                        ranked.sort((a, b) -> Double.compare(importance[b], importance[a]));
+                        for (int j : ranked) if (expectedBlocks.size() < selected) expectedBlocks.add(j);
+                        var actualBlocks = new java.util.TreeSet<Integer>();
+                        for (int j : chosen[0][g][i]) actualBlocks.add(j);
+                        assertEquals(expectedBlocks, actualBlocks, "query " + i + " group " + g);
+                        assertTrue(actualBlocks.size() <= selected);
+                    }
+                    for (int h = 0; h < heads; h++) {
+                        int g = h / (heads / groups);
+                        var compressedPositions = new java.util.ArrayList<Integer>();
+                        for (int j = 0; j < blocks && (j + 1) * block - 1 <= i; j++) compressedPositions.add(j);
+                        var selectedPositions = new java.util.ArrayList<Integer>();
+                        for (int j : chosen[0][g][i]) for (int s = j * block; s < (j + 1) * block && s <= i; s++) selectedPositions.add(s);
+                        java.util.Collections.sort(selectedPositions);
+                        var windowPositions = new java.util.ArrayList<Integer>();
+                        for (int s = Math.max(0, i - window + 1); s <= i; s++) windowPositions.add(s);
+                        double[] a = attendTo(q[i], h * dk, ck, cv, g * dk, dk, compressedPositions);
+                        double[] b = attendTo(q[i], h * dk, ks, vs, g * dk, dk, selectedPositions);
+                        double[] w = attendTo(q[i], h * dk, kw, vw, g * dk, dk, windowPositions);
+                        for (int e = 0; e < dk; e++) {
+                            merged[i * heads * dk + h * dk + e] = sigmoid(gates[i][h * 3]) * a[e] + sigmoid(gates[i][h * 3 + 1]) * b[e]
+                                    + sigmoid(gates[i][h * 3 + 2]) * w[e];
+                        }
+                    }
+                }
+                float[] wo = weight(nsa, "output.weight"), mergedFloat = new float[merged.length];
+                for (int i = 0; i < merged.length; i++) mergedFloat[i] = (float) merged[i];
+                float[] actual = out.toFloatArray();
+                for (int i = 0; i < time; i++) {
+                    double[] expected = linear(mergedFloat, i * heads * dk, heads * dk, wo, features);
+                    for (int f = 0; f < features; f++) assertEquals(expected[f], actual[i * features + f], 2e-5, "token " + i);
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        // with as many blocks selected as the fixed three cover, selection cannot change under perturbation
+        var smooth = new NativeSparseAttention.Config(features, heads, groups, dk, 2, 3, 2);
+        float[] shortInput = java.util.Arrays.copyOf(x, 6 * features);
+        try (var c = ExecutionContext.cpu(); var nsa = new NativeSparseAttention(c, smooth, 62)) {
+            GradientChecks.check(c, new float[][]{shortInput}, new Shape[]{Shape.of(1, 6, features)}, args -> {
+                try (var out = nsa.forward(args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
 }
