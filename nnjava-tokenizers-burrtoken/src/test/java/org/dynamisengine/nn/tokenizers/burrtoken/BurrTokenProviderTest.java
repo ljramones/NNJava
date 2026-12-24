@@ -37,7 +37,8 @@ class BurrTokenProviderTest {
 
     @Test
     void providerIsRegisteredBesideTheBuiltInProvidersAndChosenOnlyById() {
-        assertTrue(TokenizerProviders.available().containsAll(List.of("burrtoken", "gpt2-files", "utf8-bytes")));
+        assertTrue(TokenizerProviders.available().containsAll(List.of("burrtoken", "utf8-bytes")));
+        assertFalse(TokenizerProviders.available().contains("gpt2-files"), "removed with the old encoder");
     }
 
     @Test
@@ -150,7 +151,9 @@ class BurrTokenProviderTest {
             // profile's packed scalar and vector routes are checked in SmolLm2ParityTest.
             assertEquals(candidate.encoderPath(), provenance.get("encoder_path"));
             assertEquals("REFERENCE", provenance.get("encoder_path"));
-            assertEquals(Map.of(), legacy.provenance(), "the built-in tokenizer records no provenance, as before");
+            // The built-in loader encodes with BurrToken too, and must convert the same file to the same definition.
+            assertEquals("burrtoken", legacy.provenance().get("encoder"));
+            assertEquals(profile.definitionId(), legacy.provenance().get("definition_id"));
         }
     }
 

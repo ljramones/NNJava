@@ -61,6 +61,13 @@ jackson_version = ET.parse(root / "nnjava-bom/pom.xml").getroot().findtext(
     "{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
 if not jackson_version:
     raise SystemExit("The BOM must define jackson.version")
+burrtoken_version = ET.parse(root / "nnjava-bom/pom.xml").getroot().findtext(
+    "{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}burrtoken.version")
+if not burrtoken_version:
+    raise SystemExit("The BOM must define burrtoken.version")
+# nnjava-tokenizers encodes with BurrToken, so every module path that holds it also holds the BurrToken release.
+tokenizers = [artifact("nnjava-tokenizers", nnjava_version),
+              args.repository / f"org/dynamisengine/burrtoken/{burrtoken_version}/burrtoken-{burrtoken_version}.jar"]
 formats = [artifact("nnjava-formats", nnjava_version),
            args.repository / f"com/fasterxml/jackson/core/jackson-core/{jackson_version}/jackson-core-{jackson_version}.jar"]
 run("example.nnjava.formats/example.FormatsConsumer",
@@ -73,7 +80,7 @@ run("example.nnjava.training/example.LibraryConsumer",
 with tempfile.TemporaryDirectory(prefix="nnjava-finetuning-consumer-") as temporary:
     run("example.nnjava.finetuning/example.PretrainedFineTuningConsumer",
         [root / "examples/finetuning-consumer/target/classes", *training, *formats, *numerics,
-         artifact("nnjava-pretrained", nnjava_version), artifact("nnjava-tokenizers", nnjava_version)],
+         artifact("nnjava-pretrained", nnjava_version), *tokenizers],
         "--phase", "self-test", "--model-dir", str(root / "nnjava-integration-tests/src/test/resources/pretrained/tied-llama"), "--output", temporary)
 inference = [artifact(name, nnjava_version) for name in
              ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-backend-vectrix")]
@@ -84,8 +91,8 @@ generation = [artifact(name, nnjava_version) for name in
 run("example.nnjava.generation/example.GenerationConsumer",
     [root / "examples/generation-consumer/target/classes", *generation, *numerics])
 run("example.nnjava.tokenizers/example.TokenizerConsumer",
-    [root / "examples/tokenizer-consumer/target/classes", artifact("nnjava-tokenizers", nnjava_version), *formats])
-pretrained = [artifact(name, nnjava_version) for name in ("nnjava-pretrained", "nnjava-tokenizers", "nnjava-io")]
+    [root / "examples/tokenizer-consumer/target/classes", *tokenizers, *formats])
+pretrained = [artifact("nnjava-pretrained", nnjava_version), *tokenizers, artifact("nnjava-io", nnjava_version)]
 pretrained_arguments = ["--self-test"] if args.pretrained_dir is None else [str(args.pretrained_dir.resolve())]
 if args.pretrained_report:
     pretrained_arguments.append(str(args.pretrained_report.resolve()))

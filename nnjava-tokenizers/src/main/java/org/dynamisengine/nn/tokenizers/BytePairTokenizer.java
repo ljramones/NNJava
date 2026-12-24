@@ -1,24 +1,32 @@
 package org.dynamisengine.nn.tokenizers;
 
+import org.dynamisengine.burrtoken.TokenizerDefinition;
+import org.dynamisengine.burrtoken.TokenizerFailure;
+
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * Ranked byte-level BPE with explicit special-token policy; defaults to a complete byte alphabet.
+ * Byte-level BPE encoded by BurrToken. NNJava owns the vocabulary, the special-token policy (including subsets of
+ * allowed spellings), optional normalization, BOS/EOS framing and decoding; BurrToken owns splitting, under a named
+ * family, and ranked merging. Defaults to a complete byte alphabet and the {@code gpt-2} family.
  */
 public final class BytePairTokenizer implements Tokenizer {
+    /** The splitting families BurrToken 2.0.0 accepts for a byte-level BPE definition. */
+    public static final Set<String> FAMILIES = Set.of("gpt-2", "smollm", "qwen2", "gpt-4o");
+    private static final org.dynamisengine.burrtoken.EncodeOptions ORDINARY = new org.dynamisengine.burrtoken.EncodeOptions(false, false, false);
+    private static final String[] SYMBOLS = byteSymbols();
+
+    private final org.dynamisengine.burrtoken.Tokenizer engine;
     private final Vocabulary vocabulary;
-    private final int[] byteIds;
-    private final List<Rule> rules;
-    private final Map<Long, Integer> ranks;
     private final TextNormalization normalization;
-    private final PreTokenizer preTokenizer;
+    private final Map<String, String> provenance;
+
     private BytePairTokenizer(Builder builder) {
-        byteIds = builder.byteIds.clone();
-        rules = List.copyOf(builder.rules);
+        int[] byteIds = builder.byteIds.clone();
+        var rules = List.copyOf(builder.rules);
         normalization = Objects.requireNonNull(builder.normalization);
-        preTokenizer = Objects.requireNonNull(builder.preTokenizer);
         int alphabetSize = 0;
         for (int id : byteIds) {
             if (id < -1) {
@@ -31,12 +39,13 @@ public final class BytePairTokenizer implements Tokenizer {
         int size = Math.addExact(alphabetSize, Math.addExact(rules.size(), builder.specials.size()));
         byte[][] pieces = new byte[size][];
         var normalPieces = new HashMap<String, Integer>();
-        var ranked = new HashMap<Long, Integer>();
+        var pairs = new HashSet<Long>();
         for (int b = 0; b < 256; b++) {
             if (byteIds[b] >= 0) {
                 define(pieces, byteIds[b], new byte[]{(byte) b}, normalPieces);
             }
         }
+        String[] merges = new String[rules.size()];
         for (int rank = 0; rank < rules.size(); rank++) {
             var rule = rules.get(rank);
             int left = Objects.checkIndex(rule.left, size), right = Objects.checkIndex(rule.right, size);
@@ -46,9 +55,10 @@ public final class BytePairTokenizer implements Tokenizer {
             byte[] merged = Arrays.copyOf(pieces[left], Math.addExact(pieces[left].length, pieces[right].length));
             System.arraycopy(pieces[right], 0, merged, pieces[left].length, pieces[right].length);
             define(pieces, rule.result, merged, normalPieces);
-            if (ranked.put(pair(left, right), rank) != null) {
+            if (!pairs.add((long) left << 32 | Integer.toUnsignedLong(right))) {
                 throw new IllegalArgumentException("Duplicate BPE merge pair");
             }
+            merges[rank] = symbols(pieces[left]) + " " + symbols(pieces[right]);
         }
         builder.specials.forEach((id, text) -> {
             Objects.checkIndex(id, size);
@@ -58,8 +68,27 @@ public final class BytePairTokenizer implements Tokenizer {
             }
             pieces[id] = text.getBytes(StandardCharsets.UTF_8);
         });
-        ranks = Map.copyOf(ranked);
         vocabulary = new Vocabulary(pieces, builder.specials, builder.bos, builder.eos);
+        String[] tokens = new String[size];
+        int[] types = new int[size];
+        for (int id = 0; id < size; id++) {
+            boolean control = vocabulary.isSpecial(id);
+            tokens[id] = control ? builder.specials.get(id) : symbols(pieces[id]);
+            types[id] = control ? 3 : 1;
+        }
+        try {
+            engine = org.dynamisengine.burrtoken.Tokenizer.prepare(
+                    new TokenizerDefinition("gpt2", builder.family, Map.of(), tokens, types, merges, builder.bos, builder.eos));
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalArgumentException("BurrToken refused the tokenizer definition: " + describe(refused), refused);
+        }
+        var record = new TreeMap<String, String>();
+        record.put("encoder", "burrtoken");
+        record.put("family", builder.family);
+        record.put("definition_id", engine.definitionId());
+        record.put("encoder_path", engine.encoderPath().name());
+        record.put("normalization", normalization.name());
+        provenance = Collections.unmodifiableSortedMap(record);
     }
 
     private static void define(byte[][] pieces, int id, byte[] bytes, Map<String, Integer> seen) {
@@ -74,10 +103,6 @@ public final class BytePairTokenizer implements Tokenizer {
         return new Builder();
     }
 
-    private static long pair(int left, int right) {
-        return (long) left << 32 | Integer.toUnsignedLong(right);
-    }
-
     @Override
     public Vocabulary vocabulary() {
         return vocabulary;
@@ -86,6 +111,12 @@ public final class BytePairTokenizer implements Tokenizer {
     @Override
     public TokenDecoder newDecoder(DecodeOptions options) {
         return new Utf8TokenDecoder(vocabulary, options);
+    }
+
+    /** The encoder, family, BurrToken definition identity (computed at load) and encoder route. */
+    @Override
+    public Map<String, String> provenance() {
+        return provenance;
     }
 
     @Override
@@ -119,77 +150,49 @@ public final class BytePairTokenizer implements Tokenizer {
         return result.stream().mapToInt(Integer::intValue).toArray();
     }
 
+    /** Text between allowed specials: normalized here, then split and merged by BurrToken with controls as plain text. */
     private void ordinary(String text, ArrayList<Integer> result) {
         String normalized = normalization.apply(text);
-        int offset = 0;
-        for (String piece : Objects.requireNonNull(preTokenizer.split(normalized))) {
-            if (piece == null || piece.isEmpty() || !normalized.startsWith(piece, offset)) {
-                throw new IllegalArgumentException("Pre-tokenizer pieces do not cover the normalized input");
-            }
-            TextNormalization.requireScalarText(piece);
-            encodePiece(piece.getBytes(StandardCharsets.UTF_8), result);
-            offset = Math.addExact(offset, piece.length());
+        if (normalized.isEmpty()) {
+            return;
         }
-        if (offset != normalized.length()) {
-            throw new IllegalArgumentException("Pre-tokenizer omitted input characters");
+        try {
+            for (int id : engine.encode(normalized, ORDINARY)) {
+                result.add(id);
+            }
+        } catch (IllegalArgumentException refused) {
+            throw new IllegalArgumentException("BurrToken refused the text: " + describe(refused), refused);
         }
     }
 
-    private void encodePiece(byte[] bytes, ArrayList<Integer> output) {
-        if (bytes.length == 0) {
-            return;
+    private static String describe(RuntimeException failure) {
+        if (failure instanceof TokenizerFailure detail) {
+            String place = detail.position() >= 0 ? " at " + detail.unit() + " " + detail.position() : "";
+            return detail.code() + place + ": " + failure.getMessage();
         }
-        int[] ids = new int[bytes.length], previous = new int[bytes.length], next = new int[bytes.length];
-        var queue = new PriorityQueue<Merge>();
-        for (int i = 0; i < bytes.length; i++) {
-            ids[i] = byteIds[bytes[i] & 255];
-            if (ids[i] < 0) {
-                throw new IllegalArgumentException("Tokenizer vocabulary has no token for byte 0x" + Integer.toHexString(bytes[i] & 255));
-            }
-            previous[i] = i - 1;
-            next[i] = i + 1 == bytes.length ? -1 : i + 1;
-        }
-        for (int i = 0; i < bytes.length - 1; i++) {
-            offer(i, i + 1, ids, queue);
-        }
-        while (!queue.isEmpty()) {
-            var merge = queue.remove();
-            int left = merge.left, right = merge.right;
-            if (next[left] != right || ids[left] != merge.leftId || ids[right] != merge.rightId) {
-                continue;
-            }
-            ids[left] = rules.get(merge.rank).result;
-            ids[right] = -1;
-            next[left] = next[right];
-            if (next[left] >= 0) {
-                previous[next[left]] = left;
-            }
-            offer(previous[left], left, ids, queue);
-            offer(left, next[left], ids, queue);
-        }
-        for (int i = 0; i != -1; i = next[i]) {
-            output.add(ids[i]);
-        }
+        return failure.getMessage();
     }
 
-    private void offer(int left, int right, int[] ids, PriorityQueue<Merge> queue) {
-        if (left < 0 || right < 0) {
-            return;
+    private static String symbols(byte[] bytes) {
+        var text = new StringBuilder(bytes.length);
+        for (byte b : bytes) {
+            text.append(SYMBOLS[b & 255]);
         }
-        Integer rank = ranks.get(pair(ids[left], ids[right]));
-        if (rank != null) {
-            queue.add(new Merge(rank, left, right, ids[left], ids[right]));
+        return text.toString();
+    }
+
+    // GPT-2's reversible bytes_to_unicode alphabet, the spelling BurrToken definitions use for byte-level tokens.
+    static String[] byteSymbols() {
+        String[] symbols = new String[256];
+        int extra = 0;
+        for (int b = 0; b < 256; b++) {
+            boolean direct = b >= 33 && b <= 126 || b >= 161 && b <= 172 || b >= 174;
+            symbols[b] = Character.toString(direct ? b : 256 + extra++);
         }
+        return symbols;
     }
 
     private record Rule(int left, int right, int result) {
-    }
-
-    private record Merge(int rank, int left, int right, int leftId, int rightId) implements Comparable<Merge> {
-        public int compareTo(Merge other) {
-            int rankOrder = Integer.compare(rank, other.rank);
-            return rankOrder == 0 ? Integer.compare(left, other.left) : rankOrder;
-        }
     }
 
     public static final class Builder {
@@ -198,7 +201,7 @@ public final class BytePairTokenizer implements Tokenizer {
         private int[] byteIds = java.util.stream.IntStream.range(0, 256).toArray();
         private int bos = -1, eos = -1;
         private TextNormalization normalization = TextNormalization.NONE;
-        private PreTokenizer preTokenizer = PreTokenizers.wholeText();
+        private String family = "gpt-2";
 
         private Builder() {
         }
@@ -241,8 +244,14 @@ public final class BytePairTokenizer implements Tokenizer {
             return this;
         }
 
-        public Builder preTokenizer(PreTokenizer value) {
-            preTokenizer = Objects.requireNonNull(value);
+        /**
+         * BurrToken's splitting family, one of {@link #FAMILIES}; merges never cross the pieces it produces.
+         */
+        public Builder family(String value) {
+            if (!FAMILIES.contains(Objects.requireNonNull(value))) {
+                throw new IllegalArgumentException("Unsupported splitting family " + value + "; supported: " + new TreeSet<>(FAMILIES));
+            }
+            family = value;
             return this;
         }
 

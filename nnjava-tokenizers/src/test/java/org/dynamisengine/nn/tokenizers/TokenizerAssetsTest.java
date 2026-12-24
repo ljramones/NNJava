@@ -67,15 +67,18 @@ class TokenizerAssetsTest {
     }
 
     @Test
-    void fileProviderIsDiscoverableAndUsesTheSameAssets() throws Exception {
+    void gpt2FilesLoadThroughTheAssetsApiAndRecordTheirBurrTokenIdentity() throws Exception {
+        // The gpt2-files provider was removed with the old encoder; the same files load through TokenizerAssets.gpt2.
         Path vocab = vocabulary();
         Path merges = directory.resolve("merges.txt");
         Files.writeString(merges, MERGES);
-        assertTrue(TokenizerProviders.available().contains("gpt2-files"));
-        try (var tokenizer = TokenizerProviders.create("gpt2-files", Map.of("vocabulary", vocab.toString(), "merges", merges.toString()))) {
+        assertFalse(TokenizerProviders.available().contains("gpt2-files"));
+        try (var tokenizer = TokenizerAssets.gpt2(vocab, merges)) {
             assertArrayEquals(new int[]{259}, tokenizer.encode("hello"));
+            assertEquals("burrtoken", tokenizer.provenance().get("encoder"));
+            assertEquals("gpt-2", tokenizer.provenance().get("family"));
+            assertTrue(tokenizer.provenance().get("definition_id").startsWith("burr.bpe.v1:"));
         }
-        assertThrows(IllegalArgumentException.class, () -> TokenizerProviders.create("gpt2-files", Map.of("vocabulary", vocab.toString())));
     }
 
     @Test

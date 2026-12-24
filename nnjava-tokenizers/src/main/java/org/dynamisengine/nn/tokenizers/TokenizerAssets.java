@@ -9,7 +9,8 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * Imports complete GPT-2 byte BPE assets; unsupported tokenizer pipelines fail explicitly.
+ * Imports byte-level BPE assets into BurrToken definitions, checked by BurrToken when loaded; unsupported tokenizer
+ * pipelines fail explicitly. The file's pre-tokenizer selects BurrToken's splitting family.
  */
 public final class TokenizerAssets {
     private TokenizerAssets() {
@@ -44,7 +45,7 @@ public final class TokenizerAssets {
                 rules.add(List.of(pair));
             }
         }
-        return build(vocab, rules, options, Set.of(), PreTokenizers.gpt2(), false);
+        return build(vocab, rules, options, Set.of(), "gpt-2", false);
     }
 
     /**
@@ -56,7 +57,7 @@ public final class TokenizerAssets {
         if (document.get("normalizer") != null || document.get("truncation") != null || document.get("padding") != null) {
             throw new IOException("Tokenizer normalization, truncation and padding require an explicit adapter");
         }
-        var preTokenizer = preTokenizer(document.get("pre_tokenizer"));
+        String family = family(document.get("pre_tokenizer"));
         typed(document.get("decoder"), "ByteLevel", "decoder");
         if (document.get("post_processor") != null) {
             typed(document.get("post_processor"), "ByteLevel", "post_processor");
@@ -101,10 +102,11 @@ public final class TokenizerAssets {
                 rules.add(List.of(JsonDocuments.string(pair.get(0), "left"), JsonDocuments.string(pair.get(1), "right")));
             }
         }
-        return build(vocab, rules, options, special, preTokenizer, true);
+        return build(vocab, rules, options, special, family, true);
     }
 
-    private static PreTokenizer preTokenizer(Object value) throws IOException {
+    /** ByteLevel alone is BurrToken's gpt-2 family; individual Digits then ByteLevel is its smollm family. */
+    private static String family(Object value) throws IOException {
         var fields = JsonDocuments.object(value, "pre_tokenizer");
         if ("Sequence".equals(fields.get("type"))) {
             if (!fields.keySet().equals(Set.of("type", "pretokenizers"))) {
@@ -118,17 +120,18 @@ public final class TokenizerAssets {
             if (!digits.equals(Map.of("type", "Digits", "individual_digits", true))) {
                 throw new IOException("Only individual Digits then ByteLevel is supported");
             }
-            return PreTokenizers.sequence(PreTokenizers.individualDigits(), byteLevel(stages.getLast()));
+            byteLevel(stages.getLast());
+            return "smollm";
         }
-        return byteLevel(value);
+        byteLevel(value);
+        return "gpt-2";
     }
 
-    private static PreTokenizer byteLevel(Object value) throws IOException {
+    private static void byteLevel(Object value) throws IOException {
         var pre = typed(value, "ByteLevel", "pre_tokenizer");
         if (!Boolean.FALSE.equals(pre.get("add_prefix_space")) || !Boolean.TRUE.equals(pre.get("use_regex"))) {
             throw new IOException("Only ByteLevel add_prefix_space=false/use_regex=true is supported");
         }
-        return PreTokenizers.gpt2();
     }
 
     private static boolean nonempty(Object value) {
@@ -174,12 +177,12 @@ public final class TokenizerAssets {
     }
 
     private static BytePairTokenizer build(Map<String, Integer> vocab, List<List<String>> rules, Options options,
-                                           Set<String> addedSpecials, PreTokenizer preTokenizer, boolean allowMissingBytes) throws IOException {
+                                           Set<String> addedSpecials, String family, boolean allowMissingBytes) throws IOException {
         try {
             var specials = new LinkedHashSet<>(addedSpecials);
             specials.addAll(options.specialTokens);
-            var builder = BytePairTokenizer.builder().preTokenizer(preTokenizer);
-            var symbols = byteSymbols();
+            var builder = BytePairTokenizer.builder().family(family);
+            var symbols = BytePairTokenizer.byteSymbols();
             int[] byteIds = new int[256];
             var used = new LinkedHashSet<String>();
             for (int b = 0; b < 256; b++) {
@@ -223,17 +226,6 @@ public final class TokenizerAssets {
             throw new IOException("Vocabulary is missing symbol: " + spelling);
         }
         return id;
-    }
-
-    // GPT-2's reversible bytes_to_unicode alphabet. This is file-format decoding, not Unicode normalization.
-    private static String[] byteSymbols() {
-        String[] symbols = new String[256];
-        int extra = 0;
-        for (int b = 0; b < 256; b++) {
-            boolean direct = b >= 33 && b <= 126 || b >= 161 && b <= 172 || b >= 174;
-            symbols[b] = Character.toString(direct ? b : 256 + extra++);
-        }
-        return symbols;
     }
 
     /**

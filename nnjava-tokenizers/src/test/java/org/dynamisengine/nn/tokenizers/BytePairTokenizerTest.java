@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,9 +59,8 @@ class BytePairTokenizerTest {
 
     @Test
     void digitAndByteLevelStagesComposeWithoutMergingAcrossNumberBoundaries() {
-        assertEquals(List.of("ab", "1", "2", " ", "Ⅳ", "½", "٣"), PreTokenizers.individualDigits().split("ab12 Ⅳ½٣"));
-        var tokenizer = BytePairTokenizer.builder().merge('1', '2', 256)
-                .preTokenizer(PreTokenizers.sequence(PreTokenizers.individualDigits(), PreTokenizers.gpt2())).build();
+        // BurrToken's smollm family: individual digits, then GPT-2 byte-level splitting (was PreTokenizers.sequence).
+        var tokenizer = BytePairTokenizer.builder().merge('1', '2', 256).family("smollm").build();
         assertArrayEquals(new int[]{'1', '2'}, tokenizer.encode("12"));
         assertEquals("ab12 Ⅳ½٣", tokenizer.decode(tokenizer.encode("ab12 Ⅳ½٣")));
     }
@@ -196,17 +194,16 @@ class BytePairTokenizerTest {
     }
 
     @Test
-    void pretokenizersPreserveCoverageAndPreventCrossPieceMerges() {
-        var whole = BytePairTokenizer.builder().merge('a', ' ', 256).merge(256, 'b', 257).build();
-        var split = BytePairTokenizer.builder().merge('a', ' ', 256).merge(256, 'b', 257).preTokenizer(PreTokenizers.gpt2()).build();
-        assertArrayEquals(new int[]{257}, whole.encode("a b"));
+    void familySplittingPreservesCoverageAndPreventsCrossPieceMerges() {
+        // Splitting now always comes from a BurrToken family (default gpt-2). Unsplit text and custom splitting
+        // expressions, which the replaced encoder offered, have no BurrToken equivalent and were removed.
+        var split = BytePairTokenizer.builder().merge('a', ' ', 256).merge(256, 'b', 257).build();
         assertArrayEquals(new int[]{'a', ' ', 'b'}, split.encode("a b"));
         String value = "We're  here!\n中文 １２３ 😀";
         assertEquals(value, split.decode(split.encode(value)));
-        var bad = BytePairTokenizer.builder().preTokenizer(PreTokenizers.regex(Pattern.compile("[a-z]+"))).build();
-        assertThrows(IllegalArgumentException.class, () -> bad.encode("a 1"));
-        assertThrows(IllegalArgumentException.class, () -> BytePairTokenizer.builder().preTokenizer(text -> List.of("a")).build().encode("abc"));
-        assertThrows(IllegalArgumentException.class, () -> BytePairTokenizer.builder().preTokenizer(text -> List.of("")).build().encode("a"));
+        assertThrows(IllegalArgumentException.class, () -> BytePairTokenizer.builder().family("whole-text"));
+        assertEquals("gpt-2", split.provenance().get("family"));
+        assertTrue(split.provenance().get("definition_id").startsWith("burr.bpe.v1:"));
     }
 
     @Test

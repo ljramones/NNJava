@@ -56,13 +56,9 @@ public final class TokenizerConsumer {
             Files.writeString(vocabulary, json);
             Files.writeString(merges, "#version: 0.2\nh e\n");
             try (var tokenizer = TokenizerAssets.gpt2(vocabulary, merges)) {
-                if (!java.util.Arrays.equals(new int[]{256}, tokenizer.encode("he")) || !"hé 😀".equals(tokenizer.decode(tokenizer.encode("hé 😀")))) {
+                if (!java.util.Arrays.equals(new int[]{256}, tokenizer.encode("he")) || !"hé 😀".equals(tokenizer.decode(tokenizer.encode("hé 😀")))
+                        || tokenizer.vocabulary().eosTokenId().orElseThrow() != 257 || !"burrtoken".equals(tokenizer.provenance().get("encoder"))) {
                     throw new AssertionError("Packaged GPT-2 assets failed");
-                }
-            }
-            try (var provider = TokenizerProviders.create("gpt2-files", Map.of("vocabulary", vocabulary.toString(), "merges", merges.toString()))) {
-                if (provider.vocabulary().eosTokenId().orElseThrow() != 257) {
-                    throw new AssertionError("Packaged file provider failed");
                 }
             }
         } finally {
