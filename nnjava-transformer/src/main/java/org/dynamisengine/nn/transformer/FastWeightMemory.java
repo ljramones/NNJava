@@ -9,10 +9,14 @@ import org.dynamisengine.nn.tensor.Tensor;
  * read after the write as {@code o_t = S_tᵀ q_t}. Queries and keys are [batch,heads,time,keyFeatures] (apply any
  * feature map or normalization first) and values [batch,heads,time,valueFeatures]. Step sizes {@code β}, ridge
  * shrinkage {@code λ} and decays {@code α} are per-token inputs, [batch,heads,time,1], produced by the caller's model;
- * {@link Rule#FALCON_2} and {@link Rule#FALCON_2A} take {@code β} per value channel, [batch,heads,time,valueFeatures].
+ * {@link Rule#FALCON_2} and {@link Rule#FALCON_2A} take {@code β} per value channel, [batch,heads,time,valueFeatures],
+ * and {@link Rule#GATED_LINEAR} takes {@code α} per key channel, [batch,heads,time,keyFeatures].
  *
  * <ul>
  * <li>{@link Rule#LINEAR}: {@code S_t = S_{t−1} + k_t v_tᵀ}, unnormalized linear attention.</li>
+ * <li>{@link Rule#GATED_LINEAR}: gated linear attention (Yang, Wang, Shen, Panda and Kim, 2024),
+ * {@code S_t = Diag(α_t) S_{t−1} + k_t v_tᵀ} with {@code α_t ∈ (0,1)} per key channel; the gate's parametrization
+ * ({@code σ(x W₁ W₂ + b)^{1/τ}} in the paper) is the caller's.</li>
  * <li>{@link Rule#DELTA}: DeltaNet (Schlag, Irie and Schmidhuber, 2021),
  * {@code S_t = S_{t−1} − β_t k_t (S_{t−1}ᵀ k_t − v_t)ᵀ}.</li>
  * <li>{@link Rule#GATED_DELTA}: Gated DeltaNet (Yang, Kautz and Hatamizadeh, 2024),
@@ -34,7 +38,7 @@ public final class FastWeightMemory {
     }
 
     public enum Rule {
-        LINEAR, DELTA, GATED_DELTA, FALCON_1, FALCON_2, FALCON_1A, FALCON_2A;
+        LINEAR, GATED_LINEAR, DELTA, GATED_DELTA, FALCON_1, FALCON_2, FALCON_1A, FALCON_2A;
 
         boolean falcon() {
             return this == FALCON_1 || this == FALCON_2 || this == FALCON_1A || this == FALCON_2A;
@@ -68,15 +72,15 @@ public final class FastWeightMemory {
         /**
          * Writes and reads each step in order and returns the outputs [batch,heads,time,valueFeatures].
          *
-         * @param beta  β per token (per value channel for Falcon-2/2A); null for LINEAR
-         * @param gate  λ for Falcon, α for GATED_DELTA, null otherwise
+         * @param beta  β per token (per value channel for Falcon-2/2A); null for LINEAR and GATED_LINEAR
+         * @param gate  λ for Falcon, α for GATED_DELTA and GATED_LINEAR (per key channel), null otherwise
          */
         public Tensor scan(Tensor query, Tensor key, Tensor value, Tensor beta, Tensor gate) {
             Shape q = query.shape(), k = key.shape(), v = value.shape();
             if (q.rank() != 4 || !q.equals(k) || v.rank() != 4 || v.dimension(2) != q.dimension(2)
                     || v.dimension(0) != q.dimension(0) || v.dimension(1) != q.dimension(1)
-                    || (rule == Rule.LINEAR) != (beta == null)
-                    || (rule.falcon() || rule == Rule.GATED_DELTA) != (gate != null)) {
+                    || (rule == Rule.LINEAR || rule == Rule.GATED_LINEAR) != (beta == null)
+                    || (rule.falcon() || rule == Rule.GATED_DELTA || rule == Rule.GATED_LINEAR) != (gate != null)) {
                 throw new IllegalArgumentException("Invalid fast-weight inputs for " + rule);
             }
             long time = q.dimension(2);
@@ -121,6 +125,12 @@ public final class FastWeightMemory {
                 case LINEAR -> {
                     try (Tensor kT = Ops.transpose(k); Tensor outer = Ops.matmul(kT, v)) {
                         return Ops.add(memory, outer);
+                    }
+                }
+                case GATED_LINEAR -> {
+                    try (Tensor kT = Ops.transpose(k); Tensor outer = Ops.matmul(kT, v); Tensor rows = Ops.transpose(gate);
+                         Tensor decayed = Ops.multiply(memory, rows)) {
+                        return Ops.add(decayed, outer);
                     }
                 }
                 case DELTA, GATED_DELTA -> {

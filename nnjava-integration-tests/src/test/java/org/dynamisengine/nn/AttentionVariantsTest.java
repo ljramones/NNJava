@@ -549,10 +549,13 @@ class AttentionVariantsTest {
                     value[j] = v[row * dv + j];
                     b[j] = beta == null ? 0 : beta[row * betaWidth + (perChannel ? j : 0)];
                 }
-                double g = gate == null ? 0 : gate[row];
+                double g = gate == null || rule == FastWeightMemory.Rule.GATED_LINEAR ? 0 : gate[row];
                 switch (rule) {
                     case LINEAR -> {
                         for (int i = 0; i < d; i++) for (int j = 0; j < dv; j++) s[i][j] += key[i] * value[j];
+                    }
+                    case GATED_LINEAR -> {
+                        for (int i = 0; i < d; i++) for (int j = 0; j < dv; j++) s[i][j] = gate[row * d + i] * s[i][j] + key[i] * value[j];
                     }
                     case DELTA, GATED_DELTA -> {
                         double[] predicted = new double[dv];
@@ -609,13 +612,15 @@ class AttentionVariantsTest {
             boolean falcon = rule.name().startsWith("FALCON");
             float[] q = uniform(random, heads * time * d, -1, 1), k = uniform(random, heads * time * d, -1, 1);
             float[] v = uniform(random, heads * time * dv, -1, 1);
-            float[] beta = rule == FastWeightMemory.Rule.LINEAR ? null
+            boolean gatedLinear = rule == FastWeightMemory.Rule.GATED_LINEAR;
+            int gateWidth = gatedLinear ? d : 1;
+            float[] beta = rule == FastWeightMemory.Rule.LINEAR || gatedLinear ? null
                     : uniform(random, heads * time * (perChannel ? dv : 1), falcon ? 0.2 : 0.1, falcon ? 1.8 : 0.9);
             float[] gate = falcon ? uniform(random, heads * time, 0, 0.5)
-                    : rule == FastWeightMemory.Rule.GATED_DELTA ? uniform(random, heads * time, 0.5, 1) : null;
+                    : rule == FastWeightMemory.Rule.GATED_DELTA || gatedLinear ? uniform(random, heads * time * gateWidth, 0.5, 1) : null;
             double[] expected = fastWeightReference(rule, heads, time, d, dv, q, k, v, beta, gate, epsilon);
             Shape qs = Shape.of(1, heads, time, d), vs = Shape.of(1, heads, time, dv);
-            Shape bs = Shape.of(1, heads, time, perChannel ? dv : 1), gs = Shape.of(1, heads, time, 1);
+            Shape bs = Shape.of(1, heads, time, perChannel ? dv : 1), gs = Shape.of(1, heads, time, gateWidth);
             try (var c = ExecutionContext.cpu()) {
                 try (var qt = c.tensor(q, qs); var kt = c.tensor(k, qs); var vt = c.tensor(v, vs);
                      var bt = beta == null ? null : c.tensor(beta, bs); var gt = gate == null ? null : c.tensor(gate, gs);
@@ -643,6 +648,21 @@ class AttentionVariantsTest {
                     GradientChecks.check(c, values, shapes, args -> {
                         try (var state = new FastWeightMemory.State(rule, epsilon);
                              var out = state.scan(args.get(0), args.get(1), args.get(2), args.get(3), args.get(4)); var sq = Ops.square(out)) {
+                            return Ops.sum(sq);
+                        }
+                    });
+                }
+            }
+            if (gatedLinear) {
+                int steps = 3;
+                float[][] values = {uniform(random, heads * steps * d, -1, 1), uniform(random, heads * steps * d, -1, 1),
+                        uniform(random, heads * steps * dv, -1, 1), uniform(random, heads * steps * d, 0.5, 1)};
+                Shape[] shapes = {Shape.of(1, heads, steps, d), Shape.of(1, heads, steps, d), Shape.of(1, heads, steps, dv),
+                        Shape.of(1, heads, steps, d)};
+                try (var c = ExecutionContext.cpu()) {
+                    GradientChecks.check(c, values, shapes, args -> {
+                        try (var state = new FastWeightMemory.State(rule, 0f);
+                             var out = state.scan(args.get(0), args.get(1), args.get(2), null, args.get(3)); var sq = Ops.square(out)) {
                             return Ops.sum(sq);
                         }
                     });
@@ -676,6 +696,61 @@ class AttentionVariantsTest {
             for (int j = 0; j < dv; j++) assertEquals(0, actual[j], 0, "nothing is written at the first step");
             for (int t = 1; t < time; t++) {
                 for (int j = 0; j < dv; j++) assertEquals(v[t * dv + j], actual[t * dv + j], 2e-5, "step " + t);
+            }
+        }
+    }
+
+    @Test
+    void linformerAttendsOverSequenceProjectedKeysAndValues() {
+        int heads = 2, n = 6, k = 3, d = 4;
+        var random = new Random(18);
+        float[] q = uniform(random, heads * n * d, -1, 1), key = uniform(random, heads * n * d, -1, 1), v = uniform(random, heads * n * d, -1, 1);
+        Shape s = Shape.of(1, heads, n, d);
+        for (boolean shared : new boolean[]{false, true}) {
+            try (var c = ExecutionContext.cpu()) {
+                try (var linformer = new LinformerAttention(c, n, k, shared, 31); var qt = c.tensor(q, s); var kt = c.tensor(key, s);
+                     var vt = c.tensor(v, s); var out = linformer.attend(qt, kt, vt, null)) {
+                    assertEquals(shared ? 1 : 2, linformer.namedParameters().size());
+                    float[] e = weight(linformer, "key.weight"), f = weight(linformer, shared ? "key.weight" : "value.weight");
+                    float[] actual = out.toFloatArray();
+                    for (int h = 0; h < heads; h++) {
+                        double[][] pk = new double[k][d], pv = new double[k][d];
+                        for (int r = 0; r < k; r++) {
+                            for (int t = 0; t < n; t++) {
+                                for (int x = 0; x < d; x++) {
+                                    pk[r][x] += e[r * n + t] * key[(h * n + t) * d + x];
+                                    pv[r][x] += f[r * n + t] * v[(h * n + t) * d + x];
+                                }
+                            }
+                        }
+                        for (int t = 0; t < n; t++) {
+                            double[] scores = new double[k];
+                            double max = Double.NEGATIVE_INFINITY, total = 0;
+                            for (int r = 0; r < k; r++) {
+                                for (int x = 0; x < d; x++) scores[r] += q[(h * n + t) * d + x] * pk[r][x];
+                                scores[r] /= Math.sqrt(d);
+                                max = Math.max(max, scores[r]);
+                            }
+                            for (int r = 0; r < k; r++) total += scores[r] = Math.exp(scores[r] - max);
+                            for (int x = 0; x < d; x++) {
+                                double expected = 0;
+                                for (int r = 0; r < k; r++) expected += scores[r] / total * pv[r][x];
+                                assertEquals(expected, actual[(h * n + t) * d + x], 1e-5, "shared=" + shared);
+                            }
+                        }
+                    }
+                    try (var wrong = c.tensor(new float[heads * (n - 1) * d], Shape.of(1, heads, n - 1, d))) {
+                        assertThrows(IllegalArgumentException.class, () -> linformer.attend(wrong, wrong, wrong, null));
+                    }
+                }
+                assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+            }
+            try (var c = ExecutionContext.cpu(); var linformer = new LinformerAttention(c, n, k, shared, 31)) {
+                GradientChecks.check(c, new float[][]{q.clone(), key.clone(), v.clone()}, new Shape[]{s, s, s}, args -> {
+                    try (var out = linformer.attend(args.get(0), args.get(1), args.get(2), null); var sq = Ops.square(out)) {
+                        return Ops.sum(sq);
+                    }
+                });
             }
         }
     }
