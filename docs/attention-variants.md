@@ -9,6 +9,8 @@ kernels have been written for these variants yet.
 | Mechanism | Source | NNJava | Notes |
 |---|---|---|---|
 | Scaled dot-product, multi-head, MQA, GQA | Vaswani et al. 2017; Shazeer 2019; Ainslie et al. 2023 | `Attention`, `MultiHeadAttention` | Existing. MQA and GQA through `kvHeads`. |
+| FlashAttention 1 and 2 (tiling, online softmax) | Dao et al. 2022; Dao 2023 | `TiledAttention.flash` | FlashAttention-2's arrangement: deferred normalization, causal blocks skipped. A CPU reference for the kernels. |
+| Ring attention | Liu, Zaharia and Abbeel 2023 | `TiledAttention.ring` | Emulated: query shards stay put while key-value shards rotate around the ring. |
 | Paged attention | Kwon et al. 2023 | `PagedAttentionCache`, `GpuPagedAttention` | Existing, CPU and GPU. |
 | Additive | Bahdanau, Cho and Bengio 2015 | `AdditiveAttention` | `vᵀ tanh(W_q q + W_k k)`. |
 | Multiplicative | Luong, Pham and Manning 2015 | `MultiplicativeAttention` | Dot and general scores, optionally scaled. |
@@ -43,11 +45,13 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 20 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 21 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
   gives the same result as one call.
+- Tiled and ring attention reproduce exact attention, causal and not, including tilings in which a query row
+  sees no key inside a tile.
 - Axial attention is checked against ordinary multi-head attention over the flattened grid, masked to rows and
   then to columns.
 - Every test checks that no tensor outlives its use.
@@ -60,8 +64,8 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
   - Random Feature Attention needs sine and cosine operations, which NNJava does not have.
   - Falcon-3, the sliding-window mini-batch update.
   - Chunk-parallel forms of the recurrences.
-- **Exact-efficient.** FlashAttention 1, 2 and 3 (tiled online softmax, a CPU reference followed by Metal), and ring
-  attention emulated across devices.
+- **Exact-efficient.** The Metal FlashAttention kernel. FlashAttention-3's Hopper-specific asynchrony and FP8 paths
+  have no CPU or Metal counterpart.
 - **Structural.** Swin windows, spatial attention (CBAM), T5-style bucketed relative-position biases and hierarchical
   attention.
 - **Looped architectures.** None yet; see the next section.

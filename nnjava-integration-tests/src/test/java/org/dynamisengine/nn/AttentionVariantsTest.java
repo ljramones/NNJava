@@ -975,4 +975,61 @@ class AttentionVariantsTest {
             });
         }
     }
+
+    @Test
+    void tiledFlashAndRingAttentionAreExactAttention() {
+        int heads = 2, time = 7, d = 3;
+        var random = new Random(23);
+        float[] q = uniform(random, heads * time * d, -2, 2), k = uniform(random, heads * time * d, -2, 2), v = uniform(random, heads * time * d, -1, 1);
+        Shape s = Shape.of(1, heads, time, d);
+        try (var c = ExecutionContext.cpu()) {
+            try (var qt = c.tensor(q, s); var kt = c.tensor(k, s); var vt = c.tensor(v, s)) {
+                for (boolean causal : new boolean[]{false, true}) {
+                    try (var exact = Attention.scaledDotProduct(qt, kt, vt, null, causal)) {
+                        float[] expected = exact.toFloatArray();
+                        // aligned, misaligned (rows with no key in a tile), single-row and whole-sequence tilings
+                        for (int[] blocks : new int[][]{{2, 2}, {4, 3}, {3, 5}, {1, 1}, {7, 7}, {16, 2}}) {
+                            try (var tiled = TiledAttention.flash(qt, kt, vt, causal, blocks[0], blocks[1])) {
+                                assertArrayEquals(expected, tiled.toFloatArray(), 1e-6f, "causal=" + causal + " blocks " + blocks[0] + "x" + blocks[1]);
+                            }
+                        }
+                    }
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+
+            int devices = 3, shard = 2, length = devices * shard;
+            float[] rq = uniform(random, heads * length * d, -2, 2), rk = uniform(random, heads * length * d, -2, 2), rv = uniform(random, heads * length * d, -1, 1);
+            Shape full = Shape.of(1, heads, length, d);
+            try (var qt = c.tensor(rq, full); var kt = c.tensor(rk, full); var vt = c.tensor(rv, full)) {
+                for (boolean causal : new boolean[]{false, true}) {
+                    var qs = new java.util.ArrayList<Tensor>();
+                    var ks = new java.util.ArrayList<Tensor>();
+                    var vs = new java.util.ArrayList<Tensor>();
+                    for (int i = 0; i < devices; i++) {
+                        qs.add(Ops.slice(qt, 2, i * shard, (i + 1) * shard));
+                        ks.add(Ops.slice(kt, 2, i * shard, (i + 1) * shard));
+                        vs.add(Ops.slice(vt, 2, i * shard, (i + 1) * shard));
+                    }
+                    Tensor[] outputs = TiledAttention.ring(qs, ks, vs, causal);
+                    try (var exact = Attention.scaledDotProduct(qt, kt, vt, null, causal); var joined = Ops.concat(2, outputs)) {
+                        assertArrayEquals(exact.toFloatArray(), joined.toFloatArray(), 1e-6f, "ring, causal=" + causal);
+                    } finally {
+                        for (Tensor output : outputs) output.close();
+                        for (var list : java.util.List.of(qs, ks, vs)) for (Tensor shardTensor : list) shardTensor.close();
+                    }
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        try (var c = ExecutionContext.cpu()) {
+            for (boolean causal : new boolean[]{false, true}) {
+                GradientChecks.check(c, new float[][]{q.clone(), k.clone(), v.clone()}, new Shape[]{s, s, s}, args -> {
+                    try (var out = TiledAttention.flash(args.get(0), args.get(1), args.get(2), causal, 4, 3); var sq = Ops.square(out)) {
+                        return Ops.sum(sq);
+                    }
+                });
+            }
+        }
+    }
 }
