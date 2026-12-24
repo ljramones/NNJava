@@ -445,4 +445,90 @@ class AttentionVariantsTest {
             assertArrayEquals(plain.toFloatArray(), selected.toFloatArray(), 0f);
         }
     }
+
+    private static double elu1(double x) {
+        return x > 0 ? x + 1 : Math.exp(x);
+    }
+
+    @Test
+    void linearAttentionMatchesItsDefinitionAndItsRecurrentForm() {
+        int heads = 2, time = 4, d = 3, dv = 2;
+        var random = new Random(14);
+        float[] q = new float[heads * time * d], k = new float[heads * time * d], v = new float[heads * time * dv];
+        for (int i = 0; i < q.length; i++) { q[i] = (float) random.nextGaussian() * .7f; k[i] = (float) random.nextGaussian() * .7f; }
+        for (int i = 0; i < v.length; i++) v[i] = (float) random.nextGaussian();
+        Shape qs = Shape.of(1, heads, time, d), vs = Shape.of(1, heads, time, dv);
+        var map = LinearAttention.eluPlusOne();
+        for (boolean causal : new boolean[]{false, true}) {
+            double[] expected = new double[heads * time * dv];
+            for (int h = 0; h < heads; h++) {
+                for (int i = 0; i < time; i++) {
+                    double den = 0;
+                    double[] num = new double[dv];
+                    for (int j = 0; j < (causal ? i + 1 : time); j++) {
+                        double kernel = 0;
+                        for (int f = 0; f < d; f++) kernel += elu1(q[(h * time + i) * d + f]) * elu1(k[(h * time + j) * d + f]);
+                        den += kernel;
+                        for (int e = 0; e < dv; e++) num[e] += kernel * v[(h * time + j) * dv + e];
+                    }
+                    for (int e = 0; e < dv; e++) expected[(h * time + i) * dv + e] = num[e] / den;
+                }
+            }
+            try (var c = ExecutionContext.cpu()) {
+                try (var qt = c.tensor(q, qs); var kt = c.tensor(k, qs); var vt = c.tensor(v, vs);
+                     var out = LinearAttention.attend(qt, kt, vt, map, causal)) {
+                float[] actual = out.toFloatArray();
+                for (int i = 0; i < expected.length; i++) assertEquals(expected[i], actual[i], 1e-5, (causal ? "causal " : "") + i);
+                if (causal) {
+                    try (var state = new LinearAttention.State(map); var first = Ops.slice(qt, 2, 0, 1); var firstK = Ops.slice(kt, 2, 0, 1);
+                         var firstV = Ops.slice(vt, 2, 0, 1); var a = state.step(first, firstK, firstV);
+                         var rest = Ops.slice(qt, 2, 1, time); var restK = Ops.slice(kt, 2, 1, time); var restV = Ops.slice(vt, 2, 1, time);
+                         var b = state.step(rest, restK, restV); var joined = Ops.concat(2, a, b)) {
+                        assertArrayEquals(actual, joined.toFloatArray(), 1e-5f, "the recurrent state reproduces causal attention");
+                        assertEquals(time, state.length());
+                    }
+                }
+                }
+                assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+            }
+            try (var c = ExecutionContext.cpu()) {
+                GradientChecks.check(c, new float[][]{q.clone(), k.clone(), v.clone()}, new Shape[]{qs, qs, vs}, args -> {
+                    try (var out = LinearAttention.attend(args.get(0), args.get(1), args.get(2), map, causal); var sq = Ops.square(out)) {
+                        return Ops.sum(sq);
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    void performerFeaturesApproximateSoftmaxAttention() {
+        int heads = 2, time = 5, d = 4;
+        var random = new Random(15);
+        float[] q = new float[heads * time * d], k = new float[heads * time * d], v = new float[heads * time * d];
+        for (int i = 0; i < q.length; i++) {
+            q[i] = (float) random.nextGaussian() * .4f;
+            k[i] = (float) random.nextGaussian() * .4f;
+            v[i] = (float) random.nextGaussian();
+        }
+        Shape s = Shape.of(1, heads, time, d);
+        try (var c = ExecutionContext.cpu(); var qt = c.tensor(q, s); var kt = c.tensor(k, s); var vt = c.tensor(v, s)) {
+            for (boolean orthogonal : new boolean[]{true, false}) {
+                for (boolean causal : new boolean[]{false, true}) {
+                    try (var performer = new LinearAttention.Performer(c, d, 8192, orthogonal, 77);
+                         var approximate = LinearAttention.attend(qt, kt, vt, performer, causal);
+                         var exact = Attention.scaledDotProduct(qt, kt, vt, null, causal)) {
+                        float[] a = approximate.toFloatArray(), e = exact.toFloatArray();
+                        for (int i = 0; i < a.length; i++) {
+                            assertEquals(e[i], a[i], 0.03, "orthogonal=" + orthogonal + " causal=" + causal + " element " + i);
+                        }
+                    }
+                }
+            }
+            try (var performer = new LinearAttention.Performer(c, d, 16, true, 1); var features = performer.apply(qt)) {
+                assertEquals(Shape.of(1, heads, time, 16), features.shape());
+                for (float value : features.toFloatArray()) assertTrue(value > 0, "FAVOR+ features are positive");
+            }
+        }
+    }
 }
