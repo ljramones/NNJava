@@ -820,4 +820,159 @@ class AttentionVariantsTest {
             });
         }
     }
+
+    private static double sigmoid(double x) {
+        return 1 / (1 + Math.exp(-x));
+    }
+
+    @Test
+    void squeezeExcitationRescalesChannelsByTheirGatedMeans() {
+        int batch = 2, channels = 3, hidden = 2, positions = 4;
+        var random = new Random(20);
+        float[] x = uniform(random, batch * channels * positions, -1, 1);
+        Shape s = Shape.of(batch, channels, 2, 2);
+        try (var c = ExecutionContext.cpu()) {
+            try (var se = new SqueezeExcitation(c, channels, hidden, 41); var input = c.tensor(x, s); var out = se.forward(input)) {
+                float[] w1 = weight(se, "reduce.weight"), b1 = weight(se, "reduce.bias"), w2 = weight(se, "expand.weight"), b2 = weight(se, "expand.bias");
+                float[] actual = out.toFloatArray();
+                for (int b = 0; b < batch; b++) {
+                    double[] z = new double[channels];
+                    for (int ch = 0; ch < channels; ch++) {
+                        for (int p = 0; p < positions; p++) z[ch] += x[(b * channels + ch) * positions + p] / positions;
+                    }
+                    double[] h = new double[hidden];
+                    for (int o = 0; o < hidden; o++) {
+                        h[o] = b1[o];
+                        for (int ch = 0; ch < channels; ch++) h[o] += w1[o * channels + ch] * z[ch];
+                        h[o] = Math.max(0, h[o]);
+                    }
+                    for (int ch = 0; ch < channels; ch++) {
+                        double logit = b2[ch];
+                        for (int o = 0; o < hidden; o++) logit += w2[ch * hidden + o] * h[o];
+                        for (int p = 0; p < positions; p++) {
+                            int i = (b * channels + ch) * positions + p;
+                            assertEquals(x[i] * sigmoid(logit), actual[i], 1e-6, "element " + i);
+                        }
+                    }
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        try (var c = ExecutionContext.cpu(); var se = new SqueezeExcitation(c, channels, hidden, 41)) {
+            GradientChecks.check(c, new float[][]{x.clone()}, new Shape[]{s}, args -> {
+                try (var out = se.forward(args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
+
+    @Test
+    void graphAttentionFollowsTheGatEquations() {
+        int nodes = 4, features = 3, heads = 2, outputs = 2;
+        var random = new Random(21);
+        float[] h = uniform(random, nodes * features, -1, 1);
+        boolean[] adjacency = new boolean[nodes * nodes];
+        for (int i = 0; i < nodes; i++) {
+            adjacency[i * nodes + i] = true;
+            adjacency[i * nodes + (i + 1) % nodes] = true;
+            adjacency[((i + 1) % nodes) * nodes + i] = true;
+        }
+        adjacency[0 * nodes + 2] = true; // one directed extra edge
+        for (boolean concatenate : new boolean[]{true, false}) {
+            try (var c = ExecutionContext.cpu()) {
+                try (var gat = new GraphAttention(c, features, outputs, heads, concatenate, 43); var input = c.tensor(h, Shape.of(1, nodes, features));
+                     var adj = c.tensor(adjacency, Shape.of(1, 1, nodes, nodes)); var out = gat.forward(input, adj)) {
+                    float[] w = weight(gat, "weight.weight"), a = weight(gat, "source"), b = weight(gat, "target");
+                    double[][][] wh = new double[heads][nodes][outputs];
+                    for (int hd = 0; hd < heads; hd++) {
+                        for (int i = 0; i < nodes; i++) {
+                            for (int f = 0; f < outputs; f++) {
+                                for (int x = 0; x < features; x++) wh[hd][i][f] += w[(hd * outputs + f) * features + x] * h[i * features + x];
+                            }
+                        }
+                    }
+                    double[][][] result = new double[nodes][heads][outputs];
+                    for (int hd = 0; hd < heads; hd++) {
+                        for (int i = 0; i < nodes; i++) {
+                            double[] e = new double[nodes];
+                            double max = Double.NEGATIVE_INFINITY, total = 0;
+                            for (int j = 0; j < nodes; j++) {
+                                if (!adjacency[i * nodes + j]) continue;
+                                double score = 0;
+                                for (int f = 0; f < outputs; f++) score += a[hd * outputs + f] * wh[hd][i][f] + b[hd * outputs + f] * wh[hd][j][f];
+                                e[j] = score > 0 ? score : 0.2 * score;
+                                max = Math.max(max, e[j]);
+                            }
+                            for (int j = 0; j < nodes; j++) if (adjacency[i * nodes + j]) total += e[j] = Math.exp(e[j] - max);
+                            for (int j = 0; j < nodes; j++) {
+                                if (!adjacency[i * nodes + j]) continue;
+                                for (int f = 0; f < outputs; f++) result[i][hd][f] += e[j] / total * wh[hd][j][f];
+                            }
+                        }
+                    }
+                    float[] actual = out.toFloatArray();
+                    assertEquals(Shape.of(1, nodes, concatenate ? heads * outputs : outputs), out.shape());
+                    for (int i = 0; i < nodes; i++) {
+                        for (int f = 0; f < outputs; f++) {
+                            if (concatenate) {
+                                for (int hd = 0; hd < heads; hd++) {
+                                    assertEquals(result[i][hd][f], actual[(i * heads + hd) * outputs + f], 1e-6, "node " + i);
+                                }
+                            } else {
+                                double mean = 0;
+                                for (int hd = 0; hd < heads; hd++) mean += result[i][hd][f] / heads;
+                                assertEquals(mean, actual[i * outputs + f], 1e-6, "node " + i);
+                            }
+                        }
+                    }
+                }
+                assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+            }
+        }
+        try (var c = ExecutionContext.cpu(); var gat = new GraphAttention(c, features, outputs, heads, true, 43);
+             var adj = c.tensor(adjacency, Shape.of(1, 1, nodes, nodes))) {
+            GradientChecks.check(c, new float[][]{h.clone()}, new Shape[]{Shape.of(1, nodes, features)}, args -> {
+                try (var out = gat.forward(args.get(0), adj); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
+
+    @Test
+    void axialAttentionIsRowThenColumnMaskedSelfAttention() {
+        int height = 2, width = 3, features = 4;
+        var random = new Random(22);
+        float[] x = uniform(random, height * width * features, -1, 1);
+        var config = new MultiHeadAttention.Config(features, 2, 2, false, false, 10_000, 0f);
+        boolean[] sameRow = new boolean[height * width * height * width], sameColumn = new boolean[sameRow.length];
+        for (int p = 0; p < height * width; p++) {
+            for (int q = 0; q < height * width; q++) {
+                sameRow[p * height * width + q] = p / width == q / width;
+                sameColumn[p * height * width + q] = p % width == q % width;
+            }
+        }
+        try (var c = ExecutionContext.cpu()) {
+            try (var axial = new AxialAttention(c, config, 51); var rowReference = new MultiHeadAttention(c, config, 51);
+                 var columnReference = new MultiHeadAttention(c, config, 56); var grid = c.tensor(x, Shape.of(1, height, width, features));
+                 var flat = c.tensor(x, Shape.of(1, height * width, features));
+                 var rowMask = c.tensor(sameRow, Shape.of(1, 1, height * width, height * width));
+                 var columnMask = c.tensor(sameColumn, Shape.of(1, 1, height * width, height * width));
+                 var rows = axial.rows(grid); var expectedRows = rowReference.forward(flat, rowMask, false);
+                 var both = axial.forward(grid); var expectedBoth = columnReference.forward(expectedRows, columnMask, false)) {
+                assertArrayEquals(expectedRows.toFloatArray(), rows.toFloatArray(), 1e-6f, "rows");
+                assertArrayEquals(expectedBoth.toFloatArray(), both.toFloatArray(), 1e-6f, "rows then columns");
+                assertEquals(Shape.of(1, height, width, features), both.shape());
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        try (var c = ExecutionContext.cpu(); var axial = new AxialAttention(c, config, 51)) {
+            GradientChecks.check(c, new float[][]{x.clone()}, new Shape[]{Shape.of(1, height, width, features)}, args -> {
+                try (var out = axial.forward(args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
 }

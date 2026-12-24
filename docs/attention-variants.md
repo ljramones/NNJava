@@ -29,6 +29,9 @@ kernels have been written for these variants yet.
 | Attention sinks (learned) | OpenAI gpt-oss, 2025 | `BiasedAttention.attend`, `sinks` | A per-head logit in the softmax denominator that carries no value. |
 | StreamingLLM | Xiao et al. 2024 | `Masks.streaming` | The first n keys plus a recent window. |
 | ALiBi | Press, Smith and Lewis 2022 | `BiasedAttention.alibi`, `alibiSlopes` | Slopes follow the authors' code, including head counts that are not powers of two. Any additive bias can go through `BiasedAttention`. |
+| Axial attention | Ho et al. 2019 | `AxialAttention` | Row attention, then column attention, each with its own multi-head attention. |
+| Squeeze-and-excitation | Hu, Shen and Sun 2018 | `SqueezeExcitation` | Channel attention over [batch,channels,positions...]. |
+| Graph attention (GAT) | Veličković et al. 2018 | `GraphAttention` | LeakyReLU scores over neighbours from a BOOL adjacency; heads concatenated or averaged. |
 | Falcon fast weight attention | Zhang et al. 2026, arXiv 2608.27763, §4 | `FastWeightMemory`, `FALCON_1`, `FALCON_2`, `FALCON_1A`, `FALCON_2A` | Next-latent pairing `(k_{t−1}, v_t)` with normalized step sizes. |
 
 The sparse patterns are masks passed to `Attention.scaledDotProduct` as `allowed`. They decide exactly which keys each
@@ -40,11 +43,13 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 17 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 20 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
   gives the same result as one call.
+- Axial attention is checked against ordinary multi-head attention over the flattened grid, masked to rows and
+  then to columns.
 - Every test checks that no tensor outlives its use.
 - `TransformerTest` still passes, unchanged.
 
@@ -57,8 +62,8 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
   - Chunk-parallel forms of the recurrences.
 - **Exact-efficient.** FlashAttention 1, 2 and 3 (tiled online softmax, a CPU reference followed by Metal), and ring
   attention emulated across devices.
-- **Structural.** Axial attention, Swin windows, squeeze-and-excitation and spatial attention, graph attention (GAT),
-  T5-style bucketed relative-position biases and hierarchical attention.
+- **Structural.** Swin windows, spatial attention (CBAM), T5-style bucketed relative-position biases and hierarchical
+  attention.
 - **Looped architectures.** None yet; see the next section.
 - **Metal kernels** in DynamisMLKernels and DynamisGPU.
 
