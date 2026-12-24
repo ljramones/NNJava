@@ -345,4 +345,104 @@ class AttentionVariantsTest {
         }
         assertThrows(IllegalArgumentException.class, () -> new LatentAttention.Config(8, 2, 4, 3, 3, 0, 10000, false, 0));
     }
+
+    @Test
+    void lshBucketsFollowReformersHashingRules() {
+        int time = 6, features = 4, heads = 2;
+        var random = new Random(8);
+        float[] v = new float[heads * time * features];
+        for (int i = 0; i < v.length; i++) v[i] = (float) random.nextGaussian();
+        for (int h = 0; h < heads; h++) {
+            int base = h * time * features;
+            for (int f = 0; f < features; f++) {
+                v[base + features + f] = -v[base + f];          // position 1 is the negation of position 0
+                v[base + 3 * features + f] = v[base + f];       // position 3 repeats position 0
+            }
+        }
+        try (var c = ExecutionContext.cpu(); var vectors = c.tensor(v, Shape.of(1, heads, time, features));
+             var one = Masks.lsh(vectors, 8, 1, 5, false); var two = Masks.lsh(vectors, 8, 2, 5, false);
+             var again = Masks.lsh(vectors, 8, 2, 5, false); var causal = Masks.lsh(vectors, 8, 2, 5, true)) {
+            boolean[] m1 = one.toBooleanArray(), m2 = two.toBooleanArray(), mc = causal.toBooleanArray();
+            assertArrayEquals(m2, again.toBooleanArray(), "seeded");
+            for (int h = 0; h < heads; h++) {
+                int row = h * time * time;
+                assertTrue(m2[row + 3 * time] && m2[row + 3], "identical vectors share every bucket");
+                assertFalse(m2[row + time] || m2[row + 1], "x and -x never share a bucket");
+                assertFalse(m2[row + 3 * time + 3], "a position with other keys does not see itself");
+                assertTrue(mc[row], "the first position sees only itself");
+                for (int q = 0; q < time; q++) {
+                    for (int k = 0; k < time; k++) {
+                        int at = row + q * time + k;
+                        if (q != k) {
+                            assertEquals(m2[at], m2[row + k * time + q], "same-bucket attention is symmetric");
+                            assertTrue(!m1[at] || m2[at], "a second round only adds keys");
+                            assertEquals(k < q && m2[at], mc[at], "causal keeps the earlier same-bucket keys");
+                        }
+                    }
+                }
+            }
+            assertThrows(IllegalArgumentException.class, () -> Masks.lsh(vectors, 3, 1, 0, false));
+        }
+    }
+
+    @Test
+    void topKSelectionAndTheLightningIndexer() {
+        int batch = 2, queries = 4, keys = 6, k = 2;
+        long offset = 2;
+        var random = new Random(12);
+        float[] s = new float[batch * queries * keys];
+        for (int i = 0; i < s.length; i++) s[i] = (float) random.nextGaussian();
+        s[3] = s[4]; // a tie goes to the earlier key
+        try (var c = ExecutionContext.cpu(); var scores = c.tensor(s, Shape.of(batch, queries, keys));
+             var mask = Masks.topK(scores, k, true, offset)) {
+            boolean[] m = mask.toBooleanArray();
+            for (int row = 0; row < batch * queries; row++) {
+                int limit = (int) Math.min(keys - 1, offset + row % queries);
+                for (int key = 0; key < keys; key++) {
+                    int better = 0;
+                    for (int other = 0; other <= limit; other++) {
+                        float a = s[row * keys + other], b = s[row * keys + key];
+                        if (a > b || a == b && other < key) better++;
+                    }
+                    assertEquals(key <= limit && better < k, m[row * keys + key], "row " + row + " key " + key);
+                }
+            }
+        }
+        int features = 5, heads = 3, dimension = 2, time = 3;
+        float[] x = new float[time * features];
+        for (int i = 0; i < x.length; i++) x[i] = (float) random.nextGaussian() * .5f;
+        try (var c = ExecutionContext.cpu(); var indexer = new LightningIndexer(c, features, heads, dimension, 31)) {
+            float[] wq = weight(indexer, "query.weight"), wk = weight(indexer, "key.weight"), ww = weight(indexer, "weight.weight");
+            try (var xt = c.tensor(x, Shape.of(1, time, features)); var out = indexer.scores(xt, xt)) {
+                float[] actual = out.toFloatArray();
+                for (int t = 0; t < time; t++) {
+                    double[] q = linear(x, t * features, features, wq, heads * dimension), w = linear(x, t * features, features, ww, heads);
+                    for (int u = 0; u < time; u++) {
+                        double[] kv = linear(x, u * features, features, wk, dimension);
+                        double expected = 0;
+                        for (int j = 0; j < heads; j++) {
+                            double dot = 0;
+                            for (int d = 0; d < dimension; d++) dot += q[j * dimension + d] * kv[d];
+                            expected += w[j] * Math.max(0, dot);
+                        }
+                        assertEquals(expected, actual[t * time + u], 1e-6);
+                    }
+                }
+            }
+            GradientChecks.check(c, new float[][]{x}, new Shape[]{Shape.of(1, time, features)}, args -> {
+                try (var out = indexer.scores(args.get(0), args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+        // With k at least the sequence length, top-k selection is plain causal attention.
+        float[] input = new float[5 * 8];
+        for (int i = 0; i < input.length; i++) input[i] = (float) random.nextGaussian();
+        try (var c = ExecutionContext.cpu(); var attention = new MultiHeadAttention(c, 8, 2, 1, 3);
+             var indexer = new LightningIndexer(c, 8, 2, 4, 5); var xt = c.tensor(input, Shape.of(1, 5, 8));
+             var scores = indexer.scores(xt, xt); var all = Masks.topK(scores, 5, true, 0);
+             var selected = attention.forward(xt, all, true); var plain = attention.forward(xt, null, true)) {
+            assertArrayEquals(plain.toFloatArray(), selected.toFloatArray(), 0f);
+        }
+    }
 }

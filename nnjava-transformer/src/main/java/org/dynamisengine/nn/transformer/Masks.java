@@ -141,6 +141,110 @@ public final class Masks {
         return result;
     }
 
+    /**
+     * Reformer LSH attention buckets (Kitaev, Kaiser and Levskaya, 2020, section 2). {@code vectors} are the shared
+     * query/key vectors, [batch,heads,time,features]. Each round draws a random rotation R [features, buckets/2] from
+     * {@code seed}, per round and head, and hashes {@code h(x) = argmax([xR; -xR])}. A query sees the keys that share
+     * its bucket in any round; with {@code causal}, only keys at or before it. A position sees itself only when it has
+     * no other allowed key, as in the paper. Returns BOOL [batch,heads,time,time].
+     *
+     * <p>This is exact same-bucket attention; the paper's sorting into fixed-size chunks, which approximates it, is not
+     * applied. Hashing is not differentiable and needs FP32 vectors.
+     */
+    public static Tensor lsh(Tensor vectors, int buckets, int rounds, long seed, boolean causal) {
+        Shape shape = vectors.shape();
+        if (shape.rank() != 4 || buckets < 2 || buckets % 2 != 0 || rounds <= 0 || vectors.dtype() != DType.FP32) {
+            throw new IllegalArgumentException("LSH needs FP32 [batch,heads,time,features], an even bucket count and rounds");
+        }
+        int batch = Math.toIntExact(shape.dimension(0)), heads = Math.toIntExact(shape.dimension(1));
+        int time = Math.toIntExact(shape.dimension(2)), features = Math.toIntExact(shape.dimension(3));
+        float[] data = vectors.toFloatArray();
+        int half = buckets / 2;
+        int[][] hashes = new int[rounds][Math.multiplyExact(Math.multiplyExact(batch, heads), time)];
+        for (int round = 0; round < rounds; round++) {
+            for (int head = 0; head < heads; head++) {
+                var random = new java.util.SplittableRandom(seed ^ (0x9E3779B97F4A7C15L * (round * 65_537L + head + 1)));
+                double[] rotation = new double[features * half];
+                for (int i = 0; i < rotation.length; i++) {
+                    rotation[i] = random.nextGaussian();
+                }
+                for (int b = 0; b < batch; b++) {
+                    for (int position = 0; position < time; position++) {
+                        int row = (b * heads + head) * time + position;
+                        int best = 0;
+                        double bestValue = Double.NEGATIVE_INFINITY;
+                        for (int j = 0; j < half; j++) {
+                            double projected = 0;
+                            for (int f = 0; f < features; f++) {
+                                projected += data[row * features + f] * rotation[f * half + j];
+                            }
+                            if (projected > bestValue) {
+                                bestValue = projected;
+                                best = j;
+                            }
+                            if (-projected > bestValue) {
+                                bestValue = -projected;
+                                best = j + half;
+                            }
+                        }
+                        hashes[round][row] = best;
+                    }
+                }
+            }
+        }
+        boolean[] values = new boolean[Math.multiplyExact(Math.multiplyExact(batch, heads), Math.multiplyExact(time, time))];
+        for (int row = 0; row < batch * heads; row++) {
+            for (int q = 0; q < time; q++) {
+                boolean any = false;
+                for (int k = 0; k < time; k++) {
+                    if (k == q || causal && k > q) {
+                        continue;
+                    }
+                    for (int round = 0; round < rounds && !values[(row * time + q) * time + k]; round++) {
+                        values[(row * time + q) * time + k] = hashes[round][row * time + q] == hashes[round][row * time + k];
+                    }
+                    any |= values[(row * time + q) * time + k];
+                }
+                values[(row * time + q) * time + q] = !any;
+            }
+        }
+        return vectors.context().tensor(values, Shape.of(batch, heads, time, time));
+    }
+
+    /**
+     * Each query's {@code k} highest-scoring keys, ties going to the earlier key: the token selection of DeepSeek
+     * Sparse Attention, applied to {@link LightningIndexer} scores. {@code scores} are [batch,queries,keys]; the result
+     * is BOOL [batch,1,queries,keys], broadcasting over heads. With {@code causal}, keys after the query's absolute
+     * position {@code queryOffset + q} are never chosen, so a query with at most {@code k} earlier keys sees them all.
+     */
+    public static Tensor topK(Tensor scores, int k, boolean causal, long queryOffset) {
+        Shape shape = scores.shape();
+        if (shape.rank() != 3 || k <= 0 || queryOffset < 0) {
+            throw new IllegalArgumentException("Top-k selection needs [batch,queries,keys] scores and positive k");
+        }
+        int batch = Math.toIntExact(shape.dimension(0)), queries = Math.toIntExact(shape.dimension(1));
+        int keys = Math.toIntExact(shape.dimension(2));
+        float[] data = scores.toFloatArray();
+        boolean[] values = new boolean[data.length];
+        Integer[] order = new Integer[keys];
+        for (int row = 0; row < batch * queries; row++) {
+            int base = row * keys;
+            long limit = causal ? Math.min(keys - 1L, queryOffset + row % queries) : keys - 1L;
+            int candidates = (int) (limit + 1);
+            for (int i = 0; i < candidates; i++) {
+                order[i] = i;
+            }
+            java.util.Arrays.sort(order, 0, candidates, (a, b) -> {
+                int byScore = Float.compare(data[base + b], data[base + a]);
+                return byScore != 0 ? byScore : Integer.compare(a, b);
+            });
+            for (int i = 0; i < Math.min(k, candidates); i++) {
+                values[base + order[i]] = true;
+            }
+        }
+        return scores.context().tensor(values, Shape.of(batch, 1, queries, keys));
+    }
+
     private interface Rule {
         boolean allowed(long queryPosition, int key);
     }
