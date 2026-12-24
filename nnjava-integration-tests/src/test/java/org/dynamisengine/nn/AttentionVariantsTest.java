@@ -531,4 +531,152 @@ class AttentionVariantsTest {
             }
         }
     }
+
+    /** A double-precision reference for every fast-weight rule, written from the papers' recurrences. */
+    private static double[] fastWeightReference(FastWeightMemory.Rule rule, int heads, int time, int d, int dv, float[] q, float[] k,
+            float[] v, float[] beta, float[] gate, double epsilon) {
+        boolean perChannel = rule == FastWeightMemory.Rule.FALCON_2 || rule == FastWeightMemory.Rule.FALCON_2A;
+        int betaWidth = perChannel ? dv : 1;
+        double[] out = new double[heads * time * dv];
+        for (int h = 0; h < heads; h++) {
+            double[][] s = new double[d][dv];
+            double[] previous = null;
+            for (int t = 0; t < time; t++) {
+                int row = h * time + t;
+                double[] key = new double[d], value = new double[dv], b = new double[dv];
+                for (int i = 0; i < d; i++) key[i] = k[row * d + i];
+                for (int j = 0; j < dv; j++) {
+                    value[j] = v[row * dv + j];
+                    b[j] = beta == null ? 0 : beta[row * betaWidth + (perChannel ? j : 0)];
+                }
+                double g = gate == null ? 0 : gate[row];
+                switch (rule) {
+                    case LINEAR -> {
+                        for (int i = 0; i < d; i++) for (int j = 0; j < dv; j++) s[i][j] += key[i] * value[j];
+                    }
+                    case DELTA, GATED_DELTA -> {
+                        double[] predicted = new double[dv];
+                        for (int i = 0; i < d; i++) for (int j = 0; j < dv; j++) predicted[j] += s[i][j] * key[i];
+                        double alpha = rule == FastWeightMemory.Rule.DELTA ? 1 : g;
+                        for (int i = 0; i < d; i++) {
+                            for (int j = 0; j < dv; j++) {
+                                // DeltaNet: S + β k (v − Sᵀk)ᵀ;  gated: α (S − β k (Sᵀk)ᵀ) + β k vᵀ
+                                s[i][j] = rule == FastWeightMemory.Rule.DELTA
+                                        ? s[i][j] + b[0] * key[i] * (value[j] - predicted[j])
+                                        : alpha * (s[i][j] - b[0] * key[i] * predicted[j]) + b[0] * key[i] * value[j];
+                            }
+                        }
+                    }
+                    default -> {
+                        if (previous != null) {
+                            double energy = 0;
+                            for (double x : previous) energy += x * x;
+                            double[] predicted = new double[dv];
+                            for (int i = 0; i < d; i++) for (int j = 0; j < dv; j++) predicted[j] += s[i][j] * previous[i];
+                            boolean residual = rule == FastWeightMemory.Rule.FALCON_1 || rule == FastWeightMemory.Rule.FALCON_2;
+                            for (int j = 0; j < dv; j++) {
+                                double eta = b[j] / (energy + g + epsilon);
+                                double target = residual ? value[j] - predicted[j] : value[j];
+                                for (int i = 0; i < d; i++) s[i][j] = (1 - eta * g) * s[i][j] + eta * previous[i] * target;
+                            }
+                        }
+                        previous = key;
+                    }
+                }
+                for (int j = 0; j < dv; j++) {
+                    double sum = 0;
+                    for (int i = 0; i < d; i++) sum += s[i][j] * q[row * d + i];
+                    out[row * dv + j] = sum;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static float[] uniform(Random random, int count, double low, double high) {
+        float[] values = new float[count];
+        for (int i = 0; i < count; i++) values[i] = (float) (low + (high - low) * random.nextDouble());
+        return values;
+    }
+
+    @Test
+    void fastWeightRulesFollowTheirRecurrences() {
+        int heads = 2, time = 6, d = 3, dv = 2;
+        float epsilon = 1e-3f;
+        var random = new Random(16);
+        for (var rule : FastWeightMemory.Rule.values()) {
+            boolean perChannel = rule == FastWeightMemory.Rule.FALCON_2 || rule == FastWeightMemory.Rule.FALCON_2A;
+            boolean falcon = rule.name().startsWith("FALCON");
+            float[] q = uniform(random, heads * time * d, -1, 1), k = uniform(random, heads * time * d, -1, 1);
+            float[] v = uniform(random, heads * time * dv, -1, 1);
+            float[] beta = rule == FastWeightMemory.Rule.LINEAR ? null
+                    : uniform(random, heads * time * (perChannel ? dv : 1), falcon ? 0.2 : 0.1, falcon ? 1.8 : 0.9);
+            float[] gate = falcon ? uniform(random, heads * time, 0, 0.5)
+                    : rule == FastWeightMemory.Rule.GATED_DELTA ? uniform(random, heads * time, 0.5, 1) : null;
+            double[] expected = fastWeightReference(rule, heads, time, d, dv, q, k, v, beta, gate, epsilon);
+            Shape qs = Shape.of(1, heads, time, d), vs = Shape.of(1, heads, time, dv);
+            Shape bs = Shape.of(1, heads, time, perChannel ? dv : 1), gs = Shape.of(1, heads, time, 1);
+            try (var c = ExecutionContext.cpu()) {
+                try (var qt = c.tensor(q, qs); var kt = c.tensor(k, qs); var vt = c.tensor(v, vs);
+                     var bt = beta == null ? null : c.tensor(beta, bs); var gt = gate == null ? null : c.tensor(gate, gs);
+                     var state = new FastWeightMemory.State(rule, epsilon); var whole = state.scan(qt, kt, vt, bt, gt)) {
+                    float[] actual = whole.toFloatArray();
+                    for (int i = 0; i < expected.length; i++) assertEquals(expected[i], actual[i], 1e-5, rule + " element " + i);
+                    assertEquals(time, state.length());
+                    // the same tokens in two calls carry the state, including Falcon's previous key, across the boundary
+                    try (var chunked = new FastWeightMemory.State(rule, epsilon); var a = scanRange(chunked, qt, kt, vt, bt, gt, 0, 2);
+                         var b = scanRange(chunked, qt, kt, vt, bt, gt, 2, time); var joined = Ops.concat(2, a, b)) {
+                        assertArrayEquals(actual, joined.toFloatArray(), 1e-6f, rule + " in two calls");
+                    }
+                }
+                assertEquals(0, c.liveAllocations(), rule + ": no tensor outlives its use");
+            }
+            if (rule == FastWeightMemory.Rule.GATED_DELTA || rule == FastWeightMemory.Rule.FALCON_1 || rule == FastWeightMemory.Rule.FALCON_2A) {
+                // finite differences in float32 need a bounded step size: λ ≥ 0.3 keeps Falcon's η = β/(‖x‖² + λ + ε) moderate
+                int steps = 3;
+                float[][] values = {uniform(random, heads * steps * d, -1, 1), uniform(random, heads * steps * d, -1, 1),
+                        uniform(random, heads * steps * dv, -1, 1), uniform(random, heads * steps * (perChannel ? dv : 1), 0.2, 1.0),
+                        falcon ? uniform(random, heads * steps, 0.3, 0.5) : uniform(random, heads * steps, 0.5, 1)};
+                Shape[] shapes = {Shape.of(1, heads, steps, d), Shape.of(1, heads, steps, d), Shape.of(1, heads, steps, dv),
+                        Shape.of(1, heads, steps, perChannel ? dv : 1), Shape.of(1, heads, steps, 1)};
+                try (var c = ExecutionContext.cpu()) {
+                    GradientChecks.check(c, values, shapes, args -> {
+                        try (var state = new FastWeightMemory.State(rule, epsilon);
+                             var out = state.scan(args.get(0), args.get(1), args.get(2), args.get(3), args.get(4)); var sq = Ops.square(out)) {
+                            return Ops.sum(sq);
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    private static Tensor scanRange(FastWeightMemory.State state, Tensor q, Tensor k, Tensor v, Tensor beta, Tensor gate, int from, int to) {
+        try (var qs = Ops.slice(q, 2, from, to); var ks = Ops.slice(k, 2, from, to); var vs = Ops.slice(v, 2, from, to);
+             var bs = beta == null ? null : Ops.slice(beta, 2, from, to); var gs = gate == null ? null : Ops.slice(gate, 2, from, to)) {
+            return state.scan(qs, ks, vs, bs, gs);
+        }
+    }
+
+    @Test
+    void falconOneWithUnitGainWritesAnExactNextLatentPrediction() {
+        // NLMS with β = 1, λ = 0, ε = 0 makes S_tᵀ x_t = y_t: reading with the previous key returns the current value.
+        int time = 5, d = 4, dv = 3;
+        var random = new Random(17);
+        float[] k = uniform(random, time * d, -1, 1), v = uniform(random, time * dv, -1, 1);
+        float[] q = new float[time * d];
+        for (int t = 1; t < time; t++) System.arraycopy(k, (t - 1) * d, q, t * d, d);
+        float[] beta = new float[time], gate = new float[time];
+        java.util.Arrays.fill(beta, 1f);
+        try (var c = ExecutionContext.cpu(); var qt = c.tensor(q, Shape.of(1, 1, time, d)); var kt = c.tensor(k, Shape.of(1, 1, time, d));
+             var vt = c.tensor(v, Shape.of(1, 1, time, dv)); var bt = c.tensor(beta, Shape.of(1, 1, time, 1));
+             var gt = c.tensor(gate, Shape.of(1, 1, time, 1)); var state = new FastWeightMemory.State(FastWeightMemory.Rule.FALCON_1, 0f);
+             var out = state.scan(qt, kt, vt, bt, gt)) {
+            float[] actual = out.toFloatArray();
+            for (int j = 0; j < dv; j++) assertEquals(0, actual[j], 0, "nothing is written at the first step");
+            for (int t = 1; t < time; t++) {
+                for (int j = 0; j < dv; j++) assertEquals(v[t * dv + j], actual[t * dv + j], 2e-5, "step " + t);
+            }
+        }
+    }
 }
