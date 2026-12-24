@@ -1284,4 +1284,109 @@ class AttentionVariantsTest {
             assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
         }
     }
+
+    private static float[] runBlock(ExecutionContext c, TransformerBlock block, float[] state, int time, int width) {
+        try (var input = c.tensor(state, Shape.of(1, time, width)); var out = block.forward(input)) {
+            return out.toFloatArray();
+        }
+    }
+
+    @Test
+    void loopbackTransformerReadsItsDepthHistoryAsDefined() {
+        int width = 8, time = 4, k = 2, r = 2;
+        var attention = new MultiHeadAttention.Config(width, 2, 2, false, true, 10_000, 0f);
+        var block = new TransformerBlock.Config(attention, 16, FeedForwardKind.SWIGLU, org.dynamisengine.nn.nn.NormalizationKind.RMS, 1e-5f, 0f);
+        var random = new Random(27);
+        float[] x = uniform(random, time * width, -1, 1);
+        try (var c = ExecutionContext.cpu()) {
+            // λ = 1 with zero queries is the ordinary residual stream through prefix, K·R shared applications and coda
+            try (var plain = new LoopbackTransformer(c, block, 1, k, r, 1, 1.0, 81); var input = c.tensor(x, Shape.of(1, time, width));
+                 var out = plain.forward(input)) {
+                float[] h = x;
+                for (String name : new String[]{"prefix0", "shared0", "shared1", "shared0", "shared1", "coda0"}) h = runBlock(c, plain.block(name), h, time, width);
+                assertArrayEquals(h, out.toFloatArray(), 1e-5f, "λ = 1, q = 0 is the plain looped stack");
+                assertEquals(6, plain.executedBlocks());
+            }
+            // the decay-only prior: λ at the end of each iteration, compounding per iteration
+            try (var prior = new LoopbackTransformer(c, block, 0, k, r, 0, 0.25, 82)) {
+                assertEquals(0.25, prior.prior(1, 0), 1e-12);
+                assertEquals(0.25, prior.prior(1, 1), 1e-12);
+                assertEquals(1.0, prior.prior(2, 2), 1e-12);
+                assertEquals(0.25, prior.prior(2, 0), 1e-12); // λ^(⌊3/2⌋ − ⌊0/2⌋): the decay at the end of iteration 0 persists
+                assertEquals(0.0625, prior.prior(3, 0), 1e-12);
+                assertEquals(0.25, prior.prior(3, 3), 1e-12);
+            }
+            // learned queries reweight the history: an independent recurrence in double precision
+            try (var loop = new LoopbackTransformer(c, block, 1, k, r, 1, 0.25, 0.7f, 83, org.dynamisengine.nn.nn.ParameterInitialization.DEFAULT);
+                 var input = c.tensor(x, Shape.of(1, time, width)); var out = loop.forward(input)) {
+                float[] queries = weight(loop, "queries");
+                assertEquals((k * r - 1) * width, queries.length);
+                float[] h0 = runBlock(c, loop.block("prefix0"), x, time, width);
+                float[] state = h0.clone();
+                var deltas = new java.util.ArrayList<double[]>();
+                var keys = new java.util.ArrayList<double[]>();
+                for (int s = 0; s < k * r; s++) {
+                    float[] applied = runBlock(c, loop.block("shared" + (s % k)), state, time, width);
+                    double[] delta = new double[applied.length], key = new double[applied.length];
+                    for (int i = 0; i < applied.length; i++) delta[i] = (double) applied[i] - state[i];
+                    for (int tk = 0; tk < time; tk++) {
+                        double ms = 0;
+                        for (int e = 0; e < width; e++) ms += delta[tk * width + e] * delta[tk * width + e] / width;
+                        for (int e = 0; e < width; e++) key[tk * width + e] = delta[tk * width + e] / Math.sqrt(ms + 1e-6);
+                    }
+                    deltas.add(delta);
+                    keys.add(key);
+                    double mass = 0;
+                    for (int i = 0; i <= s; i++) mass += loop.prior(s, i);
+                    float[] next = new float[state.length];
+                    for (int tk = 0; tk < time; tk++) {
+                        double[] c0 = new double[s + 1];
+                        double max = Double.NEGATIVE_INFINITY, total = 0;
+                        for (int i = 0; i <= s; i++) {
+                            double z = 0;
+                            if (s > 0) for (int e = 0; e < width; e++) z += queries[(s - 1) * width + e] * keys.get(i)[tk * width + e];
+                            c0[i] = z / Math.sqrt(width) + Math.log(loop.prior(s, i));
+                            max = Math.max(max, c0[i]);
+                        }
+                        for (int i = 0; i <= s; i++) total += c0[i] = Math.exp(c0[i] - max);
+                        for (int e = 0; e < width; e++) {
+                            double v = h0[tk * width + e];
+                            for (int i = 0; i <= s; i++) v += mass * c0[i] / total * deltas.get(i)[tk * width + e];
+                            next[tk * width + e] = (float) v;
+                        }
+                    }
+                    state = next;
+                }
+                float[] expected = runBlock(c, loop.block("coda0"), state, time, width);
+                assertArrayEquals(expected, out.toFloatArray(), 1e-4f, "depth attention with learned queries");
+
+                loop.training(false);
+                var caches = new KvCache[loop.executedBlocks()];
+                for (int i = 0; i < caches.length; i++) caches[i] = new KvCache(c, 1, 2, time, width / 2);
+                var steps = new Tensor[time];
+                try {
+                    for (int tk = 0; tk < time; tk++) {
+                        try (var token = Ops.slice(input, 1, tk, tk + 1)) {
+                            steps[tk] = loop.decode(token, caches);
+                        }
+                    }
+                    try (var decoded = Ops.concat(1, steps)) {
+                        assertArrayEquals(out.toFloatArray(), decoded.toFloatArray(), 1e-5f, "per-block caches reproduce the full pass");
+                    }
+                } finally {
+                    for (Tensor step : steps) if (step != null) step.close();
+                    for (KvCache cache : caches) cache.close();
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        try (var c = ExecutionContext.cpu();
+             var loop = new LoopbackTransformer(c, block, 1, k, r, 1, 0.25, 0.7f, 83, org.dynamisengine.nn.nn.ParameterInitialization.DEFAULT)) {
+            GradientChecks.check(c, new float[][]{x.clone()}, new Shape[]{Shape.of(1, time, width)}, args -> {
+                try (var out = loop.forward(args.get(0)); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
 }
