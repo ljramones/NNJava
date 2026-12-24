@@ -1389,4 +1389,75 @@ class AttentionVariantsTest {
             });
         }
     }
+
+    /** T5's bucket function, re-derived independently in floating point for the test. */
+    private static int t5Bucket(long relative, boolean bidirectional, int buckets, int maxDistance) {
+        int n = bidirectional ? buckets / 2 : buckets, offset = bidirectional && relative > 0 ? n : 0;
+        long distance = bidirectional ? Math.abs(relative) : Math.max(0, -relative);
+        int exact = n / 2;
+        if (distance < exact) return offset + (int) distance;
+        double scaled = exact + Math.log(distance / (double) exact) / Math.log(maxDistance / (double) exact) * (n - exact);
+        return offset + (int) Math.min(Math.floor(scaled), n - 1);
+    }
+
+    @Test
+    void t5RelativeBucketsAndHierarchicalAttentionPooling() {
+        // spot values of the reference bucket function (32 buckets, max distance 128)
+        assertEquals(0, RelativePositionBias.bucket(0, true, 32, 128));
+        assertEquals(16 + 3, RelativePositionBias.bucket(3, true, 32, 128));
+        assertEquals(7, RelativePositionBias.bucket(-7, true, 32, 128));
+        assertEquals(15, RelativePositionBias.bucket(-1000, true, 32, 128));
+        assertEquals(0, RelativePositionBias.bucket(5, false, 32, 128), "decoders ignore keys after the query");
+        assertEquals(31, RelativePositionBias.bucket(-500, false, 32, 128));
+        for (long r = -300; r <= 300; r++) {
+            assertEquals(t5Bucket(r, true, 32, 128), RelativePositionBias.bucket(r, true, 32, 128), "bidirectional " + r);
+            assertEquals(t5Bucket(r, false, 32, 128), RelativePositionBias.bucket(r, false, 32, 128), "unidirectional " + r);
+        }
+        try (var c = ExecutionContext.cpu()) {
+            try (var rpb = new RelativePositionBias(c, 2, 8, 20, true, 91); var bias = rpb.bias(3, 5, 1)) {
+                float[] table = weight(rpb, "table"), values = bias.toFloatArray();
+                for (int h = 0; h < 2; h++) {
+                    for (int i = 0; i < 3; i++) {
+                        for (int j = 0; j < 5; j++) {
+                            assertEquals(table[t5Bucket(j - (1 + i), true, 8, 20) * 2 + h], values[(h * 3 + i) * 5 + j], 0f);
+                        }
+                    }
+                }
+            }
+
+            int batch = 2, time = 4, features = 3, hidden = 5;
+            var random = new Random(28);
+            float[] x = uniform(random, batch * time * features, -1, 1);
+            boolean[] mask = {true, true, true, true, true, true, false, false};
+            try (var pool = new AttentionPooling(c, features, hidden, 93); var input = c.tensor(x, Shape.of(batch, time, features));
+                 var allowed = c.tensor(mask, Shape.of(batch, time)); var out = pool.forward(input, allowed)) {
+                float[] w = weight(pool, "projection.weight"), b = weight(pool, "projection.bias"), u = weight(pool, "context");
+                float[] actual = out.toFloatArray();
+                for (int bt = 0; bt < batch; bt++) {
+                    double[] score = new double[time];
+                    double max = Double.NEGATIVE_INFINITY, total = 0;
+                    for (int tk = 0; tk < time; tk++) {
+                        if (!mask[bt * time + tk]) continue;
+                        double[] h = linear(x, (bt * time + tk) * features, features, w, hidden);
+                        for (int o = 0; o < hidden; o++) score[tk] += Math.tanh(h[o] + b[o]) * u[o];
+                        max = Math.max(max, score[tk]);
+                    }
+                    for (int tk = 0; tk < time; tk++) if (mask[bt * time + tk]) total += score[tk] = Math.exp(score[tk] - max);
+                    for (int f = 0; f < features; f++) {
+                        double expected = 0;
+                        for (int tk = 0; tk < time; tk++) if (mask[bt * time + tk]) expected += score[tk] / total * x[(bt * time + tk) * features + f];
+                        assertEquals(expected, actual[bt * features + f], 1e-6, "batch " + bt);
+                    }
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+        try (var c = ExecutionContext.cpu(); var pool = new AttentionPooling(c, 3, 5, 93)) {
+            GradientChecks.check(c, new float[][]{uniform(new Random(29), 2 * 4 * 3, -1, 1)}, new Shape[]{Shape.of(2, 4, 3)}, args -> {
+                try (var out = pool.forward(args.get(0), null); var sq = Ops.square(out)) {
+                    return Ops.sum(sq);
+                }
+            });
+        }
+    }
 }

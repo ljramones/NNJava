@@ -32,6 +32,9 @@ kernels have been written for these variants yet.
 | Attention sinks (learned) | OpenAI gpt-oss, 2025 | `BiasedAttention.attend`, `sinks` | A per-head logit in the softmax denominator that carries no value. |
 | StreamingLLM | Xiao et al. 2024 | `Masks.streaming` | The first n keys plus a recent window. |
 | ALiBi | Press, Smith and Lewis 2022 | `BiasedAttention.alibi`, `alibiSlopes` | Slopes follow the authors' code, including head counts that are not powers of two. Any additive bias can go through `BiasedAttention`. |
+| T5 relative position bias | Raffel et al. 2020 | `RelativePositionBias` | Learned per-head biases over log-bucketed offsets, bidirectional or unidirectional, for use with `BiasedAttention`. |
+| Hierarchical attention | Yang et al. 2016 | `AttentionPooling` | HAN's context-vector attention pooling, applied over words and then over sentences. The encoders are the caller's. |
+| Bidirectional attention | Devlin et al. 2019 | `MultiHeadAttention` with `causal = false` | Existing. |
 | Axial attention | Ho et al. 2019 | `AxialAttention` | Row attention, then column attention, each with its own multi-head attention. |
 | Swin (shifted) window attention | Liu et al. 2021 | `SwinWindowAttention` | M×M windows with a relative-position bias table and a cyclic shift with region masking. Excluded positions are removed outright rather than given −100, which differs by at most e^−100. |
 | Squeeze-and-excitation | Hu, Shen and Sun 2018 | `SqueezeExcitation` | Channel attention over [batch,channels,positions...]. |
@@ -49,7 +52,7 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 25 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 26 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
@@ -71,8 +74,7 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
   - Chunk-parallel forms of the recurrences.
 - **Exact-efficient.** The Metal FlashAttention kernel. FlashAttention-3's Hopper-specific asynchrony and FP8 paths
   have no CPU or Metal counterpart.
-- **Structural.** Spatial attention (CBAM), Swin's patch merging and full hierarchy, T5-style bucketed relative-position biases and hierarchical
-  attention.
+- **Structural.** Spatial attention (CBAM), and Swin's patch merging and full hierarchy.
 - **Looped architectures.** All except Block Recursive Transformers and Loopback; see the next section.
 - **Metal kernels** in DynamisMLKernels and DynamisGPU.
 
