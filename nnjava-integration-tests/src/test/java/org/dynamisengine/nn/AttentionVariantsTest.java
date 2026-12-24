@@ -1224,4 +1224,64 @@ class AttentionVariantsTest {
             });
         }
     }
+
+    @Test
+    void blockRecursiveTransformerFollowsThePapersScheduleAndSizes() {
+        var attention = new MultiHeadAttention.Config(8, 2, 2, false, true, 10_000, 0f);
+        var block = new TransformerBlock.Config(attention, 16, FeedForwardKind.SWIGLU, org.dynamisengine.nn.nn.NormalizationKind.RMS, 1e-5f, 0f);
+        try (var c = ExecutionContext.cpu()) {
+            // the paper's Table 5 configurations for SmolLM-135M (L = 30, E = 2, S = 2)
+            try (var r2 = new BlockRecursiveTransformer(c, block, 30, 2, 2, 2, 1); var r4 = new BlockRecursiveTransformer(c, block, 30, 2, 4, 2, 1)) {
+                assertEquals(30, r2.schedule().length);
+                assertEquals(16, r2.uniqueLayers());
+                assertEquals(7, r2.layersPerBlock());
+                assertEquals(26, r4.schedule().length);
+                assertEquals(8, r4.uniqueLayers());
+                assertEquals(3, r4.layersPerBlock());
+            }
+            try (var brt = new BlockRecursiveTransformer(c, block, 10, 2, 2, 2, 5);
+                 var cycle = new BlockRecursiveTransformer(c, block, 6, 0, 2, 1, 5)) {
+                assertArrayEquals(new int[]{0, 1, 2, 1, 2, 3, 4, 3, 4, 5}, brt.schedule(), "each block R times, then the next");
+                assertArrayEquals(new int[]{0, 1, 2, 0, 1, 2}, cycle.schedule(), "S = 1, E = 0 is a global cycle");
+                int perBlockParameters;
+                try (var single = new TransformerBlock(c, block, 0)) {
+                    perBlockParameters = single.namedParameters().size();
+                }
+                assertEquals(6 * perBlockParameters, brt.namedParameters().size(), "only unique layers hold parameters");
+
+                var random = new Random(26);
+                int time = 5;
+                float[] x = uniform(random, time * 8, -1, 1);
+                try (var input = c.tensor(x, Shape.of(1, time, 8)); var out = brt.forward(input)) {
+                    Tensor state = input.retain();
+                    for (int u : new int[]{0, 1, 2, 1, 2, 3, 4, 3, 4, 5}) {
+                        Tensor next = brt.block(u).forward(state);
+                        state.close();
+                        state = next;
+                    }
+                    try (Tensor manual = state) {
+                        assertArrayEquals(manual.toFloatArray(), out.toFloatArray(), 0f, "the forward pass is the schedule");
+                    }
+                    brt.training(false);
+                    var caches = new KvCache[brt.schedule().length];
+                    for (int i = 0; i < caches.length; i++) caches[i] = new KvCache(c, 1, 2, time, 4);
+                    var steps = new Tensor[time];
+                    try {
+                        for (int t = 0; t < time; t++) {
+                            try (var token = Ops.slice(input, 1, t, t + 1)) {
+                                steps[t] = brt.decode(token, caches, null);
+                            }
+                        }
+                        try (var decoded = Ops.concat(1, steps)) {
+                            assertArrayEquals(out.toFloatArray(), decoded.toFloatArray(), 1e-5f, "one cache per executed layer reproduces the full pass");
+                        }
+                    } finally {
+                        for (Tensor step : steps) if (step != null) step.close();
+                        for (KvCache cache : caches) cache.close();
+                    }
+                }
+            }
+            assertEquals(0, c.liveAllocations(), "no tensor outlives its use");
+        }
+    }
 }

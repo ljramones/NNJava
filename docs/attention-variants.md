@@ -36,6 +36,7 @@ kernels have been written for these variants yet.
 | Swin (shifted) window attention | Liu et al. 2021 | `SwinWindowAttention` | M×M windows with a relative-position bias table and a cyclic shift with region masking. Excluded positions are removed outright rather than given −100, which differs by at most e^−100. |
 | Squeeze-and-excitation | Hu, Shen and Sun 2018 | `SqueezeExcitation` | Channel attention over [batch,channels,positions...]. |
 | Graph attention (GAT) | Veličković et al. 2018 | `GraphAttention` | LeakyReLU scores over neighbours from a BOOL adjacency; heads concatenated or averaged. |
+| Block Recursive Transformers (looped) | Marques et al. 2026, arXiv 2610.24998, §3 and Algorithm 1 | `BlockRecursiveTransformer` | S contiguous blocks of shared layers, each run R times before the next, with E = 0 or 2 unshared boundary layers. Decoding uses one KV cache per executed layer; the paper does not discuss caching. |
 | Falcon fast weight attention | Zhang et al. 2026, arXiv 2608.27763, §4 | `FastWeightMemory`, `FALCON_1`, `FALCON_2`, `FALCON_1A`, `FALCON_2A` | Next-latent pairing `(k_{t−1}, v_t)` with normalized step sizes. |
 
 The sparse patterns are masks passed to `Attention.scaledDotProduct` as `allowed`. They decide exactly which keys each
@@ -47,7 +48,7 @@ reference forms, not chunk-parallel kernels.
 
 ## Verification
 
-All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 23 tests.
+All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which has 24 tests.
 - Each mechanism is compared with an independent double-precision reference written from its paper.
 - Gradients are checked against central finite differences.
 - Decoding through each cache or recurrent state reproduces the full pass, and splitting a sequence across two calls
@@ -71,7 +72,7 @@ All checks are in `nnjava-integration-tests`, in `AttentionVariantsTest`, which 
   have no CPU or Metal counterpart.
 - **Structural.** Spatial attention (CBAM), Swin's patch merging and full hierarchy, T5-style bucketed relative-position biases and hierarchical
   attention.
-- **Looped architectures.** None yet; see the next section.
+- **Looped architectures.** All except Block Recursive Transformers; see the next section.
 - **Metal kernels** in DynamisMLKernels and DynamisGPU.
 
 ## Looped architectures: sources
