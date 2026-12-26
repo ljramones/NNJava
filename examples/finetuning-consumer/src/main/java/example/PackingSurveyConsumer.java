@@ -22,7 +22,7 @@ public final class PackingSurveyConsumer {
         Path model = Path.of(options.get("--model-dir")), source = Path.of(options.get("--data"));
         int sequence = Integer.parseInt(options.getOrDefault("--sequence", "32"));
         if (sequence < 1 || sequence > 256) throw new IllegalArgumentException("Sequence length must be 1..256");
-        var data = FineTuningData.tokenize(model, source, 49152, 256);
+        var data = FineTuningData.tokenize(model, source, 49152, 256, options.get("--tokenizer-provider"), options.get("--tokenizer-profile"));
         var vocabulary = new TreeSet<Integer>();
         for (String split : List.of("train", "validation")) {
             for (Object item : JsonDocuments.array(data.get(split), split)) {

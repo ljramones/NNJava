@@ -66,7 +66,8 @@ def load_manifest(root):
         raise ValueError("Parent pin differs from release manifest")
     bom_properties = bom.find(NS + "properties")
     for key, prop in [("vectrix", "vectrix.version"), ("dynamisgpu", "dynamisgpu.version"),
-                      ("dynamismlkernels", "dynamismlkernels.version"), ("jackson", "jackson.version")]:
+                      ("dynamismlkernels", "dynamismlkernels.version"), ("burrtoken", "burrtoken.version"),
+                      ("jackson", "jackson.version")]:
         if properties.findtext(NS + prop) != data["dependencies"][key] or bom_properties.findtext(NS + prop) != data["dependencies"][key]:
             raise ValueError(f"Dependency pin differs from manifest: {key}")
     return data

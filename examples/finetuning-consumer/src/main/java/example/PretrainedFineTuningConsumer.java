@@ -59,7 +59,8 @@ public final class PretrainedFineTuningConsumer {
             throw new IllegalArgumentException("Unbounded qualification configuration");
         }
         var checkpoint = LlamaCheckpoint.open(directory);
-        var data = FineTuningData.tokenize(directory, Path.of(required(args, "--data")), checkpoint.configuration().vocabularySize(), sequence);
+        var data = FineTuningData.tokenize(directory, Path.of(required(args, "--data")), checkpoint.configuration().vocabularySize(), sequence,
+                args.get("--tokenizer-provider"), args.get("--tokenizer-profile"));
         var prepared = Reports.map("schema", 1, "kind", "nnjava.pretrained-finetuning.v1", "manifest", manifest, "data", data, "sequence", sequence,
                 "vocabulary", checkpoint.configuration().vocabularySize(), "steps", steps, "accumulation", 2, "learning_rate", rate, "rank", rank, "alpha", 2 * rank, "dropout", dropout, "seed", 42);
         var dataMetrics = new LinkedHashMap<String, Object>();
@@ -389,7 +390,8 @@ public final class PretrainedFineTuningConsumer {
 
     public static void main(String[] arguments) throws Exception {
         var args = new HashMap<String, String>();
-        var names = Set.of("--phase", "--model-dir", "--manifest", "--data", "--output", "--prepared", "--reference", "--provider", "--checkpoint-blocks", "--sequence", "--steps", "--rank", "--dropout", "--learning-rate", "--warmups", "--iterations", "--selected-targets");
+        var names = Set.of("--phase", "--model-dir", "--manifest", "--data", "--output", "--prepared", "--reference", "--provider", "--checkpoint-blocks", "--sequence", "--steps", "--rank", "--dropout", "--learning-rate", "--warmups", "--iterations", "--selected-targets",
+                "--tokenizer-provider", "--tokenizer-profile");
         if (arguments.length % 2 != 0) {
             throw new IllegalArgumentException("Expected --name value pairs");
         }

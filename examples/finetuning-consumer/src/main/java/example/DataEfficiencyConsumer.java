@@ -132,6 +132,7 @@ public final class DataEfficiencyConsumer {
 
     static void prepare(Path survey, Path output, String family) throws Exception {
         var prepared = new LinkedHashMap<>(JsonDocuments.read(survey));
+        FineTuningData.verifyTokenizer(prepared);
         if (!Set.of("packing", "all-supervised").contains(family)) throw new IllegalArgumentException("Unknown cohort family");
         if (family.equals("all-supervised")) {
             prepared.put("cohort_family", family);
@@ -320,6 +321,7 @@ public final class DataEfficiencyConsumer {
         if (oracle && (gpu || policy != 0)) throw new IllegalArgumentException("Reference requires ordinary CPU");
         if (gpu && (BackendProviders.available().contains("vectrix") || ModuleLayer.boot().findModule("org.dynamisengine.nn.backend.vectrix").isPresent())) throw new IllegalStateException("CPU backend present in GPU graph");
         Path preparedPath = Path.of(args.get("--prepared")); var prepared = JsonDocuments.read(preparedPath); String hash = Reports.hash(preparedPath);
+        FineTuningData.verifyTokenizer(prepared);
         if (!cohorts(prepared).contains(cohort)) throw new IllegalArgumentException("Unknown cohort for prepared family");
         if (!Reports.hash(preparedPath.resolveSibling("initial.nnj")).equals(prepared.get("initial_archive_sha256"))) throw new IllegalStateException("Initial weights changed");
         Path reference = oracle ? output : Path.of(args.get("--reference"));

@@ -9,7 +9,8 @@ benchmarks and the standalone GGUF experiment are development artifacts.
 
 ## Current acceptance boundary
 
-Java 25, Vectrix 5.0.0, DynamisGPU 2.1.0 and DynamisMLKernels 0.2.0 are pinned.
+Java 25, Vectrix 5.0.0, DynamisGPU 2.1.0 and DynamisMLKernels 0.2.1 are pinned (0.2.0 for the released 0.2.0);
+the optional tokenizer provider pins BurrToken 2.0.0.
 Standard bias-free Llama safetensors load into FP32; the explicit GGUF adapter
 supports Q4_0 and mixed F32/F16 matrices. Tokenizers must match the supplied
 checkpoint; supported ByteLevel/GPT-2 inputs do not imply general SentencePiece
