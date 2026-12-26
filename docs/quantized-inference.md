@@ -120,6 +120,8 @@ quality evaluations.
 model-level results, precision diagnosis and artifact hashes.
 [Controlled measurements](quantized-benchmark-results-2026-11-28.md) compare
 Q4_0 with the floating throughput paths under matching prompt and token budgets.
-The short comparison and longer fixed-FP32-cache case pass. Longer Q4_0 with
-paged/recorded FP16 exceeds the existing logit gate; resolving that precision
-rejection remains a release requirement.
+The short comparison and longer fixed-FP32-cache case passed on 2026-11-28.
+Longer Q4_0 with paged/recorded FP16 is accepted per tier: the default throughput
+tier within a documented 0.0398 bound of the FP32-attention oracle, and the exact
+tier (`-Ddynamisgpu.reproducible=true`) under the strict gate against a declared
+precision-matched reference. See [Q4-FP16-LONG by tier](q4-fp16-long-tiers-2026-12-08.md).

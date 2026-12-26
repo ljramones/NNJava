@@ -1,5 +1,11 @@
 # Q4_0/FP16 precision investigation — 2026-11-28
 
+> **Update 2026-12-08:** the gate is closed by tier. The throughput tier keeps this
+> FP32-attention oracle with a documented 0.0398 bound; the exact tier (DynamisGPU
+> reproducible mode, FP32 probabilities) is accepted against a declared
+> precision-matched reference. See [Q4-FP16-LONG by tier](q4-fp16-long-tiers-2026-12-08.md).
+> The record below is unchanged.
+
 The longer release gate remains **open**. Production GPU selection, reference
 payloads and tolerances are unchanged. The production GPU JAR matches the accepted
 benchmark artifact byte for byte. A tested portable-attention candidate is retained

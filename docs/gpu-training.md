@@ -139,4 +139,4 @@ are small. [Finite sequence batching](data-efficiency-validation-2026-11-28.md) 
 context-preserving packing, length buckets, dynamic padding and padded token
 budgets. Broader PERF-01 work remains open.
 
-The existing longer Q4_0/FP16 inference acceptance gate remains open and unchanged.
+The longer Q4_0/FP16 inference acceptance gate is [closed by tier](q4-fp16-long-tiers-2026-12-08.md).

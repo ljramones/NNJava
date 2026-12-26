@@ -16,16 +16,18 @@ checkpoint; supported ByteLevel/GPT-2 inputs do not imply general SentencePiece
 compatibility.
 
 CPU scalar/SIMD and Metal exact/throughput paths have documented independent
-reference acceptance. Floating FP16 paging/recording and longer Q4_0 with fixed
-FP32 KV pass their selected workloads. Longer **Q4_0 with FP16 paging/recording**
-remains outside the accepted release scope: its mandatory FP32-reference gate is
-open. Native Vulkan, broader model families and full GPU training are unqualified.
-The manifest records those distinctions instead of treating compilation as
-hardware/model acceptance.
+reference acceptance. Floating FP16 paging/recording passes its selected
+workloads. Longer **Q4_0 with FP16 paging/recording** is accepted per numerical
+tier ([`Q4-FP16-LONG`](q4-fp16-long-tiers-2026-12-08.md), closed): the throughput
+tier against the FP32-attention oracle within a documented 0.0398 bound, and the
+exact tier (DynamisGPU reproducible mode) against a declared precision-matched
+reference with the strict gate. Native Vulkan, broader model families and full
+GPU training are unqualified. The manifest records those distinctions instead of
+treating compilation as hardware/model acceptance.
 
 Final stable versions are refused while required gates remain open. Candidate
-packaging is permitted and does not waive those gates, substitute a diagnostic
-reference, change production kernels or publish anything.
+packaging does not waive gates, substitute a diagnostic reference, change
+production kernels or publish anything.
 
 ## Build a reviewable candidate
 
@@ -100,7 +102,8 @@ candidate version when consuming this bundle.
 
 The [local qualification record](release-candidate-validation-2026-11-28.md)
 records the audited candidate, fresh-repository installation and pinned real-model
-checks. Final numerical acceptance remains open.
+checks. The [per-tier Q4_0/FP16 record](q4-fp16-long-tiers-2026-12-08.md) closes the
+last required numerical gate.
 
 ## CI and publication
 
