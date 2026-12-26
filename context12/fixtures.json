@@ -1,0 +1,10 @@
+{
+  "short_sha256": "739dd274ff9db7dd02db5f1133f29488846ac3ec1c967ea1c539279b84abab19",
+  "long_sha256": "d06c91e17fb9ed318b48cb02339eae7c344c9273afd6d992cf533e4ea6ad8ed4",
+  "extra_source_sha256": {
+    "docs/primitives.md": "d527ca9f5d46f880d39ea4a58a49dbd190cccba75fcbeda05813780886921181",
+    "docs/compute-runtime.md": "91682938844e2342b2ec42655dbe7abc2cc985ef5479dd1ce353f5eab9cad856",
+    "docs/roadmap.md": "0694873493b75c878ad3abffc6aa680aefd892d0d5668525c45358d71c06b18e"
+  },
+  "stack": "1 BOS + 28672 extra document IDs + 4223 existing IDs"
+}

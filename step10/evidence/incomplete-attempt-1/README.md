@@ -1,0 +1,1 @@
+This gate terminated before timing because llama.cpp's first capture did not write the consumed-token audit file. Its native log and sampled-row hashes were checked separately. The corrected capture recorded the successful native input batches and reproduced the same nine logit rows. The full matched capture and timed rounds are in the baseline directory.
