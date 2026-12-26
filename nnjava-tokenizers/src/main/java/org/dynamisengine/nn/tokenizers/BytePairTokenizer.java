@@ -74,8 +74,12 @@ public final class BytePairTokenizer implements Tokenizer {
         return new Builder();
     }
 
+    /**
+     * A distinct key for each pair of token IDs. Long.hashCode XORs the two halves, which collides heavily for plain
+     * joined IDs. Multiplying by an odd constant spreads the keys and keeps them distinct.
+     */
     private static long pair(int left, int right) {
-        return (long) left << 32 | Integer.toUnsignedLong(right);
+        return ((long) left << 32 | Integer.toUnsignedLong(right)) * 0x9E3779B97F4A7C15L;
     }
 
     @Override

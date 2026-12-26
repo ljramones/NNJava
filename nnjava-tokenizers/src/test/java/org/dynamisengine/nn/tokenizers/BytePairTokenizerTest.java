@@ -3,6 +3,7 @@ package org.dynamisengine.nn.tokenizers;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -120,6 +121,30 @@ class BytePairTokenizerTest {
             assertArrayEquals(oracle(value, merges), tokenizer.encode(value));
             assertEquals(value, tokenizer.decode(tokenizer.encode(value)));
         }
+    }
+
+    /**
+     * Java hashes a long by XORing its halves, so these 65,536 pairs of token IDs share only 256 hash values. Most
+     * lookups here find no rule, which is the slow case in a crowded table. The limit is generous: well-spread keys
+     * finish in well under a second.
+     */
+    @Test
+    void mergeLookupStaysFastWhenPairsOfTokenIdsShareHashValues() {
+        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+            var builder = BytePairTokenizer.builder();
+            for (int pair = 0; pair < 1 << 16; pair++) {
+                builder.merge(pair >>> 8, pair & 255, 256 + pair);
+            }
+            var tokenizer = builder.build();
+            var random = new Random(42);
+            var text = new StringBuilder();
+            for (int i = 0; i < 400_000; i++) {
+                text.append((char) random.nextInt(128));
+            }
+            int[] ids = tokenizer.encode(text.toString());
+            assertTrue(ids.length < text.length());
+            assertArrayEquals(text.toString().getBytes(StandardCharsets.UTF_8), bytes(tokenizer, ids));
+        });
     }
 
     @Test
