@@ -1,0 +1,8 @@
+# Loss and comparison fixed for the Bell check
+
+Each optimizer step averages equally over the two IDs and scores both candidate objects for each. For record i, let gᵢ and bᵢ be the sums of teacher-forced student log probabilities along that record's correct and foil object continuations, including the period. Every prefix is tokenized in its complete prompt context. Let Sᵢ be teacher-to-student KL averaged over the selected shared answer positions, and Fᵢ be the same KL averaged over the unique factual prefix states of the two candidate paths. The frozen source teacher supplies distributions even at a prefix on the foil's path. Traversing that path does not make the foil its label.
+
+* KL control uses the mean over IDs of 0.50 Sᵢ + 0.50 Fᵢ.
+* Preference candidate uses the mean of 0.50 Sᵢ + 0.25 Fᵢ + 0.25 log(1 + exp(bᵢ − gᵢ)).
+
+The shared KL positions cover the opening and stopping behavior. The arms consume the same selected shared and factual prefix states on each step. The rank, seed, Adam parameters, fixed rate 0.02, and 96-update count are common. The A/B and B/A schedules reverse the complementary subsets of shared positions for the two siblings. Both arms have both IDs and both continuations at each step. The signs of both final full-string margins are required separately. Positions and wall time are reported independently. Each order also compares the smaller total measured training-time budget if arm costs differ by more than 10%, using checkpoints eight steps apart. Confirm any transfer by cold generation, including both clear wordings and reversed candidate lists. Use the additional no-list questions only as a recall diagnostic.
