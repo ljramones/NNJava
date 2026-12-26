@@ -1,0 +1,31 @@
+# NNJava Step 28 — Can a repaired learner teach the next fact better?
+
+Run one bounded parent-versus-successor experiment locally on Larry’s M4 Max. Use NNJava `research/step27-distillation` at `b1cc208` as the starting point, its pinned Llama 3.1 8B Instruct Q4_K_M, and its rank-eight FP32 output-head adapter. The deliverable is a decision about the learning procedure. The independent Step 25 repair set and Step 27’s reserved 32 document pairs and 416 evaluation questions stay sealed for their original comparisons. Use newly generated material here.
+
+## What Step 27 gives us
+
+After a cold restart, 48 supervised token positions across 24 updates produced the opening “Copper is not the answer”. With 96 positions and the same 24 updates, the student answered “Copper.” and stopped. The short arm had zero supervision after the correct word. Those results leave open how much mattered about where the loss was applied versus how much work was spent. A separate development question supplies a harder failure. The student named the correct worker, Olga, and the wrong object, Fela. The source teacher supplied Nari. Use these as examples of failure types, never as fresh wins.
+
+## 1. Qualify the failure and a competent fixed learner
+
+Build new development cases with opaque IDs and counterbalanced answers. Include a short factual answer that requires multiple tokens and a two-field answer where a swap changes only the later field. Include a neighboring record with a different correct answer and a held-out paraphrase for each taught fact. Add a few unrelated questions. An adapter that always answers with the newest color or name must fail. Freeze a semantic scorer that rejects contradictions, scores the two fields separately, and records natural termination separately from factual correctness.
+
+Check the frozen parent and source teacher first. Reproduce a late error on fresh material, then demonstrate that the fixed complete-answer learner can learn a fresh short example and a fresh two-field example after reload. For the short-answer diagnosis, isolate coverage at equal work. One feasible control captures identical complete development trajectories for both arms, then applies the same number of loss terms per update to either the full answer or repeated early positions. Match examples, model forward work and updates. Record which factual and termination positions actually receive loss. This diagnostic supports attribution; keep it separate from the live training contest. If complete-answer training fails on the fresh two-field example, return that evidence and the first failing token or field.
+
+## 2. Let the system choose a persistent repair on development cases
+
+The starting learner uses ordinary student rollouts and a fixed complete-answer policy. Give the automated selector a small, predeclared space of changes to how it allocates a fixed supervision budget across examples or response positions. For example, it may revisit a later factual field after a correct opening, or distribute repeats across records when one answer starts displacing another. Keep the teacher, training evidence, adapter architecture, optimizer, and starting weights common. Score candidate rules on separate development cases, including gains and losses. Keep the parent as an eligible choice. Commit the selected executable learning rule, its allowed diagnostic inputs, candidate list, search order, trial ceiling, and selection trace before opening the fresh contest. Record whether NNJava or an external controller made each choice.
+
+## 3. Compare learning on the next batch
+
+Prepare a blind fresh panel, targeting 16 independent document pairs across at least four families for this pilot. Give the original fixed learner, the successor, and a fixed-search strategy the same fresh teaching evidence and diagnostic access. Fixed search tries a predeclared candidate order and chooses using permitted support cases. It gets the same candidate set and trial allowance as the adaptive strategy. Each contender starts from the same model and identical fresh adapter initialization in a new process with an empty KV cache. Only the successor's rule carries forward. Clear session state between records for every arm.
+
+Freeze the example order, loss-position and update budgets, trial ceiling, hardware-time ceiling, and scoring criteria on development. Charge every search trial, teacher/student forward pass and retry to its contender. Report the one-time development search cost separately from the cost of learning each fresh batch. Run the M4 jobs under the usual benchmark lock. A winner that uses more work must also be compared at a common attained budget.
+
+Save adapters at the start, midpoint, and end of each budget. Reload and evaluate closed-book with only the question and case ID. Intermediate measurements are read-only. Keep fresh scores hidden until all decisions and checkpoints are frozen. Report correct complete swapped pairs on unseen paraphrases, first and later fields, newly gained and lost pairs, neighboring and unrelated regressions, and successful fresh repairs per attempted trial. Count failed attempts. Pair uncertainty by document. Use the checkpoints to report the earliest *observed* budget reaching a predeclared score; report ties and uncertainty.
+
+## Decision and return
+
+Advance to an independent repeat if the stored rule learns more fresh pairs than both controls at the same budget, or reaches comparable accuracy earlier, with gains surviving the neighboring-record and retention checks. Set the practical gain, acceptable accuracy difference, and retention margin on development. If a fixed complete-answer rule accounts for the gain, retain that engineering improvement. If the parent is selected or no repeatable fresh advantage appears, record that result. A win here would be evidence for one generation of improvement in a bounded learning procedure. A second generation would require another independent transfer test.
+
+Return the local branch and commit, readable report, budgets and actual costs, per-case blind outputs and scores, saved rule and adapter hashes, and a compact reproducible evidence packet. The outstanding ordinary/first-token/disagreement distillation comparison is a separate experiment.
