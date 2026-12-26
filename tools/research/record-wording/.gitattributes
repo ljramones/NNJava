@@ -1,0 +1,2 @@
+score/results/cells.csv -text whitespace=cr-at-eol
+handoff/pair-answers.csv -text whitespace=-blank-at-eol

@@ -1,0 +1,7 @@
+# Exact record lookup
+
+The experiment adds a research application entry point over NNJava’s packaged Llama reader. At base `77939133`, the GGUF Metal module exposes `LlamaModel` and the formats module exposes a JSON parser. The repository’s production Java modules contain no application store for retrieving revisioned source text by opaque record ID.
+
+The caller uses `Application.answer(id, question)`. Only the ingestion path uses `Evidence(id, revision, source)`. On every request the store reads one file addressed by the SHA-256 of the exact UTF-8 ID and validates the embedded ID. Each file contains the ID, revision and UTF-8 source together. The single writer publishes an update through an atomic rename on the same filesystem. An unopened ID yields an explicit missing result before the generation callback. Each route uses the same Step 34 prompt renderer. A source digest covers the unnormalized UTF-8 bytes of the record text. The request trace includes lookup nanoseconds from entry to the completed retrieval, including record parsing. The native worker measures the whole request separately.
+
+Run `python3 -B app/test.py` from the research directory with JDK 25. The CPU test runs an ingestion, update and restart in three JVMs and verifies exact identity, sibling isolation, current text and revision, Unicode source digests, prompt construction and the missing-record reader-call count. The checked-in receipt records the local test. The stage runner separately evaluates all actual model requests under the shared GPU lock.
