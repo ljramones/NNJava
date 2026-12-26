@@ -19,7 +19,9 @@ CPU baseline has expanded through modular, builder, Trainer, and CNN milestones;
 dated verification records live in `docs/evidence/`. Standalone consumers verify
 the installed public APIs in addition to reactor tests.
 
-The build pins **Vectrix 5.0.0**, **DynamisGPU 2.0.0** and **DynamisMLKernels 0.1.0**. Implemented now:
+The earlier integration baseline used **Vectrix 5.0.0**, **DynamisGPU 2.0.0** and **DynamisMLKernels 0.1.0**.
+At the December 26 review, the published [POM](../pom.xml) pins Vectrix 5.0.0, DynamisGPU 2.1.0 and DynamisMLKernels 0.2.1-SNAPSHOT. CI records the [kernel source revision](../.github/scripts/kernels-pin).
+[Candidate qualifications and release provenance](research/tokenization.md#dependency-provenance) cover the separate release-based integration. Implemented now:
 module/provider extraction, neutral archives, CPU/compatibility starters, BOM,
 examples, fluent sequential/Linear construction, versioned model definitions,
 configurable causal decoders, CPU prefill/decode sessions, supervised Trainer/data
@@ -212,6 +214,18 @@ For supported distribution, publish and verify the BurrToken planner first. Pin 
 and EI, recheck the NNJava export, then qualify EI against the exact distribution candidate. Make the
 compatible EI version available before advertising the model. Planner publication, model distribution
 and EI adoption each need their own decision. Keep the ordinary model and runtime pins for rollback.
+
+## Coordinated research · 26 December 2026
+
+| Decision | Owner and disposition |
+|---|---|
+| Numbered experiments and reader behavior | [Step 21 onward](research/history.md). Keep the current reader pending independent confirmation. The Step 37 equal-time result defers the LoopRes port. |
+| Dynamic tokenization | [DT0 design review and common-probe amendment](research/tokenization.md). The design awaits a maintainer decision. DT4 is a training comparison. DT7 is the first required EI execution. |
+| Nesterov Policy Optimization and fast weights | [Training and adaptation](research/training.md). NPO-0 is a commissioned feasibility review. Deployment adaptation and persistent personalization require separate evidence. |
+| LastKV | [LKV-0 through LKV-6 proposal](research/lastkv.md). NNJava owns reference semantics and training, EI owns inference state and chunk boundaries. |
+| Engine handoffs | EI owns speculative verification, KVC/KVR, serving and accelerator comparisons. [EI research index](https://github.com/ljramones/ExpressoInference/blob/main/docs/research-log.md#research-index--26-december-2026) |
+
+The [research index](research/README.md) links the design sources, historical evidence and outstanding decisions.
 
 ## Feature catalog
 

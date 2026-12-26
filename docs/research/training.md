@@ -1,0 +1,28 @@
+# Policy training and sequence-local adaptation
+
+## NPO-0 feasibility review
+
+The December 25 commission asks whether Nesterov Policy Optimization merits a Java-native research pilot. The checked evidence contains a research commission and the upstream implementation. No completed local seven-part audit, training run, feasibility receipt or pilot decision was located. NNJava owns the learner, numerical oracle, optimizer/checkpoint state and export. EI could supply a separately qualified rollout interface. Ordinary fixed-token training is the comparison baseline. [Paper](https://arxiv.org/abs/2612.41057) · [Pinned implementation](https://github.com/callsys/NPO/tree/0d1c3adea0787517a98e5ece5127f8dbd8ce66c7)
+
+The upstream learner averages valid token losses of the form −A·h + Varμ(h)/2. A is group-centred reward, held constant across the response. h is the sampled policy-to-anchor log ratio centred under the rollout behavior distribution μ. The standard-deviation normalization used in some GRPO recipes changes the objective. The implementation uses processed sampler probabilities on the top-128 support plus a tail bucket. After each optimizer step it updates the FP32 slow average with β=0.99, then forms the anchor from current parameters and the slow average with α=0.90. Anchor statistics are frozen for the rollout batch. Gradient flow through the current policy's KL and variance matters. [Numerical contract](https://github.com/callsys/NPO/blob/0d1c3adea0787517a98e5ece5127f8dbd8ce66c7/docs/NPO.md)
+
+| Commission item | Evidence required before a pilot decision |
+|---|---|
+| NPO-0.1 · Provenance | Identify paper, source, configurations, result logs and baseline definitions by revision and digest. Separate upstream claims from independently recomputed values. |
+| NPO-0.2 · Reported results | Reconstruct selection, denominators, ties, step-zero baselines, pass estimates and perplexity deltas. The claimed 32 runs, five groups and 37 rows still require a row-level audit. |
+| NPO-0.3 · Oracle | On a tiny explicit vocabulary compare dense and top-k-plus-tail aggregation. Check masked padding, zero/very small probabilities, duplicate or tied IDs, sampled action outside top k, gradient signs, EMA order, replay and resume. Freeze hand-computed values and finite differences independently of the learner. |
+| NPO-0.4 · Learner | Audit NNJava modules for masked token losses, gradient accumulation, optimizer, slow state, log-sum-exp and deterministic checkpointing. Test ordinary training versus an anchor/rollout ablation at equal resource cost. |
+| NPO-0.5 · Rollout | Bind prompt, tokenizer/template, model revision, sampling transforms, behavior support and probabilities, chosen action, response mask, stop, reward group and policy age. Refuse incompatible trajectories. Training must read the actual generation distribution. EI's current exact inference gates cannot establish this schema. |
+| NPO-0.6 · Feasibility | Budget actor weights, gradients, optimizer moments, master weights, slow average, anchor, rollout replica, KV, activations, queued top-k records and checkpoint peaks. Token records scale with valid positions × support width, while cache scales with sequence and group concurrency. A 128 GB host specification is insufficient to size a pilot. |
+| NPO-0.7 · Decision | Specify a small Java control, held-out reward and general-text retention, time to matched quality, rollback and stopping limits. Missing numeric parity or prohibitive measured resource use defers the pilot. Funding belongs to the maintainer. |
+
+## Fast weights and deployment adaptation
+
+| Method | Mechanism, dependence and comparison |
+|---|---|
+| TTT-MLP | A trained model learns a per-sequence update rule that adapts a small MLP to the current context. Test sequential reference outputs, gradient cost and state reset against an ordinary model at matched quality and token budget. [TTT paper](https://arxiv.org/abs/2407.04620) |
+| LaCT | Chunked test-time updates and a local attention path combine recent precise context with a learned memory. Vary chunk size and isolate the window, memory and update costs. Measure peak workspace during prefill as well as steady decode. [Implementation](https://github.com/a1600012888/LaCT) |
+| Titans | A long-term neural memory learns from surprise at test time alongside short-term context. Separate the learned update, forgetting and any static persistent parameters. Compare against retrieval and no-update controls on new sequences. [Paper](https://arxiv.org/abs/2501.00663) |
+| ParaTTT | Each token decays fast MLP weights, performs a key→value regression update and reads the updated memory with a query. Sequence-parallel refinement targets the exact token-by-token recurrence at its fixed point. Finite iterations can produce different logits for full prefill and cached decode. Test the iteration count, chunking, masks, gradients and reset; price training activations for every iteration. [Pinned implementation](https://github.com/ntumm120/paraTTT/tree/c362bc638cd1cfa82421fa760fb9ecea4359f0cd) |
+
+NNJava would own compatible training and export. EI would own opt-in request state, isolation, cancellation and rollback. Each sequence needs a fresh or explicitly authorized initial state. Charge initialization, adaptation compute, checkpoints and replay to request latency. Test cross-request leakage with interleaved sequences and reset. Retaining adaptations across sessions creates a separate personalization and deletion decision. These are research options. No deployed adapter, persistent user memory or authorized training run was located.
