@@ -122,7 +122,8 @@ def reuse_qualification(source, output, variants, policies, metadata, recipe):
     return qualification
 
 
-def module_path(repository, variant):
+def module_path(repository, variant, tokenizer_provider=None):
+    """tokenizer_provider adds that optional provider's modules; None keeps the original graph."""
     provider, simd = VARIANTS[variant]
     def artifact(name, version=NNJAVA_VERSION, classifier=""):
         suffix = f"-{classifier}" if classifier else ""
@@ -131,8 +132,13 @@ def module_path(repository, variant):
     paths += [artifact(name) for name in ("nnjava-core", "nnjava-nn", "nnjava-transformer", "nnjava-io", "nnjava-data", "nnjava-training", "nnjava-formats", "nnjava-pretrained", "nnjava-tokenizers")]
     paths += [artifact("vectrix-core", "5.0.0", "simd" if simd else ""), artifact("dynamis-ml-kernels-cpu", KERNELS_VERSION)]
     import xml.etree.ElementTree as ET
-    jackson = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().findtext("{http://maven.apache.org/POM/4.0.0}properties/{http://maven.apache.org/POM/4.0.0}jackson.version")
+    properties = ET.parse(ROOT / "nnjava-bom/pom.xml").getroot().find("{http://maven.apache.org/POM/4.0.0}properties")
+    jackson = properties.findtext("{http://maven.apache.org/POM/4.0.0}jackson.version")
     paths.append(repository / f"com/fasterxml/jackson/core/jackson-core/{jackson}/jackson-core-{jackson}.jar")
+    if tokenizer_provider == "burrtoken":
+        paths += [artifact("nnjava-tokenizers-burrtoken"), artifact("burrtoken", properties.findtext("{http://maven.apache.org/POM/4.0.0}burrtoken.version"))]
+    elif tokenizer_provider is not None:
+        raise ValueError(f"No module graph is known for tokenizer provider {tokenizer_provider!r}")
     if provider == "vectrix":
         paths.append(artifact("nnjava-backend-vectrix"))
     else:

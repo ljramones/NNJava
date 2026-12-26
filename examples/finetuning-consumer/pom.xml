@@ -37,6 +37,12 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-core</artifactId>
         </dependency>
+        <!-- Optional tokenizer provider, used only when the burrtoken provider is selected explicitly. -->
+        <dependency>
+            <groupId>org.dynamisengine</groupId>
+            <artifactId>nnjava-tokenizers-burrtoken</artifactId>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
     <profiles>
         <profile>

@@ -32,6 +32,14 @@ public interface Tokenizer extends AutoCloseable {
         }
     }
 
+    /**
+     * Identity of the implementation that produced IDs (library, artifact digest, definition, options), for dataset
+     * metadata or sidecars. Empty when the implementation records none, as for the built-in byte-level BPE.
+     */
+    default java.util.Map<String, String> provenance() {
+        return java.util.Map.of();
+    }
+
     @Override
     default void close() {
     }

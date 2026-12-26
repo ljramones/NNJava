@@ -22,3 +22,5 @@ install_bundle DynamisGPU dynamisgpu 2.1.0 19936979a8ec5efbef1b7175d545c3e0a5555
 # DynamisMLKernels: built from a pinned commit of its main during Phase 2b (the replay guard needs poolGeneration);
 # 0.2.1's bundle returns here. Every CI path, the reusable GPU workflow included, runs this script.
 bash "$(dirname "$0")/install-pinned-kernels.sh"
+# BurrToken 2.0.0 (tag v2.0.0, source 5f89191): the optional nnjava-tokenizers-burrtoken provider's only dependency.
+install_bundle BurrToken burrtoken 2.0.0 02b7a9520138fdb38ef8de4db85a8c3588ef4edd4d1934f7398dc4ab6978642c
