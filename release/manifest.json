@@ -1,13 +1,12 @@
 {
   "schema": 1,
   "group": "org.dynamisengine",
-  "development_version": "0.2.0-SNAPSHOT",
-  "candidate_version": "0.2.0-rc1",
+  "development_version": "0.1.0-SNAPSHOT",
+  "candidate_version": "0.1.0-rc1",
   "java_release": 25,
   "dependencies": {
-    "vectrix": "5.0.0",
-    "dynamisgpu": "2.1.0",
-    "dynamismlkernels": "0.2.1-SNAPSHOT",
+    "vectrix": "4.1.0",
+    "dynamisgpu": "1.14.1",
     "jackson": "2.21.9",
     "parent": "1.0.1"
   },
@@ -116,8 +115,8 @@
       "jpms": null
     },
     {
-      "artifact": "nnjava-backend-gpu",
-      "directory": "nnjava-backend-gpu",
+      "artifact": "nnjava-backend-vectrix-gpu",
+      "directory": "nnjava-backend-vectrix-gpu",
       "packaging": "jar",
       "jpms": "org.dynamisengine.nn.backend.gpu"
     }
@@ -134,7 +133,7 @@
       "nnjava-training",
       "nnjava-data",
       "nnjava-backend-vectrix",
-      "nnjava-backend-gpu"
+      "nnjava-backend-vectrix-gpu"
     ],
     "nnjava-tokenizers": [
       "nnjava-core",
@@ -143,13 +142,13 @@
       "nnjava-training",
       "nnjava-data",
       "nnjava-backend-vectrix",
-      "nnjava-backend-gpu"
+      "nnjava-backend-vectrix-gpu"
     ],
     "nnjava-inference": [
       "nnjava-training",
       "nnjava-data",
       "nnjava-backend-vectrix",
-      "nnjava-backend-gpu"
+      "nnjava-backend-vectrix-gpu"
     ]
   },
   "compatibility": [
@@ -179,16 +178,15 @@
       "provider": "dynamis-gpu-throughput / Metal",
       "weights": "standard Llama GGUF Q4_0, mixed F32/F16",
       "cache": "fixed FP32",
-      "status": "short workloads accepted (2026-11-28); 512+40-token SmolLM2 workload accepted with a documented bound (2026-12-09). Default kernels against the FP32-attention oracle: greedy IDs equal, maximum absolute error <= 0.048 (measured 0.042257; 18 of 1,966,080 logits outside 0.03 + 0.003*abs(reference), recorded). Since DynamisGPU 1.15.0 the m = 1 decode value product runs the SKINNY GEMM, about 3.6x more accurate per operation than the SMALL order it replaced (FP64 check). Both bounds are derived from the spread across summation orders (worst of seven orders + 10%); checked by tools/verify_q4_fp16_long.py",
-      "evidence": "docs/q4-fixed-fp32-kv-2026-12-09.md"
+      "status": "accepted for documented fixtures and 40-token SmolLM2 workload"
     },
     {
       "id": "metal-q4-paged",
       "provider": "dynamis-gpu-throughput / Metal",
       "weights": "standard Llama GGUF Q4_0",
       "cache": "paged FP16, ordinary/recorded",
-      "status": "short workload accepted (2026-11-28); 512+40-token SmolLM2 workload accepted by tier (2026-12-08). Throughput tier (default kernels; Metal matrix prefill rounds attention probabilities to FP16): FP32-attention oracle, greedy IDs equal, maximum absolute error <= 0.050 (restated 2026-12-09 from 0.0398; measured 0.039762). Exact tier (-Ddynamisgpu.reproducible=true; portable attention, FP32 probabilities): declared precision-matched FP16 Q/K/V reference, 0.03 + 0.003*abs(reference) with zero violations",
-      "gate": "Q4-FP16-LONG"
+      "status": "short workload accepted; longer workload fails the mandatory FP32-reference gate",
+      "open_gate": "Q4-FP16-LONG"
     },
     {
       "id": "vulkan",
@@ -201,9 +199,9 @@
     {
       "id": "Q4-FP16-LONG",
       "required_for_final": true,
-      "status": "closed",
-      "detail": "Closed 2026-12-08 by tier (owner decision). SmolLM2 Q4_0, 512-token prompt + 40 greedy tokens, paged FP16 KV, ordinary and recorded, 40-core M4 Max. Throughput tier (default kernels, FP16 P): original FP32-attention CPU oracle, greedy IDs equal, max absolute error 0.039762 <= 0.050 (bound restated 2026-12-09 from 0.0398, derived from the spread across summation orders; 54 of 1,966,080 logits outside 0.03 + 0.003*abs(reference), recorded). Exact tier (-Ddynamisgpu.reproducible=true, FP32 P): declared precision-matched CPU reference with FP16 Q/K/V, 0 violations of 0.03 + 0.003*abs(reference), max 0.035427, greedy IDs equal. Run tools/verify_q4_fp16_long.py; default throughput selection and numerics unchanged.",
-      "evidence": "docs/q4-fp16-long-tiers-2026-12-08.md"
+      "status": "open",
+      "detail": "Longer Q4_0/FP16 reference acceptance and precision-policy decision remain unresolved; production behavior and tolerance unchanged.",
+      "evidence": "docs/quantized-precision-investigation-2026-11-28.md"
     }
   ]
 }

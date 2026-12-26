@@ -103,20 +103,16 @@ modules. To export the pinned local SmolLM2 checkpoint for independent verificat
 use the pinned Python reference environment from [model validation](pretrained-model-validation.md):
 
 ```sh
-R=${NNJAVA_REFERENCE_HOME:-$HOME/.cache/expresso-bench/nnjava-reference}   # tools/pretrained/setup_reference_environment.sh
-"$R/venv/bin/python" tools/pretrained/generate_gguf_fixture.py \
-  --model "$R/smollm2-135m" --output /tmp/smollm2-q4
+python tools/pretrained/generate_gguf_fixture.py \
+  --model /path/to/verified-smollm2 --output /tmp/smollm2-q4
 python3 tools/verify_module_consumers.py --gpu-metal \
   --gguf-dir /tmp/smollm2-q4 --gguf-report /tmp/gguf-verification.json
 ```
 
 The exporter is development verification tooling, not an operational dependency
 or a production quantizer. Large assets stay outside Git. It records the GGUF
-hash and independent Torch logits using fixed quantized block sums, DynamisMLKernels'
-contract v2 C2.1 order (16 accumulators combined at strides 8, 4, 2, 1 for passes of
-at most 16 rows; blocks in order above), and the same FP16 input boundary. The
-reference records the contract id `q4_0-fp16-input-fixed-block-sums-v2`; references
-written for v1 (0.1.x's 32 lanes) are refused. Embedding
+hash and independent Torch logits using fixed quantized block sums, the skinny
+lane tree/tiled accumulation order, and the same FP16 input boundary. Embedding
 values are decoded independently; norms and attention use Torch FP32. Correctness results are separate from throughput benchmarks and model
 quality evaluations.
 
@@ -124,13 +120,6 @@ quality evaluations.
 model-level results, precision diagnosis and artifact hashes.
 [Controlled measurements](quantized-benchmark-results-2026-11-28.md) compare
 Q4_0 with the floating throughput paths under matching prompt and token budgets.
-The short comparison and longer fixed-FP32-cache case passed on 2026-11-28. Since
-DynamisGPU 1.15.0, the longer fixed-FP32-cache case is accepted within a documented
-0.048 bound of the FP32-attention oracle. Its decode value product now uses the
-SKINNY order, which is more accurate per operation; see
-[Q4_0 with fixed FP32 KV](q4-fixed-fp32-kv-2026-12-09.md).
-Longer Q4_0 with paged/recorded FP16 is accepted per tier: the default throughput
-tier within a documented 0.050 bound of the FP32-attention oracle (both bounds are derived from the spread across
-summation orders), and the exact
-tier (`-Ddynamisgpu.reproducible=true`) under the strict gate against a declared
-precision-matched reference. See [Q4-FP16-LONG by tier](q4-fp16-long-tiers-2026-12-08.md).
+The short comparison and longer fixed-FP32-cache case pass. Longer Q4_0 with
+paged/recorded FP16 exceeds the existing logit gate; resolving that precision
+rejection remains a release requirement.

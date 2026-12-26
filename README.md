@@ -54,16 +54,17 @@ mvn -f examples/pom.xml verify                 # Independent training and infere
 python3 tools/verify_module_consumers.py       # Model-only consumer on the module path
 ```
 
-CPU starter: `org.dynamisengine:nnjava:0.2.0-SNAPSHOT`. The previous
+CPU starter: `org.dynamisengine:nnjava:0.1.0-SNAPSHOT`. The previous
 `neuralnetworks` coordinate remains a compatibility starter. Use `nnjava-bom` to
 select capability modules. Packages live under `org.dynamisengine.nn`; sources use
 standard Maven layouts inside each module. See the [module migration guide](docs/module-migration.md)
 for JPMS names, experimental import changes, and model-only consumption.
 
-The build pins **Vectrix 5.0.0** for CPU math and **DynamisGPU 2.1.0** for general GPU kernels and device access. The CPU and GPU neural kernels come from
-[DynamisMLKernels](https://github.com/ljramones/DynamisMLKernels) (`dynamis-ml-kernels-cpu`, `dynamis-ml-kernels-gpu`),
-which NNJava shares with ExpressoInference; see the [kernel move](docs/dynamis-ml-kernels.md). CI verifies every upstream
-release bundle by SHA-256.
+The build pins **Vectrix 4.1.0**, using `vectrix-core` and `vectrix-ml` from the
+published Maven release bundle. The optional GPU adapter uses `vectrix-gpu` and
+**DynamisGPU 1.14.1**. There is no absolute source-tree dependency. The `simd`
+profile selects both CPU classifiers and excludes the transitive plain core jar;
+test JVMs enable `jdk.incubator.vector`.
 
 The framework is a Maven reactor with explicit JPMS production modules, an
 examples module, integration tests, and optional benchmarks/GPU adapters. The
@@ -186,7 +187,7 @@ the published DynamisGPU bundle and checks completion contracts. Hosted CI resul
 ## GPU integration status
 
 The optional GPU foundation has two modes:
-- **Exact:** fixed-order GPU twins of the CPU kernels, bit-identical to the CPU.
+- **Exact:** vectrix-gpu's twins of the Vectrix kernels, bit-identical to the CPU.
 - **Throughput:** DynamisGPU's primitives, with published accuracy contracts.
 
 Both run on DynamisGPU's runtime (Metal and Vulkan). NNJava owns tensor/model
@@ -227,9 +228,8 @@ kernels and lists the upstream requests. CPU users have no native GPU dependenci
 The standalone Llama 3.1 8B Q4_K_M Metal inference engine that used to live in
 `nnjava-gguf-metal/` is now its own product,
 [ExpressoInference](https://github.com/ljramones/ExpressoInference)
-(`org.dynamisengine:expresso-inference`). It runs on the public
-DynamisGPU 2.1.0 and DynamisMLKernels 0.2.0 releases and needs no NNJava artifact; NNJava does not
-depend on it. The optional
+(`org.dynamisengine:expresso-inference`). It never depended on this reactor, and
+NNJava does not depend on it. The optional
 [NNJavaBridge](https://github.com/ljramones/NNJavaBridge) adapter translates
 NNJava model configuration, weight names and tokenizer information for the
 engine. See [the split notes](docs/expresso-inference-split.md) for the old and
@@ -264,9 +264,3 @@ architecture examples remain planned in the roadmap. Mixed precision,
 nested/higher-order differentiation, graph retention, distributed execution, and
 further performance work remain later extensions. A production LLM and its
 application behavior belong in the downstream model repository.
-
-
-### Shared Apple GPU timings
-
-The inference, training and finetuning benchmark drivers hold `/tmp/dynamis-gpu-benchmark.lock` for runs
-that include Metal. For local native runs set `DYNAMISGPU_TOOLS` to the DynamisGPU checkout's `scripts` directory. CI checks out the shared implementation at the reusable workflow revision. This serializes measurements with DynamisGPU on the shared M4 Max. CPU-only runs can proceed independently.
