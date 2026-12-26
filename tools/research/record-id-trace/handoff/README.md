@@ -1,0 +1,5 @@
+# Step 32 evidence
+
+Read `handoff/report.md` for the decision. The compact review contains the hardware ledgers, checkpoint digests, position and activation summaries, source, and the small projection rows needed to recalculate the head. The full model and adapters are retained on the original Mac. All 2,560 raw residual vectors are separately checksummed in the local residuals ZIP. To verify the compact archive from an extracted copy, use `python3 -B handoff/verify.py /path/to/NNJava-Step32-review.zip`. Add `--residuals /path/to/NNJava-Step32-residuals.zip` to verify the raw package and recompute the stage measurements as well.
+
+The local research branch starts at NNJava Step 31 commit `57cd6b017894566d975b42dae35f571e2da04cbf`. Hardware replay commands are in `control/stage-01.json` through `stage-03.json`. The controller requires the usual benchmark lock, and the on-machine reproduction paths for the pinned model and prior run are recorded in the packet. A clean native rerun needs distinct output directories. The source checkout contains the experiment under `tools/research/record-id-trace`.

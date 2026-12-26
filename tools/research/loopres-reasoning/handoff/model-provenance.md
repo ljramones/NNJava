@@ -1,0 +1,17 @@
+# Step 37 model provenance
+
+The timed contenders use the released three-loop model and the public post-trained Qwen. The authors’ account and model-name search returned one LoopRes checkpoint. Their GitHub repository had zero releases and zero tags at inspection. Its single-pass SFT configuration points to Qwen3-235B-A22B teacher data in the example. The project explains how to switch to Qwen3-8B training data. The released dataset contains both teachers’ answers. The local Hugging Face hub cache had no checkpoints, and the earlier research cache held Loom, LoopFormer, mHC and Pythia. We could verify no weights for a one-pass checkpoint with the matched data and schedule. Search URLs and full responses of interest are in `models/matched-search.json`. The comparison therefore measures the engineering value of the released checkpoints.
+
+| Asset | Pinned revision |
+|---|---|
+| oahzxl/LoopRes-Qwen3-1.7B | `cf7ff6bf4b2687eaac31f0aa9b5a108712d4ec0e` |
+| Qwen/Qwen3-1.7B | `70d244cc86ccca08cf5af4e1e306ecf908b1ad5e` |
+| Authors’ NUS-HPC-AI-Lab/LoopRes implementation | `3e94a59d648ebb54007cd8d7da10e1d3a539c715` |
+
+The downloader verified each safetensors file against the upstream LFS SHA-256 and each config and tokenizer file against its Git blob ID. The exact SHA-256 fingerprints and byte lengths of every downloaded file are in `models/weights.json`. To reproduce, download each named repository at its listed revision into separate directories `$STEP37_ASSETS/qwen` and `$STEP37_ASSETS/loopres` and verify the manifest. The reference source was read directly from the pinned Git objects. On this case-insensitive Mac the initial source directory and LoopRes checkpoint directory had names that resolved to the same path. Reading the Git objects by revision preserved the original authors’ README and sources independently of Hugging Face’s model card.
+
+The reference uses torch 2.10.0 and Transformers 5.2.0, the versions documented by the authors. The environment freeze is `models/requirements-frozen.txt`. The only compatibility adjustment is in `loopres/kernels.py`. Its GPU-specific imports and Triton implementation target CUDA. The reference package includes the authors’ pure PyTorch branch unchanged and raises an error if a CUDA tensor reaches it. `models/prepare_reference.py` reproduces that extraction from the pinned sources. Both Apple and CPU use the same model equations, including the authors’ FP32 accumulation in the weighted read. MPS automatic CPU fallback is disabled in qualification. Each contender uses eager attention, its own tokenizer and its thinking-enabled chat template. Its raw greedy reply includes the reasoning markers until stop or cap.
+
+The public Qwen archive contains separate BF16 input embedding and output projection tensors. The installed Transformers loader warns that both are present and loads them separately. Both payloads have shape [151936, 2048] and share SHA-256 `f56b71b6939a944afce2902799810e2acfaefbf0dbcacd8cda1add4eb710f05d`. The model memory measurement includes what this eager loader actually allocates.
+
+[Authors’ reference](https://github.com/NUS-HPC-AI-Lab/LoopRes/tree/3e94a59d648ebb54007cd8d7da10e1d3a539c715) · [LoopRes snapshot](https://huggingface.co/oahzxl/LoopRes-Qwen3-1.7B/tree/cf7ff6bf4b2687eaac31f0aa9b5a108712d4ec0e) · [Qwen snapshot](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e)

@@ -1,0 +1,1 @@
+The LoomPythia mathematical architecture and registered checkpoint originate with Caiyun-AI/LoomFormer and Caiyun-AI/LoomPythia-2.8B (Apache License 2.0). The Step 24 research program independently expresses the model's operations in Java and links to locally installed ATen tensor primitives. No checkpoint weights are redistributed here.
