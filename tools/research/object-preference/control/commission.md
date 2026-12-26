@@ -1,0 +1,30 @@
+# NNJava Step 31 — Can the output head learn which object belongs to which ID?
+
+Run one bounded comparison on Larry’s M4 Max from NNJava `research/step30-wording` at `3389c26`. Use the pinned Llama 3.1 8B Instruct Q4_K_M and the existing rank-eight FP32 vocabulary-head adapter. Keep the parent. This is a fixed learning-rule experiment. The earlier reserved transfer panels stay sealed.
+
+## The question
+
+Step 30’s primary adapter got the shared worker right on every clear reply. For 15 of 16 document/condition comparisons, it chose the same object for both IDs. Step 29 also showed that an update can improve the first piece of the intended object while making the full word less likely. Test whether training the head to prefer each ID’s **complete correct object over the sibling’s object** transfers to free generation on unseen wording.
+
+## Two learners, one intervention
+
+1. Use the Step 29 full-vocabulary teacher-to-student KL loss as the baseline. The candidate retains that loss for the shared answer text and adds a predeclared whole-object preference term within the matched factual training budget. Both arms get the same two source records, correct assignments, candidate objects, teacher distributions, tokenizer, identical initial adapter bytes, and teaching wording. Keep Adam, learning rate, head rank, and example grouping common. Use fresh initialization for each document pair. Mark the controller as the designer of the rule.
+2. Under the same source-free teaching prompt and the same natural answer prefix ending just before the object, score **both complete candidate continuations** for **both IDs**. Sum the conditional token log probabilities along each candidate’s own path, through the same type of closing boundary. Check tokenization on the entire prefix plus continuation. For each ID, the margin is the correct continuation’s score minus the sibling continuation’s score. A concrete preference loss is the mean of `softplus(-margin)` over the two IDs. Use both individual margins: a large win on one ID cannot qualify the other. Calculate the baseline’s margins the same way.
+3. Freeze the weight of the preference term, its normalization, and the loss allocation on the known bell-foundry development case. Use a common ledger of candidate prefixes and factual positions for the two arms, including the alternative object’s prefixes. The KL control uses the frozen teacher’s distribution at those prefixes; the alternative text is never relabeled as a correct answer. Match optimizer steps and the budget of actual token positions evaluated and differentiated. Charge both continuation branches, teacher/student scoring, and any repeated work. Report elapsed time and work to reach each checkpoint. If a step costs materially more in one arm, also compare results at a common measured budget.
+4. Make one development check before the fresh comparison. Verify the preference term’s gradient on a small numeric example, then verify that the candidate can make both correct full objects preferred on the bell teaching prompts. A failed check warrants a documented implementation correction if there is a bug. If the verified objective still cannot fit this known pair within the frozen budget, return that result.
+
+## Fresh documents and cold scoring
+
+Use eight new document pairs across at least four families. Within each pair, hold worker, question, and candidate lists fixed and swap the correct object between two opaque IDs. Counterbalance object frequency, token length, list position, and which ID receives which assignment. Include multi-piece objects. Use one frozen teaching wording for both arms. Prepare two clear, independently worded evaluation questions and their candidate-list reversals before fitting. All gold associations must be recoverable from the teaching records. Confirm the source teacher can answer the evaluation questions, and report all prespecified cases and any teacher failures.
+
+Run both training arms in each of the two Step 29 teaching orders. Keep the existing M4 lock. Save start, midpoint, and final adapters. Reload in a fresh process, clear the KV cache between questions, and give students only the case ID and question. Start generation naturally. Evaluate the untouched parent and the same six unrelated probes as controls. Blind the scorer and keep evaluation results out of training and checkpoint choice.
+
+**Primary outcome:** a document passes when the same saved adapter freely generates both correct, unique assignments on both unseen questions in both candidate orders. Also report complete teaching pairs, documents gained and lost versus KL, worker accuracy, sibling regressions, and unrelated losses. Count a document once per training arm and order. Report the two full-object margins and the first-piece margins separately. Keep forced-prefix diagnostics out of the behavioral score.
+
+## Decision
+
+As a proposed screening threshold, advance to independent confirmation if the candidate passes at least four of eight fresh documents, gains at least two net documents over matched KL, and meets both thresholds in both teaching orders without new unrelated losses. Show the document-level outcomes even when the threshold is missed. Eight pairs provide a pilot decision, not a population estimate. A win qualifies a stronger fixed learner for confirmation; the original-versus-successor contest still requires a system-selected change and another fresh batch.
+
+If both correct full-object margins improve on teaching prompts but cold pair scores stay at baseline, close this output-head objective trial. Record whether the first failure occurs under the unseen forced prefix or only during free generation. That result determines whether a later experiment should change where the model uses the ID or how it produces the answer.
+
+Return the local commit, exact loss and gradient check, hashed fixtures and adapters, position and cost ledgers, raw blind answers, document-level midpoint and final scores, and a compact review ZIP.

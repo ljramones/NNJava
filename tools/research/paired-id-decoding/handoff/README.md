@@ -1,0 +1,7 @@
+# NNJava Step 33 handoff
+
+Open `handoff/report.md` for the result, `score/paired-answers.csv` for the two responses under every head/arm/wording, and `free/divergences.csv` for the first changed token. Free responses, including their stop decisions and target/comparison history, are in `free/out`. `fork/out` contains only the teacher-forced diagnostic paths; its CSV files distinguish absolute vocabulary winners from the two-object contrast. `control` records the protocol, predictions, pins, prerelease hashes, shared-lock receipts and process exit statuses.
+
+The ZIP contains a manifest for every member. From an extracted packet, run `python3 -B handoff/verify.py /path/to/NNJava-Step33-review.zip` to check the manifest and reproduce the free and forced tables, blind scores, control token replays and cross-program prefix checks in a temporary directory. It uses the existing frozen semantic adjudications. No model files, local repository or GPU are needed for offline verification.
+
+The on-device research harness uses the original M4 Max model and saved heads with hashes in `control/pins.json`, the pinned Java/runtime JARs, and Step 31 support classes. `fork/run.py prepare` and `free/run.py prepare` compile the native harnesses. Their run operations require fresh output folders and the inherited DynamisGPU benchmark lock. The production branches are outside this experiment. The bundled incremental research commit applies on top of NNJava revision `6cd54fd5f809b36dd19637d12501a881a08eba81`.
